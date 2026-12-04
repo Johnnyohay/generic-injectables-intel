@@ -29,11 +29,21 @@ def _get(url, params=None, retries=3, timeout=60):
             time.sleep(2 ** attempt)
 
 
+def build_search(src: dict) -> str:
+    """openFDA search text: the configured search plus an OR list of routes (routes_any)."""
+    parts = [f"({src['search']})"] if src.get("search") else []
+    routes = src.get("routes_any") or []
+    if routes:
+        parts.append("(" + " OR ".join(f'route:"{r}"' for r in routes) + ")")
+    return " AND ".join(parts)
+
+
 def fetch_openfda(src: dict, out_dir: Path) -> list:
     out_dir.mkdir(parents=True, exist_ok=True)
     params = {"limit": src.get("page_size", 1000)}
-    if src.get("search"):
-        params["search"] = src["search"]
+    search = build_search(src)
+    if search:
+        params["search"] = search
     key = os.environ.get("OPENFDA_API_KEY")
     if key:
         params["api_key"] = key

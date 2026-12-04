@@ -1,24 +1,29 @@
 """Company names (decision D, Dec 4).
 Step 1: fixed cleaning rules (normalize.company_clean), applied in the adapted layer.
-Step 2: the company_map table. A person approves each row. Only approved rows change a name.
-AI may suggest rows (off by default); suggestions always start with approved = FALSE."""
+Step 2: the company_map table. A person approves each row. Only rows with status
+"approved" change a name. AI suggestions are made ONCE, on request, not in the daily run:
+
+  python -m engine.companies suggest            # local: data/joined/product.csv -> data/company_map.csv
+  python -m engine.companies suggest --sheet    # writes suggestions to the company_map tab
+
+Every suggestion starts with status = pending. A person sets approved or rejected."""
+import argparse
 import json
 import os
 
 import pandas as pd
 import requests
 
-COLUMNS = ["clean_name", "canonical_name", "suggested_by", "approved", "approved_by", "approved_on", "note"]
+from pathlib import Path
 
-
-def _is_true(v) -> bool:
-    return str(v).strip().upper() in ("TRUE", "YES", "Y", "1")
+COLUMNS = ["clean_name", "canonical_name", "suggested_by", "status", "approved_by", "approved_on", "note"]
+STATUSES = ("pending", "approved", "rejected")
 
 
 def approved_map(company_map: pd.DataFrame) -> dict:
-    if company_map is None or company_map.empty:
+    if company_map is None or company_map.empty or "status" not in company_map:
         return {}
-    m = company_map[company_map["approved"].map(_is_true)]
+    m = company_map[company_map["status"].astype(str).str.strip().str.lower() == "approved"]
     return {str(a).strip(): str(b).strip() for a, b in zip(m.clean_name, m.canonical_name) if str(b).strip()}
 
 
@@ -45,12 +50,12 @@ PROMPT = (
 
 
 def suggest(groups, cfg, known: set) -> pd.DataFrame:
-    """AI suggestions (cfg rules.ai.company_suggestions). Returns rows with approved = FALSE."""
+    """AI suggestions. Returns rows with status = pending. Needs ANTHROPIC_API_KEY."""
     ai = cfg["rules"].get("ai", {})
     key = os.environ.get(ai.get("api_key_env", "ANTHROPIC_API_KEY"))
     rows = []
-    if not ai.get("company_suggestions") or not key:
-        return pd.DataFrame(columns=COLUMNS)
+    if not key:
+        raise SystemExit("ANTHROPIC_API_KEY is not set.")
     for g in groups:
         if all(n in known for n in g):
             continue
@@ -62,13 +67,51 @@ def suggest(groups, cfg, known: set) -> pd.DataFrame:
                       "messages": [{"role": "user", "content": PROMPT + json.dumps(g)}]},
                 timeout=60,
             )
-            text = r.json()["content"][0]["text"]
+            body = r.json()
+            if body.get("stop_reason") == "refusal":
+                continue
+            # the reply can start with a thinking block: take the first text block
+            text = next(b["text"] for b in body.get("content", []) if b.get("type") == "text")
             data = json.loads(text[text.find("{"): text.rfind("}") + 1])
             for m in data.get("matches", []):
                 if m.get("clean_name") in g and m.get("clean_name") not in known and m.get("canonical_name"):
                     rows.append({"clean_name": m["clean_name"], "canonical_name": m["canonical_name"],
-                                 "suggested_by": "ai:" + ai["model"], "approved": "FALSE", "approved_by": "",
+                                 "suggested_by": "ai:" + ai["model"], "status": "pending", "approved_by": "",
                                  "approved_on": "", "note": m.get("reason", "")})
         except Exception:
             continue  # no suggestion; a person can still add the row by hand
     return pd.DataFrame(rows, columns=COLUMNS)
+
+
+def main(argv=None):
+    from . import config
+    ap = argparse.ArgumentParser()
+    ap.add_argument("action", choices=["suggest", "estimate"])
+    ap.add_argument("--sheet", action="store_true", help="read and write the company_map tab of the Google Sheet")
+    ap.add_argument("--data-dir", type=Path, default=config.DATA_DIR)
+    a = ap.parse_args(argv)
+    cfg = config.load()
+    names = pd.read_csv(a.data_dir / "joined" / "product.csv", dtype=str).fillna("").company_clean
+    groups = candidate_groups(names)
+    if a.action == "estimate":
+        print(f"{names.nunique()} cleaned names, {len(groups)} groups, {sum(len(g) for g in groups)} names in groups")
+        return groups
+    if a.sheet:
+        from . import sheets
+        sh = sheets.open_sheet()
+        sheets.ensure_human_tabs(sh)
+        current = sheets.read_company_map(sh)
+    else:
+        f = a.data_dir / "company_map.csv"
+        current = pd.read_csv(f, dtype=str).fillna("") if f.exists() else pd.DataFrame(columns=COLUMNS)
+    rows = suggest(groups, cfg, set(current.clean_name))
+    if a.sheet:
+        sheets.append_company_suggestions(sh, rows)
+    else:
+        pd.concat([current, rows]).to_csv(a.data_dir / "company_map.csv", index=False)
+    print(f"{len(rows)} suggestions written with status = pending")
+    return rows
+
+
+if __name__ == "__main__":
+    main()

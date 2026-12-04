@@ -30,7 +30,11 @@ def fill_gaps(label_facts, cfg):
                       "messages": [{"role": "user", "content": PROMPT + str(label_facts.at[i, "description"])}]},
                 timeout=60,
             )
-            text = r.json()["content"][0]["text"]
+            body = r.json()
+            if body.get("stop_reason") == "refusal":
+                continue
+            # the reply can start with a thinking block: take the first text block
+            text = next(b["text"] for b in body.get("content", []) if b.get("type") == "text")
             data = json.loads(text[text.find("{"): text.rfind("}") + 1])
             for f in FIELDS:
                 if not label_facts.at[i, f] and data.get(f):

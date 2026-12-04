@@ -4,6 +4,8 @@ so the engine has a memory without a database server.
 
 Rules (decisions Dec 4):
 * A signal is logged only on the day it first appears (compare with the previous snapshot).
+* EARLY_EXIT: a shortage record whose status becomes "To Be Discontinued" (or that first
+  appears with that status).
 * A package that leaves the list is an EXIT only if the same drug, strength and company
   has no other active package today. Otherwise it is a POSSIBLE_RELABEL for a person to check.
 """
@@ -90,6 +92,16 @@ def detect(joined: dict, snap_dir: Path, cfg: dict, today: str = None) -> pd.Dat
         for _, r in prev_cur[~key(prev_cur).isin(key(cur))].iterrows():
             rows.append(_row(today, "SHORTAGE_RESOLVED_OR_REMOVED", r.package_ndc_642, r.generic_name, r.company_name,
                              f"Was {r.status} in {prev_s_name}", r.source_url))
+        # early exit: status is now "To Be Discontinued" (discontinuing) and was not in the previous snapshot
+        disc = sh[sh.status_std == "discontinuing"]
+        prev_disc = prev_s[prev_s.status_std == "discontinuing"]
+        prev_status = dict(zip(key(prev_s), prev_s.status))
+        for _, r in disc[~key(disc).isin(key(prev_disc))].iterrows():
+            before = prev_status.get(r.generic_name + "|" + r.package_ndc_642)
+            rows.append(_row(today, "EARLY_EXIT", r.package_ndc_642, r.generic_name, r.company_name,
+                             f"Status now {r.status}; " + (f"was {before or 'blank'} in {prev_s_name}" if before is not None
+                                                           else f"record not in {prev_s_name}") +
+                             f". FDA update {r.update_date}", r.source_url))
 
     # ---- thin competition: only on the day a drug first becomes thin
     ms = joined.get("molecule_summary", pd.DataFrame())

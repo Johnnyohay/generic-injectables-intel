@@ -139,14 +139,15 @@ def test_categories_and_company_clean():
     assert N.company_clean("Hospira, Inc.", cr) == N.company_clean("Hospira, Inc", cr) == "HOSPIRA"
     assert N.company_clean("Amneal Pharmaceuticals Private Limited", cr) == "AMNEAL PHARMACEUTICALS"
     assert N.company_clean("Fresenius Kabi USA, LLC", cr) == "FRESENIUS KABI USA"           # USA kept: map decides
+    assert N.company_clean("Becton Dickinson and Company", cr) == "BECTON DICKINSON"
 
 
 def test_company_map_only_approved_rows():
     from engine import companies
     df = pd.DataFrame({"company_clean": ["FRESENIUS KABI USA", "FRESENIUS KABI", "HOSPIRA"]})
     cm = pd.DataFrame([
-        {"clean_name": "FRESENIUS KABI", "canonical_name": "FRESENIUS KABI USA", "approved": "TRUE"},
-        {"clean_name": "HOSPIRA", "canonical_name": "PFIZER", "approved": "FALSE"},
+        {"clean_name": "FRESENIUS KABI", "canonical_name": "FRESENIUS KABI USA", "status": "approved"},
+        {"clean_name": "HOSPIRA", "canonical_name": "PFIZER", "status": "pending"},
     ])
     out = companies.apply(df, cm)
     assert list(out.company) == ["FRESENIUS KABI USA", "FRESENIUS KABI USA", "HOSPIRA"]
@@ -160,3 +161,37 @@ def test_area_filter(tmp_path, monkeypatch):
     prod = pd.DataFrame([{"substance_names": "PROPOFOL", "pharm_class": ""}, {"substance_names": "HEPARIN", "pharm_class": ""}])
     p, s = join.filter_areas(cfg, prod, pd.DataFrame())
     assert list(p.substance_names) == ["PROPOFOL"]
+
+
+def test_rebuild_day_from_archive(tmp_path):
+    """Raw is kept permanently as one archive per day. Rebuilding a day with --offline
+    from the archive must give the same joined tables as the original run."""
+    from engine import archive
+    pkg = "10 VIAL in 1 CARTON (0641-6060-10)  > 10 mL in 1 VIAL (0641-6060-01)"
+    raw_day = tmp_path / "data" / "raw" / "2026-12-07"
+    _write_raw(raw_day, [_ndc_record("0641-6060", "Midazolam Hydrochloride", "Hikma Pharmaceuticals USA Inc.", "ANDA075243", pkg)],
+               [{"package_ndc": "0641-6060-10", "generic_name": "Midazolam Hydrochloride Injection", "status": "Current",
+                 "dosage_form": "Injection", "openfda": {"application_number": ["ANDA075243"]}}])
+    original, _ = R.run(tmp_path / "data", offline=raw_day, use_sheets=False, today="2026-12-07")
+    f = archive.pack(raw_day, tmp_path / "archive")
+    assert f.name == "raw-2026-12-07.tar.gz" and f.stat().st_size > 0
+    restored = archive.unpack(f, tmp_path / "restore" / "raw")
+    rebuilt, _ = R.main(["--offline", str(restored), "--no-sheets", "--data-dir", str(tmp_path / "rebuilt")])
+    for t in ["package", "molecule_summary", "shortage_fda"]:
+        cols = [c for c in original[t].columns if c != "pulled_at"]
+        pd.testing.assert_frame_equal(original[t][cols].reset_index(drop=True), rebuilt[t][cols].reset_index(drop=True))
+
+
+def test_early_exit_logged_once(tmp_path):
+    pkg = "10 VIAL in 1 CARTON (0641-6060-10)  > 10 mL in 1 VIAL (0641-6060-01)"
+    rec = [_ndc_record("0641-6060", "Midazolam Hydrochloride", "Hikma Pharmaceuticals USA Inc.", "ANDA075243", pkg)]
+    def short(status):
+        return [{"package_ndc": "0641-6060-10", "generic_name": "Midazolam Hydrochloride Injection", "status": status,
+                 "dosage_form": "Injection", "openfda": {"application_number": ["ANDA075243"]}}]
+    data = tmp_path / "data"
+    for i, (day, status) in enumerate([("2026-12-07", "Current"), ("2026-12-08", "To Be Discontinued"), ("2026-12-09", "To Be Discontinued")]):
+        raw_day = tmp_path / f"raw{i}"
+        _write_raw(raw_day, rec, short(status))
+        _, sig = R.run(data, offline=raw_day, use_sheets=False, today=day)
+        n = int((sig.signal_type == "EARLY_EXIT").sum())
+        assert n == (1 if day == "2026-12-08" else 0)

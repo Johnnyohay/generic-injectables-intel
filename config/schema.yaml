@@ -25,8 +25,9 @@ tables:
     links: {package: package_ndc_642, application: appl_key}
     match: package code first; drug name + dosage form only when no package code
   company_map:
-    owner: humans          # AI may add suggestions with approved = FALSE
-    columns: [clean_name, canonical_name, suggested_by, approved, approved_by, approved_on, note]
+    owner: humans          # AI may add suggestions with status = pending (one-time command)
+    columns: [clean_name, canonical_name, suggested_by, status, approved_by, approved_on, note]
+    status: [pending, approved, rejected]   # only approved rows change a name
   label_facts:
     key: package_ndc_642
     links: {package: package_ndc_642}

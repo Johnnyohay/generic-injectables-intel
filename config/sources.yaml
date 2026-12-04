@@ -13,10 +13,46 @@ sources:
     kind: openfda_api
     url: https://api.fda.gov/drug/ndc.json
     # openFDA search syntax. Change this line to widen or narrow the pull.
-    search: 'dosage_form:"INJECTION" AND marketing_category:"ANDA"'
+    # Decision Dec 4: select injectables by ROUTE, not by dosage form (some injectables
+    # are listed as "SOLUTION" or "SOLUTION, CONCENTRATE"). The engine adds
+    #   AND (route:"A" OR route:"B" ...)
+    # built from routes_any. A record is kept if ANY of its routes is in the list.
+    search: 'marketing_category:"ANDA"'
+    routes_any:                # parenteral (injected or infused) routes seen in ANDA records, Dec 4, 2026
+      - INTRAVENOUS
+      - INTRAMUSCULAR
+      - SUBCUTANEOUS
+      - INTRADERMAL            # asked for; 0 ANDA records on Dec 4
+      - INTRATHECAL
+      - EPIDURAL
+      - INTRAVITREAL
+      - INTRA-ARTICULAR
+      - INFILTRATION
+      - PERINEURAL
+      - INTRACAUDAL
+      - INTRALESIONAL
+      - SOFT TISSUE
+      - SUBMUCOSAL
+      - PARENTERAL
+      - INTRA-ARTERIAL
+      - INTRAVASCULAR
+      - INTRASYNOVIAL
+      - RETROBULBAR
+      - INTRACARDIAC
+      - INTRAMEDULLARY
+      - SUBCONJUNCTIVAL
+      - INTRAVENTRICULAR
+      - SUBARACHNOID
+      - INTRACAVERNOUS
+      - INTRAPLEURAL           # borderline: instilled into the chest cavity
+      - INTRACAVITARY          # borderline: instilled into a body cavity
+      - INTRAOCULAR            # borderline: also used for eye irrigation solutions
+    # Seen but NOT included (not injected into tissue or blood): INTRAVESICAL (bladder),
+    # EXTRACORPOREAL (blood circuit), IRRIGATION, DENTAL, PERCUTANEOUS, ENDOTRACHEAL,
+    # plus oral, topical, ophthalmic, nasal, inhalation, rectal, vaginal and similar.
     page_size: 1000          # openFDA maximum per call
     max_records: 25000       # openFDA skip limit for paged queries
-    url_verified: true       # checked 2026-12-03: 5,788 records, updated 2026-12-02
+    url_verified: true       # checked 2026-12-03: 5,788 records with the old dosage-form filter
     evidence_url_template: https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid={spl_set_id}
 
   shortages_fda:

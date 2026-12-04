@@ -2,7 +2,8 @@
 
   python -m engine.run                 # full run, writes CSVs and (if secrets set) the Google Sheet
   python -m engine.run --no-sheets     # local run, CSV output only
-  python -m engine.run --offline DIR   # use raw files already in DIR (no downloads)
+  python -m engine.run --offline DIR   # use raw files already in DIR (no downloads); the day is
+                                       # taken from the folder name (data/raw/2026-12-04) or --date
 """
 import argparse
 import json
@@ -20,8 +21,15 @@ def main(argv=None):
     ap.add_argument("--no-sheets", action="store_true")
     ap.add_argument("--offline", type=Path, help="read raw files from this folder instead of downloading")
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR)
+    ap.add_argument("--date", help="run date YYYY-MM-DD (default: folder name of --offline, else today)")
     args = ap.parse_args(argv)
-    return run(args.data_dir, offline=args.offline, use_sheets=not args.no_sheets)
+    day = args.date
+    if not day and args.offline:
+        try:
+            day = date.fromisoformat(args.offline.name).isoformat()
+        except ValueError:
+            day = None
+    return run(args.data_dir, offline=args.offline, use_sheets=not args.no_sheets, today=day)
 
 
 def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: str = None):
@@ -86,8 +94,6 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
     # ---- JOINED ----
     company_map = sheets.read_company_map(sheet) if sheet is not None else _local_csv(data_dir / "company_map.csv")
     joined = join.build(cfg, adapted, company_map)
-    known = set(company_map.clean_name) if not company_map.empty else set()
-    suggestions = companies.suggest(companies.candidate_groups(joined["product"].company_clean), cfg, known)
     joined["label_facts"] = ai.fill_gaps(joined["label_facts"], cfg)
     sig = signals.detect(joined, data_dir / "snapshots", cfg, today)
     signals.save_snapshot(joined, data_dir / "snapshots", today)
@@ -101,10 +107,6 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
     if sheet is not None:
         sheets.write_tables(sheet, joined, run_info, metrics)
         sheets.append_signals(sheet, sig)
-        sheets.append_company_suggestions(sheet, suggestions)
-    elif not suggestions.empty:
-        f = data_dir / "company_map.csv"
-        pd.concat([company_map, suggestions]).to_csv(f, index=False)
 
     state_file.parent.mkdir(parents=True, exist_ok=True)
     state_file.write_text(json.dumps(state, indent=2))

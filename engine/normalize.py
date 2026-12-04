@@ -102,7 +102,8 @@ def company_clean(value, rules: dict) -> str:
     for ch in rules.get("remove_characters", ""):
         s = s.replace(ch, " ")
     s = re.sub(r"\s+", " ", s).strip()
-    suffixes = sorted({clean_name(x) for x in rules.get("legal_suffixes", [])}, key=len, reverse=True)
+    suffixes = sorted({clean_name(x) for x in rules.get("legal_suffixes", []) + rules.get("trailing_words", [])},
+                      key=len, reverse=True)
     changed = True
     while changed:
         changed = False

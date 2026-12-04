@@ -18,10 +18,10 @@ SOURCES ──> RAW ──> ADAPTED ──> JOINED ──> SIGNALS ──> GOOGL
 
 | Layer | What happens | Where |
 |---|---|---|
-| Raw | Files saved exactly as the source publishes them. Never edited. | `data/raw/<date>/` (kept 30 days as a GitHub artifact; permanent storage not built yet) |
+| Raw | Files saved exactly as the source publishes them. Never edited. | `data/raw/<date>/`, kept permanently: one file per day in the GitHub Release `raw-archive` |
 | Adapted | Fields renamed by `config/mappings.yaml`; NDCs to 6-4-2; application keys; names cleaned; fixed shortage categories | `data/adapted/` |
 | Joined | Therapeutic-area filter, package table (primary), links on fixed keys, molecule summary | `data/joined/` and the Sheet |
-| Signals | New packages, exits, possible relabels, shortage changes, thin competition | `signal_log` tab (append only, each signal once) |
+| Signals | New packages, exits, possible relabels, early exits ("To Be Discontinued"), shortage changes, thin competition | `signal_log` tab (append only, each signal once) |
 
 ## Everything that may change is in `config/`
 
@@ -68,8 +68,9 @@ Hyphen-less NDCs are rejected on purpose: without hyphens the segments are ambig
    categories (`status_std`, `availability_std`); the raw text is kept.
 7. A package that leaves the list is an `EXIT` only if the same drug, strength and company has no
    other active package. Otherwise it is a `POSSIBLE_RELABEL` for a person to check.
-8. Company names: fixed cleaning rules (`rules.yaml`), then the `company_map` tab. AI may suggest
-   rows (off by default); only rows a person sets to `approved = TRUE` change a name.
+8. Company names: fixed cleaning rules (`rules.yaml`), then the `company_map` tab. AI suggests rows
+   once, on request (`python -m engine.companies suggest`), with `status = pending`; only rows a
+   person sets to `approved` change a name.
 9. A signal is logged only on the day it first appears.
 
 ## Setup (one time, about 20 minutes)
@@ -91,6 +92,13 @@ Never commit the JSON key. `.gitignore` blocks the common file names.
 pip install -r requirements.txt
 python -m pytest -q
 python -m engine.run --no-sheets      # CSV output in data/joined/
+```
+
+Rebuild any past day from the permanent raw archive:
+
+```
+python -m engine.archive restore 2026-12-04
+python -m engine.run --offline data/raw/2026-12-04 --no-sheets
 ```
 
 ## Monday checklist (after areas are assigned)

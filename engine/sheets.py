@@ -9,7 +9,7 @@ import pandas as pd
 MACHINE_TABS = ["molecule_summary", "package", "product", "application", "shortage_fda", "label_facts",
                 "run_info", "run_metrics"]
 HUMAN_TABS = {
-    "company_map": ["clean_name", "canonical_name", "suggested_by", "approved", "approved_by", "approved_on", "note"],
+    "company_map": ["clean_name", "canonical_name", "suggested_by", "status", "approved_by", "approved_on", "note"],
     "ashp_manual": ["generic_name", "package_ndc", "company_name", "status", "ashp_url", "checked_on"],
     "verification_log": ["entity_key", "field", "value", "checked_against", "checked_by", "checked_on", "result"],
 }
@@ -57,7 +57,7 @@ def read_company_map(sh) -> pd.DataFrame:
 
 
 def append_company_suggestions(sh, rows: pd.DataFrame):
-    """AI suggestions are appended with approved = FALSE. Existing rows are never changed."""
+    """AI suggestions are appended with status = pending. Existing rows are never changed."""
     if rows is None or rows.empty:
         return
     ws = _tab(sh, "company_map")
