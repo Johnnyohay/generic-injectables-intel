@@ -1,0 +1,14 @@
+data/raw/
+data/adapted/
+data/joined/
+data/ashp_manual.csv
+*.json.key
+service_account*.json
+.env
+__pycache__/
+.pytest_cache/
+.venv/
+CLAUDE.local.md
+*.pdf
+*.docx
+data/state.json.local

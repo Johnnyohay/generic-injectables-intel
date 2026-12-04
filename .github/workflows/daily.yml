@@ -1,0 +1,45 @@
+name: daily-intelligence-run
+
+on:
+  schedule:
+    - cron: "17 11 * * *"     # once a day, 11:17 UTC (6:17 AM Boston in winter)
+  workflow_dispatch: {}        # "Run workflow" button for a manual run
+
+permissions:
+  contents: write              # to commit the daily snapshot (the engine's memory)
+
+concurrency:
+  group: daily-run
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - name: Run engine
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          OPENFDA_API_KEY: ${{ secrets.OPENFDA_API_KEY }}     # optional
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }} # optional, only if ai.enabled
+        run: python -m engine.run
+      - name: Keep raw files for 30 days (audit trail, not committed)
+        uses: actions/upload-artifact@v4
+        with:
+          name: raw-${{ github.run_id }}
+          path: data/raw/
+          retention-days: 30
+      - name: Commit snapshot and state
+        run: |
+          git config user.name "intelligence-bot"
+          git config user.email "intelligence-bot@users.noreply.github.com"
+          git add data/snapshots data/state.json
+          git diff --cached --quiet || git commit -m "Daily snapshot $(date -u +%F)"
+          git push

@@ -1,0 +1,32 @@
+# SCHEMA (joined layer)
+# Tables, their keys and how they link. Every table also gets:
+#   source, source_url, pulled_at   (traceability rule from the case)
+
+keys:
+  product_key: product_ndc_642       # 6-4 format, FDA 2033 standard, zero padded
+  package_key: package_ndc_642       # 6-4-2 format
+  application_key: appl_key          # appl_type letter + 6-digit number, e.g. A075243
+
+tables:
+  product:
+    key: product_ndc_642
+    links: {application: appl_key}
+  package:
+    key: package_ndc_642
+    links: {product: product_ndc_642}
+  application:
+    key: [appl_key, product_no]
+  shortage:
+    key: [source, package_ndc_642, generic_name]
+    links: {package: package_ndc_642, application: appl_key}
+  label_facts:
+    key: package_ndc_642
+    links: {package: package_ndc_642}
+  molecule_summary:
+    key: [molecule, dosage_form]
+    note: one row per ingredient + dosage form; the main input for opportunity scoring
+  signal_log:
+    key: [signal_date, signal_type, entity_key]
+  verification_log:
+    owner: humans          # the pipeline never writes to this tab
+    columns: [entity_key, field, value, checked_against, checked_by, checked_on, result]

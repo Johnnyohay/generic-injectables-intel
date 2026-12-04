@@ -1,0 +1,30 @@
+# RULES: therapeutic-area filter, signal thresholds, AI settings
+
+therapeutic_areas:
+  # Fill in on Monday, Dec 7, after the areas are assigned. Set active: true.
+  # A product is in an area if ANY substance or pharm-class keyword matches.
+  # A shortage is in an area if its therapeutic_category or substance matches.
+  # If no area is active, the engine keeps ALL generic injectables.
+  - name: EXAMPLE_area_replace_me
+    active: false
+    substances: [MIDAZOLAM]
+    pharm_class_keywords: [Benzodiazepine]
+    shortage_categories: [Anesthesia]
+
+signals:
+  thin_competition_max_holders: 3   # PLACEHOLDER. Agree the number with the
+                                    # Opportunity Prioritization role.
+  shortage_statuses: [Current]      # FDA statuses that count as "in shortage"
+
+normalization:
+  uppercase_names: true
+  multi_value_separator: "; "
+
+ai:
+  # Optional. Used only to read container type and fill volume from a
+  # packaging description when the fixed rules cannot. Output always goes to
+  # the label_facts tab with verified = FALSE until a person checks it.
+  enabled: false
+  provider: anthropic
+  model: claude-sonnet-5-5
+  api_key_env: ANTHROPIC_API_KEY

@@ -1,0 +1,67 @@
+# MAPPINGS (raw -> adapted)
+# Left side: adapted column name (used everywhere downstream).
+# Right side: where the value comes from in the raw source.
+#   openFDA JSON: dotted path, e.g. openfda.spl_set_id (lists are joined with "; ")
+#   Delimited files: the column header in the file
+# To rename a field or follow a source format change, edit only this file.
+
+ndc:
+  product:
+    product_ndc: product_ndc
+    generic_name: generic_name
+    brand_name: brand_name
+    labeler_name: labeler_name
+    dosage_form: dosage_form
+    route: route
+    marketing_category: marketing_category
+    application_number: application_number
+    substance_names: active_ingredients[].name
+    strengths: active_ingredients[].strength
+    pharm_class: pharm_class
+    spl_set_id: openfda.spl_set_id
+    marketing_start_date: marketing_start_date
+    listing_expiration_date: listing_expiration_date
+  package:              # read from each product's "packaging" list
+    package_ndc: package_ndc
+    description: description
+    marketing_start_date: marketing_start_date
+
+shortages_fda:
+  shortage:
+    package_ndc: package_ndc
+    generic_name: generic_name
+    company_name: company_name
+    status: status
+    availability: availability
+    therapeutic_category: therapeutic_category
+    dosage_form: dosage_form
+    presentation: presentation
+    initial_posting_date: initial_posting_date
+    update_date: update_date
+    application_number: openfda.application_number
+    substance_names: openfda.substance_name
+
+orange_book:
+  application:
+    ingredient: Ingredient
+    df_route: DF;Route
+    trade_name: Trade_Name
+    strength: Strength
+    appl_type: Appl_Type
+    appl_no: Appl_No
+    product_no: Product_No
+    te_code: TE_Code
+    approval_date: Approval_Date
+    rld: RLD
+    rs: RS
+    ob_type: Type
+    applicant_full_name: Applicant_Full_Name
+
+shortages_ashp:
+  shortage:
+    generic_name: generic_name
+    package_ndc: package_ndc
+    company_name: company_name
+    status: status
+    ashp_url: ashp_url
+    checked_on: checked_on

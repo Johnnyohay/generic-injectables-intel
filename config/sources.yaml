@@ -1,0 +1,74 @@
+# SOURCES
+# One entry per data source. To add a source: add an entry here and an adapter
+# mapping in mappings.yaml. To switch a source off: set enabled: false.
+# approved_by_case: true only for sources listed in the case (Appendix 5).
+# url_verified: true only if the URL was checked against the live source.
+
+sources:
+
+  ndc:
+    description: FDA NDC Directory, generic (ANDA) injectable products, via openFDA
+    approved_by_case: true
+    enabled: true
+    kind: openfda_api
+    url: https://api.fda.gov/drug/ndc.json
+    # openFDA search syntax. Change this line to widen or narrow the pull.
+    search: 'dosage_form:"INJECTION" AND marketing_category:"ANDA"'
+    page_size: 1000          # openFDA maximum per call
+    max_records: 25000       # openFDA skip limit for paged queries
+    url_verified: true       # checked 2026-12-03: 5,788 records, updated 2026-12-02
+    evidence_url_template: https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid={spl_set_id}
+
+  shortages_fda:
+    description: FDA drug shortages, via openFDA (all records, filtered later)
+    approved_by_case: true
+    enabled: true
+    kind: openfda_api
+    url: https://api.fda.gov/drug/shortages.json
+    search: ''
+    page_size: 1000
+    max_records: 25000
+    url_verified: true       # checked 2026-12-03: 1,611 records
+    evidence_url_template: https://www.accessdata.fda.gov/scripts/drugshortages/default.cfm
+
+  orange_book:
+    description: FDA Orange Book data files (Products.txt), monthly zip
+    approved_by_case: true
+    enabled: true
+    kind: zip_file
+    url: https://www.fda.gov/media/76860/download
+    member: products.txt     # file inside the zip (match is case-insensitive)
+    delimiter: "~"
+    url_verified: true       # checked 2026-12-03: zip holds products.txt, patent.txt,
+                             # exclusivity.txt; products.txt = 48,990 rows
+    evidence_url_template: https://www.accessdata.fda.gov/scripts/cder/ob/results_product.cfm?Appl_Type={appl_type}&Appl_No={appl_no}
+
+  dailymed_packaging:
+    description: DailyMed packaging descriptions per SPL set ID (verification evidence)
+    approved_by_case: true
+    enabled: true
+    kind: dailymed
+    url_template: https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/{spl_set_id}/packaging.json
+    url_verified: true       # endpoint documented on DailyMed web services page
+    only_when_ta_filter_active: true   # do not call it for all 5,000+ products
+    max_calls_per_run: 200
+
+  shortages_ashp:
+    description: ASHP shortages. No public bulk API, so the team enters rows by hand
+    approved_by_case: true
+    enabled: true
+    kind: sheet_tab           # read from the Google Sheet tab named below
+    tab: ashp_manual
+
+  # Not in the case list. Ask faculty before enabling.
+  rxnorm:
+    description: NLM RxNorm, standard drug names (name matching only)
+    approved_by_case: false
+    enabled: false
+    kind: not_implemented
+
+  recalls_openfda:
+    description: openFDA drug enforcement (recall) reports
+    approved_by_case: false
+    enabled: false
+    kind: not_implemented
