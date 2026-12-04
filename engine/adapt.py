@@ -47,31 +47,46 @@ def _stamp(df, source, url, pulled_at):
     return df
 
 
-def adapt_ndc(files, mapping, src, pulled_at=None):
+def adapt_ndc(files, mapping, src, pulled_at=None, rules=None):
+    """Every FDA record is kept (decision Dec 4). Product table: one row per record
+    (product_id). Package table: one row per package code, the primary key."""
     pulled_at = pulled_at or _now()
+    company_rules = (rules or {}).get("company_names", {})
     prows, krows = [], []
     for rec in _openfda_records(files):
         p = {col: get_path(rec, path) for col, path in mapping["product"].items()}
         p["product_ndc_642"] = N.ndc_642(p["product_ndc"])
         p["appl_key"] = N.appl_key(p["application_number"])
         p["generic_name"] = N.clean_name(p["generic_name"])
+        p["labeler_name_raw"] = p["labeler_name"]
         p["labeler_name"] = N.clean_name(p["labeler_name"])
+        p["company_clean"] = N.company_clean(p["labeler_name_raw"], company_rules)
         p["dosage_form"] = N.clean_name(p["dosage_form"])
         p["substance_names"] = SEP.join(N.split_multi(p["substance_names"]))
-        p["evidence_url"] = src.get("evidence_url_template", "").format(spl_set_id=p.get("spl_set_id", ""))
+        first_set_id = str(p.get("spl_set_id", "")).split(";")[0].strip()
+        p["evidence_url"] = src.get("evidence_url_template", "").format(spl_set_id=first_set_id)
         prows.append(p)
         for pk in rec.get("packaging", []) or []:
             k = {col: get_path(pk, path) for col, path in mapping["package"].items()}
             k["package_ndc_642"] = N.ndc_642(k["package_ndc"])
             k["product_ndc_642"] = p["product_ndc_642"]
+            k["product_id"] = p.get("product_id", "")
             krows.append(k)
     product = _stamp(pd.DataFrame(prows), "FDA NDC Directory (openFDA)", src["url"], pulled_at)
     package = _stamp(pd.DataFrame(krows), "FDA NDC Directory (openFDA)", src["url"], pulled_at)
-    return {"product": product.drop_duplicates("product_ndc_642"), "package": package.drop_duplicates("package_ndc_642")}
+    # Every record is kept. Only exact repeats of one package inside ONE record are
+    # removed (seen in the source: the same package listed twice in a record's
+    # packaging list). The count is shown in run_metrics.
+    before = len(package)
+    if not package.empty:
+        package = package.drop_duplicates(["product_id", "package_ndc_642"])
+    package.attrs["exact_repeats_removed"] = before - len(package)
+    return {"product": product, "package": package}
 
 
-def adapt_shortages_fda(files, mapping, src, pulled_at=None):
+def adapt_shortages_fda(files, mapping, src, pulled_at=None, rules=None):
     pulled_at = pulled_at or _now()
+    cats = (rules or {}).get("shortage_categories", {})
     rows = []
     for rec in _openfda_records(files):
         s = {col: get_path(rec, path) for col, path in mapping["shortage"].items()}
@@ -80,6 +95,9 @@ def adapt_shortages_fda(files, mapping, src, pulled_at=None):
         s["appl_key"] = N.appl_key(first_app)
         s["generic_name"] = N.clean_name(s["generic_name"])
         s["substance_names"] = SEP.join(N.split_multi(s["substance_names"]))
+        # fixed categories next to the raw text (decision B)
+        s["status_std"] = N.category(s.get("status"), cats.get("status", {}))
+        s["availability_std"] = N.category(s.get("availability"), cats.get("availability", {}))
         rows.append(s)
     df = _stamp(pd.DataFrame(rows), "FDA Drug Shortages (openFDA)", src.get("evidence_url_template", src["url"]), pulled_at)
     return {"shortage": df}
@@ -104,13 +122,15 @@ def adapt_orange_book(files, mapping, src, pulled_at=None):
     return {"application": _stamp(df, "FDA Orange Book", src["url"], pulled_at)}
 
 
-def adapt_ashp_manual(df_manual, mapping, pulled_at=None):
+def adapt_ashp_manual(df_manual, mapping, pulled_at=None, rules=None):
     pulled_at = pulled_at or _now()
+    cats = (rules or {}).get("shortage_categories", {})
     if df_manual is None or df_manual.empty:
         return {"shortage_ashp": pd.DataFrame(columns=list(mapping["shortage"]) + ["package_ndc_642", "source"])}
     df = pd.DataFrame({t: df_manual.get(s, "") for t, s in mapping["shortage"].items()})
     df["generic_name"] = df["generic_name"].map(N.clean_name)
     df["package_ndc_642"] = df["package_ndc"].map(N.ndc_642)
+    df["status_std"] = df["status"].map(lambda v: N.category(v, cats.get("status", {})))
     return {"shortage_ashp": _stamp(df, "ASHP Drug Shortages (manual entry)", "https://www.ashp.org/drug-shortages", pulled_at)}
 
 

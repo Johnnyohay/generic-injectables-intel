@@ -31,14 +31,14 @@ def test_package_facts():
     assert N.package_facts("")["container_type"] == ""
 
 
-def _ndc_record(ndc, name, labeler, appl, pkg_desc):
+def _ndc_record(ndc, name, labeler, appl, pkg_desc, pkg_suffix="10", set_id=None):
     return {
-        "product_ndc": ndc, "generic_name": name, "brand_name": name, "labeler_name": labeler,
+        "product_id": ndc + "_" + (set_id or "set-" + ndc), "product_ndc": ndc, "generic_name": name, "brand_name": name, "labeler_name": labeler,
         "dosage_form": "INJECTION, SOLUTION", "route": ["INTRAVENOUS"], "marketing_category": "ANDA",
         "application_number": appl, "active_ingredients": [{"name": name.upper(), "strength": "5 mg/mL"}],
         "pharm_class": ["Benzodiazepine [EPC]"], "marketing_start_date": "20000620",
-        "listing_expiration_date": "20261231", "openfda": {"spl_set_id": ["set-" + ndc]},
-        "packaging": [{"package_ndc": ndc + "-10", "description": pkg_desc, "marketing_start_date": "20000620"}],
+        "listing_expiration_date": "20261231", "openfda": {"spl_set_id": [set_id or "set-" + ndc]},
+        "packaging": [{"package_ndc": ndc + "-" + pkg_suffix, "description": pkg_desc, "marketing_start_date": "20000620"}],
     }
 
 
@@ -85,9 +85,71 @@ def test_full_pipeline_and_signals(tmp_path, monkeypatch):
                  "update_date": "12/08/2026", "openfda": {"application_number": ["ANDA075243"], "substance_name": ["MIDAZOLAM HYDROCHLORIDE"]}}])
     joined2, sig2 = R.run(data, offline=day2, use_sheets=False, today="2026-12-08")
     types = set(sig2.signal_type)
-    assert "PRODUCT_LEFT_LISTING" in types
+    assert "EXIT" in types                                                            # no other package of that drug + company
+    assert "THIN_COMPETITION" not in types                                            # logged only on the first day
     assert joined2["molecule_summary"].iloc[0].on_fda_list
+    sh = joined2["shortage_fda"].iloc[0]
+    assert sh.match_method == "package_code" and sh.status_std == "current" and sh.availability_std == "limited"
+    assert sh.status == "Current"                                                     # raw text kept
     assert (data / "joined" / "molecule_summary.csv").exists()
+
+
+def test_keep_every_record_and_relabel(tmp_path):
+    pkg = "25 VIAL in 1 TRAY (63323-221-38)  / 10 mL in 1 VIAL (63323-221-33)"
+    # same product code in 2 label documents, different packages (real pattern: vancomycin 63323-221)
+    day1 = tmp_path / "raw1"
+    _write_raw(day1, [_ndc_record("63323-221", "Vancomycin", "Fresenius Kabi USA, LLC", "ANDA075243", pkg, "38", "doc-a"),
+                      _ndc_record("63323-221", "Vancomycin", "Fresenius Kabi USA, LLC", "ANDA075243", pkg, "10", "doc-b")], [])
+    data = tmp_path / "data"
+    j1, _ = R.run(data, offline=day1, use_sheets=False, today="2026-12-07")
+    assert len(j1["product"]) == 2 and len(j1["package"]) == 2                        # nothing dropped
+    # day 2: package -38 leaves, -10 of the same drug, strength and company stays
+    day2 = tmp_path / "raw2"
+    _write_raw(day2, [_ndc_record("63323-221", "Vancomycin", "Fresenius Kabi USA, LLC", "ANDA075243", pkg, "10", "doc-b")], [])
+    _, sig = R.run(data, offline=day2, use_sheets=False, today="2026-12-08")
+    assert list(sig[sig.signal_type.isin(["EXIT", "POSSIBLE_RELABEL"])].signal_type) == ["POSSIBLE_RELABEL"]
+
+
+def test_shortage_join_package_first_then_name_form():
+    from engine import join
+    pv = pd.DataFrame([
+        {"package_ndc_642": "000409-4776-01", "substance_names": "LIDOCAINE HYDROCHLORIDE", "dosage_form": "INJECTION, SOLUTION"},
+        {"package_ndc_642": "000409-9999-01", "substance_names": "LIDOCAINE HYDROCHLORIDE; EPINEPHRINE", "dosage_form": "INJECTION, SOLUTION"},
+        {"package_ndc_642": "000409-1111-01", "substance_names": "SODIUM CHLORIDE", "dosage_form": "INJECTION, SOLUTION"},
+    ])
+    sh = pd.DataFrame([
+        {"package_ndc_642": "000409-4776-01", "generic_name": "X", "substance_names": "", "dosage_form": "Injection"},
+        {"package_ndc_642": "", "generic_name": "LIDOCAINE HYDROCHLORIDE INJECTION", "substance_names": "", "dosage_form": "Injection"},
+        {"package_ndc_642": "", "generic_name": "LIDOCAINE TABLET", "substance_names": "LIDOCAINE HYDROCHLORIDE", "dosage_form": "Tablet"},
+        {"package_ndc_642": "012345-0001-01", "generic_name": "SODIUM CHLORIDE", "substance_names": "SODIUM CHLORIDE", "dosage_form": "Injection"},
+    ])
+    out, links = join.match_shortages(sh, pv)
+    assert list(out.match_method) == ["package_code", "name_form", "none_no_name_match", "none_package_not_in_scope"]
+    assert set(links[links.match_method == "name_form"].package_ndc_642) == {"000409-4776-01"}   # combo not overmatched
+
+
+def test_categories_and_company_clean():
+    from engine import config
+    r = config.load()["rules"]
+    st, av = r["shortage_categories"]["status"], r["shortage_categories"]["availability"]
+    assert [N.category(x, st) for x in ["Current", "To Be Discontinued", "Resolved", ""]] == ["current", "discontinuing", "resolved", "unknown"]
+    assert [N.category(x, av) for x in ["Available", "Limited Availability", "Unavailable, 45 days", "Unvailable", None]] == \
+        ["available", "limited", "unavailable", "unavailable", "unknown"]
+    cr = r["company_names"]
+    assert N.company_clean("Hospira, Inc.", cr) == N.company_clean("Hospira, Inc", cr) == "HOSPIRA"
+    assert N.company_clean("Amneal Pharmaceuticals Private Limited", cr) == "AMNEAL PHARMACEUTICALS"
+    assert N.company_clean("Fresenius Kabi USA, LLC", cr) == "FRESENIUS KABI USA"           # USA kept: map decides
+
+
+def test_company_map_only_approved_rows():
+    from engine import companies
+    df = pd.DataFrame({"company_clean": ["FRESENIUS KABI USA", "FRESENIUS KABI", "HOSPIRA"]})
+    cm = pd.DataFrame([
+        {"clean_name": "FRESENIUS KABI", "canonical_name": "FRESENIUS KABI USA", "approved": "TRUE"},
+        {"clean_name": "HOSPIRA", "canonical_name": "PFIZER", "approved": "FALSE"},
+    ])
+    out = companies.apply(df, cm)
+    assert list(out.company) == ["FRESENIUS KABI USA", "FRESENIUS KABI USA", "HOSPIRA"]
 
 
 def test_area_filter(tmp_path, monkeypatch):

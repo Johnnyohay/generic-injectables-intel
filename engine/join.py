@@ -1,7 +1,12 @@
 """JOINED layer: filter to the active therapeutic areas, link tables on the fixed
-keys, and build the molecule summary that feeds opportunity scoring."""
+keys, and build the molecule summary that feeds opportunity scoring.
+
+Primary key = package code (decision Dec 4). Product code is for grouping only.
+Shortage join (decision A): package code first; drug name + dosage form only for
+shortage records that have no package code."""
 import pandas as pd
 
+from . import companies
 from . import normalize as N
 from .config import active_areas
 
@@ -40,15 +45,68 @@ def filter_areas(cfg, product: pd.DataFrame, shortage: pd.DataFrame):
     return product[product.therapeutic_area != ""], shortage[shortage.get("therapeutic_area", "") != ""] if not shortage.empty else shortage
 
 
-def build(cfg, adapted: dict) -> dict:
+# ---------------------------------------------------------------- shortage join
+
+def _drug_key(substance_names: str, generic_name: str = "", dosage_form: str = "") -> frozenset:
+    """Exact set of ingredient names. Falls back to the drug name with the dosage
+    form words removed (for records with no ingredient field)."""
+    subs = N.split_multi(substance_names)
+    if subs:
+        return frozenset(subs)
+    name = N.clean_name(generic_name)
+    form = N.clean_name(dosage_form)
+    if form and name.endswith(" " + form):
+        name = name[: -len(form) - 1].strip()
+    return frozenset([name]) if name else frozenset()
+
+
+def match_shortages(shortage: pd.DataFrame, package_view: pd.DataFrame, use_form: bool = True):
+    """Return (shortage with match_method + matched_packages, link table).
+    match_method: package_code | name_form | none_package_not_in_scope | none_no_name_match."""
+    if shortage is None or shortage.empty:
+        return shortage, pd.DataFrame(columns=["shortage_row", "package_ndc_642", "match_method"])
+    sh = shortage.reset_index(drop=True).copy()
+    sh["shortage_row"] = sh.index
+    in_scope = set(package_view.package_ndc_642)
+    pv_keys = package_view.assign(
+        _key=[_drug_key(s) for s in package_view.substance_names.fillna("")],
+        _form=package_view.dosage_form.fillna("").str.upper(),
+    )
+    links, methods, counts = [], [], []
+    for _, r in sh.iterrows():
+        code = r.get("package_ndc_642", "")
+        if code:
+            if code in in_scope:
+                links.append((r.shortage_row, code, "package_code"))
+                methods.append("package_code"); counts.append(1)
+            else:
+                methods.append("none_package_not_in_scope"); counts.append(0)
+            continue
+        key = _drug_key(r.get("substance_names", ""), r.get("generic_name", ""), r.get("dosage_form", ""))
+        form = str(r.get("dosage_form", "")).strip().upper()
+        if not key or (use_form and not form):
+            methods.append("none_no_name_match"); counts.append(0)
+            continue
+        hit = pv_keys[(pv_keys._key == key) & (pv_keys._form.str.startswith(form) if use_form else True)]
+        for code in hit.package_ndc_642:
+            links.append((r.shortage_row, code, "name_form"))
+        methods.append("name_form" if len(hit) else "none_no_name_match"); counts.append(len(hit))
+    sh["match_method"] = methods
+    sh["matched_packages"] = counts
+    return sh, pd.DataFrame(links, columns=["shortage_row", "package_ndc_642", "match_method"])
+
+
+# ---------------------------------------------------------------- build
+
+def build(cfg, adapted: dict, company_map: pd.DataFrame = None) -> dict:
     product = adapted["product"]
     package = adapted["package"]
     application = adapted.get("application", pd.DataFrame(columns=["appl_key", "applicant_full_name", "te_code", "ob_type"]))
     shortage = adapted.get("shortage", pd.DataFrame())
     ashp = adapted.get("shortage_ashp", pd.DataFrame())
+    company_rules = cfg["rules"].get("company_names", {})
 
     product, shortage = filter_areas(cfg, product, shortage)
-    package = package[package.product_ndc_642.isin(product.product_ndc_642)]
 
     # Orange Book: one row per application (strengths collapsed)
     ob = (
@@ -65,59 +123,94 @@ def build(cfg, adapted: dict) -> dict:
     product = product.merge(ob, on="appl_key", how="left")
     product["application_holder"] = product["applicant_full_name"].fillna("").map(N.clean_name)
     product["holder_found_in_orange_book"] = product["application_holder"] != ""
+    product["holder_clean"] = product["applicant_full_name"].fillna("").map(lambda v: N.company_clean(v, company_rules))
+    product = companies.apply(product, company_map, "company_clean", "company")
+    product = companies.apply(product, company_map, "holder_clean", "holder_company")
+
+    # PACKAGE VIEW: primary table, one row per package code, product fields attached by record
+    pcols = ["product_id", "product_ndc", "generic_name", "brand_name", "substance_names", "strengths",
+             "dosage_form", "route", "marketing_category", "labeler_name", "company", "appl_key",
+             "application_holder", "holder_company", "holder_found_in_orange_book", "therapeutic_area",
+             "spl_set_id", "evidence_url"]
+    package = package[package.product_id.isin(product.product_id)]
+    package_view = package.merge(product[[c for c in pcols if c in product.columns]], on="product_id", how="left")
+
+    # shortage join (FDA, then ASHP)
+    statuses = {s.lower() for s in cfg["rules"]["signals"].get("shortage_statuses", ["current"])}
+    shortage, links = match_shortages(shortage, package_view)
+    if not links.empty:
+        l = links.merge(shortage[["shortage_row", "status_std", "availability_std"]], on="shortage_row")
+        per_pkg = l.groupby("package_ndc_642").agg(
+            fda_shortage_records=("shortage_row", "nunique"),
+            fda_status_std=("status_std", lambda s: "; ".join(sorted(set(s)))),
+            fda_availability_std=("availability_std", lambda s: "; ".join(sorted(set(s)))),
+            fda_match_method=("match_method", lambda s: "; ".join(sorted(set(s)))),
+        ).reset_index()
+        package_view = package_view.merge(per_pkg, on="package_ndc_642", how="left")
+    for c in ["fda_status_std", "fda_availability_std", "fda_match_method"]:
+        if c not in package_view:
+            package_view[c] = ""
+    package_view["fda_shortage_records"] = package_view.get("fda_shortage_records", 0)
+    package_view["fda_shortage_records"] = package_view["fda_shortage_records"].fillna(0).astype(int)
+    package_view = package_view.fillna({"fda_status_std": "", "fda_availability_std": "", "fda_match_method": ""})
+
+    ashp_m, ashp_links = match_shortages(
+        ashp.assign(substance_names="", dosage_form="") if not ashp.empty else ashp, package_view, use_form=False)
 
     # label facts from NDC package descriptions (fixed rules), verified = FALSE
-    facts = package["description"].map(N.package_facts).apply(pd.Series) if not package.empty else pd.DataFrame()
-    label_facts = pd.concat([package[["package_ndc_642", "product_ndc_642", "description"]].reset_index(drop=True),
-                             facts.reset_index(drop=True)], axis=1) if not package.empty else pd.DataFrame()
+    facts = package_view["description"].map(N.package_facts).apply(pd.Series) if not package_view.empty else pd.DataFrame()
+    label_facts = pd.concat([package_view[["package_ndc_642", "product_ndc_642", "description", "evidence_url"]].reset_index(drop=True),
+                             facts.reset_index(drop=True)], axis=1) if not package_view.empty else pd.DataFrame()
     if not label_facts.empty:
-        label_facts = label_facts.merge(product[["product_ndc_642", "evidence_url"]], on="product_ndc_642", how="left")
         dm = adapted.get("dailymed")
         if dm is not None and not dm.empty:
             label_facts = label_facts.merge(dm[["package_ndc_642", "dailymed_description"]], on="package_ndc_642", how="left")
         label_facts["verified"] = False
 
-    molecule = molecule_summary(cfg, product, shortage, ashp)
+    molecule = molecule_summary(cfg, package_view, shortage, links, ashp_m, ashp_links, statuses)
     return {
+        "package": package_view,
         "product": product,
-        "package": package,
         "application": application[application.appl_key.isin(product.appl_key)] if not application.empty else application,
         "shortage_fda": shortage,
-        "shortage_ashp": ashp,
+        "shortage_link": links,
+        "shortage_ashp": ashp_m,
         "label_facts": label_facts,
         "molecule_summary": molecule,
     }
 
 
-def molecule_summary(cfg, product, shortage, ashp):
-    if product.empty:
+def molecule_summary(cfg, pv, shortage, links, ashp, ashp_links, statuses):
+    if pv.empty:
         return pd.DataFrame()
-    statuses = {s.upper() for s in cfg["rules"]["signals"].get("shortage_statuses", ["Current"])}
     thin = cfg["rules"]["signals"]["thin_competition_max_holders"]
-    p = product.assign(molecule=product["substance_names"])
-    holder = p["application_holder"].where(p["application_holder"] != "", "LABELER:" + p["labeler_name"])
+    p = pv.assign(molecule=pv["substance_names"])
+    holder = p["holder_company"].where(p["holder_company"].fillna("") != "", "LABELER:" + p["company"].fillna(""))
     p = p.assign(holder_or_labeler=holder)
-    g = p.groupby(["molecule", "dosage_form"]).agg(
+    keys = ["molecule", "dosage_form"]
+    g = p.groupby(keys).agg(
         therapeutic_area=("therapeutic_area", "first"),
+        n_packages=("package_ndc_642", "nunique"),
         n_products=("product_ndc_642", "nunique"),
-        n_labelers=("labeler_name", "nunique"),
+        n_labelers=("company", "nunique"),
         n_applications=("appl_key", "nunique"),
         n_holders=("holder_or_labeler", "nunique"),
         holders=("holder_or_labeler", lambda s: "; ".join(sorted(set(s)))),
     ).reset_index()
 
-    def shortage_hits(mol, df, status_col=None):
-        if df is None or df.empty:
-            return 0
-        subs = set(N.split_multi(mol))
-        names = df.get("substance_names", df.get("generic_name", pd.Series(dtype=str))).fillna("")
-        mask = names.map(lambda x: bool(set(N.split_multi(x)) & subs) or any(s in str(x) for s in subs))
-        if status_col and status_col in df:
-            mask &= df[status_col].str.upper().isin(statuses)
-        return int(mask.sum())
+    def count(lk, sh, status_filter):
+        if lk is None or lk.empty or sh is None or sh.empty:
+            return pd.DataFrame(columns=keys + ["n"])
+        x = lk.merge(sh[["shortage_row", "status_std"]], on="shortage_row")
+        if status_filter:
+            x = x[x.status_std.str.lower().isin(statuses)]
+        x = x.merge(p[["package_ndc_642"] + keys], on="package_ndc_642")
+        return x.groupby(keys).shortage_row.nunique().rename("n").reset_index()
 
-    g["fda_shortage_records"] = g.molecule.map(lambda m: shortage_hits(m, shortage, "status"))
-    g["ashp_shortage_records"] = g.molecule.map(lambda m: shortage_hits(m, ashp))
+    fda = count(links, shortage, True).rename(columns={"n": "fda_shortage_records"})
+    ash = count(ashp_links, ashp, False).rename(columns={"n": "ashp_shortage_records"})
+    g = g.merge(fda, on=keys, how="left").merge(ash, on=keys, how="left")
+    g[["fda_shortage_records", "ashp_shortage_records"]] = g[["fda_shortage_records", "ashp_shortage_records"]].fillna(0).astype(int)
     g["on_fda_list"] = g.fda_shortage_records > 0
     g["on_ashp_list"] = g.ashp_shortage_records > 0
     g["thin_competition"] = g.n_holders <= thin

@@ -90,3 +90,37 @@ def _container(text: str) -> str:
         if c in t:
             return "AMPULE" if c == "AMPUL" else c
     return ""
+
+
+def company_clean(value, rules: dict) -> str:
+    """Fixed company-name cleaning (decision D, step 1): upper case, remove the
+    listed characters, then remove legal suffixes from the end (repeatedly).
+    'Hospira, Inc.' and 'Hospira, Inc' both become 'HOSPIRA'."""
+    s = clean_name(value)
+    if not s:
+        return ""
+    for ch in rules.get("remove_characters", ""):
+        s = s.replace(ch, " ")
+    s = re.sub(r"\s+", " ", s).strip()
+    suffixes = sorted({clean_name(x) for x in rules.get("legal_suffixes", [])}, key=len, reverse=True)
+    changed = True
+    while changed:
+        changed = False
+        for suf in suffixes:
+            if s.endswith(" " + suf):
+                s = s[: -len(suf) - 1].strip()
+                changed = True
+                break
+    return s
+
+
+def category(value, patterns: dict) -> str:
+    """Map free text to a fixed category (first pattern contained in the text wins).
+    Blank or no match -> 'unknown'. The raw text is kept by the caller."""
+    t = str(value or "").strip().lower()
+    if not t:
+        return "unknown"
+    for cat, pats in patterns.items():
+        if any(p.lower() in t for p in pats):
+            return cat
+    return "unknown"

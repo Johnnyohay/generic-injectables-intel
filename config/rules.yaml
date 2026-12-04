@@ -14,13 +14,41 @@ therapeutic_areas:
 signals:
   thin_competition_max_holders: 3   # PLACEHOLDER. Agree the number with the
                                     # Opportunity Prioritization role.
-  shortage_statuses: [Current]      # FDA statuses that count as "in shortage"
+  shortage_statuses: [current]      # fixed status values (below) that count as "in shortage"
+
+# Fixed categories for free-text shortage fields. The raw text is always kept.
+# Text is compared in lower case; the first category whose pattern is contained
+# in the text wins (order matters). Blank or no match -> unknown.
+shortage_categories:
+  status:
+    current: ["current"]
+    discontinuing: ["to be discontinued", "discontinu"]
+    resolved: ["resolved"]
+  availability:
+    unavailable: ["unavailable", "unvailable"]    # "unvailable" = typo seen in FDA data
+    limited: ["limited"]
+    available: ["available"]
+
+# Shortage join (decision A, Dec 4): package code first. Drug name + dosage form
+# only for shortage records that have no package code.
+
+# Company names (decision D, Dec 4). Step 1: fixed cleaning rules below.
+# Step 2: the company_map tab (human approved). Only rows with approved = TRUE are used.
+company_names:
+  remove_characters: ".,()"
+  legal_suffixes: [INC, INCORPORATED, LLC, L L C, LTD, LIMITED, CORP, CORPORATION, CO, COMPANY,
+                   PLC, GMBH, AG, SA, SPA, BV, PVT, PRIVATE, LP]
+  # "USA" is NOT removed: "X USA" and "X" can be different legal entities.
+  # Merge them in company_map, with a person approving.
 
 normalization:
   uppercase_names: true
   multi_value_separator: "; "
 
 ai:
+  # company_suggestions: AI suggests which cleaned company names are the same
+  # company. Suggestions go to company_map with approved = FALSE. A person approves.
+  company_suggestions: false
   # Optional. Used only to read container type and fill volume from a
   # packaging description when the fixed rules cannot. Output always goes to
   # the label_facts tab with verified = FALSE until a person checks it.

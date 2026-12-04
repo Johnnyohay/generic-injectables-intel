@@ -10,12 +10,13 @@ connector. No code and no extra keys.
 3. Add these tabs as separate data sources, with "Use first row as headers" on:
    * `molecule_summary` (main view)
    * `signal_log`
-   * `product`
+   * `package` (primary table, one row per package code)
+   * `run_metrics`
    * `shortage_fda`
    * `label_facts`
    * `run_info`
 4. In each data source, set these field types:
-   * `n_products`, `n_labelers`, `n_holders`, `signal_strength`, `fda_shortage_records`: Number
+   * `n_packages`, `n_products`, `n_labelers`, `n_holders`, `signal_strength`, `fda_shortage_records`, `value`: Number
    * `on_fda_list`, `on_ashp_list`, `thin_competition`, `verified`: Boolean
    * `signal_date`: Date (YYYY-MM-DD)
 6. Keep the Sheet in "My Drive", not a shared drive: Looker Studio cannot read shared drives.
@@ -29,7 +30,7 @@ connector. No code and no extra keys.
 |---|---|---|
 | 1. Signal map | Table of `molecule_summary` sorted by `signal_strength`; filter by `therapeutic_area`; scatter `n_holders` vs `fda_shortage_records` | Where should we focus? |
 | 2. What changed | `signal_log` table, filter by `signal_type` and date | What changed? |
-| 3. Who matters | `product` table grouped by `application_holder` and `labeler_name` | Who matters? |
+| 3. Who matters | `package` table grouped by `holder_company` and `company` | Who matters? |
 | 4. Evidence and gaps | `label_facts` with `verified` filter; `run_info` | What evidence supports it? What still needs verification? |
 
 ## Rules for the dashboard

@@ -3,22 +3,30 @@
 #   source, source_url, pulled_at   (traceability rule from the case)
 
 keys:
-  product_key: product_ndc_642       # 6-4 format, FDA 2033 standard, zero padded
-  package_key: package_ndc_642       # 6-4-2 format
+  # Decision Dec 4: primary key = package code (the sold unit, unique in the NDC
+  # data). Product code is a grouping key only (it repeats across label documents).
+  package_key: package_ndc_642       # 6-4-2 format, FDA 2033 standard, zero padded. PRIMARY KEY
+  product_key: product_ndc_642       # 6-4 format. GROUPING ONLY
+  record_key: product_id             # FDA product record (product code + label document)
   application_key: appl_key          # appl_type letter + 6-digit number, e.g. A075243
 
 tables:
-  product:
-    key: product_ndc_642
-    links: {application: appl_key}
   package:
     key: package_ndc_642
-    links: {product: product_ndc_642}
+    links: {record: product_id, product_group: product_ndc_642, application: appl_key}
+  product:
+    key: product_id                  # one row per FDA record; every record kept
+    group_by: product_ndc_642
+    links: {application: appl_key}
   application:
     key: [appl_key, product_no]
   shortage:
     key: [source, package_ndc_642, generic_name]
     links: {package: package_ndc_642, application: appl_key}
+    match: package code first; drug name + dosage form only when no package code
+  company_map:
+    owner: humans          # AI may add suggestions with approved = FALSE
+    columns: [clean_name, canonical_name, suggested_by, approved, approved_by, approved_on, note]
   label_facts:
     key: package_ndc_642
     links: {package: package_ndc_642}

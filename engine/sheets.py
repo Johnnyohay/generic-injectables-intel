@@ -6,8 +6,10 @@ import os
 
 import pandas as pd
 
-MACHINE_TABS = ["molecule_summary", "product", "package", "application", "shortage_fda", "label_facts", "run_info"]
+MACHINE_TABS = ["molecule_summary", "package", "product", "application", "shortage_fda", "label_facts",
+                "run_info", "run_metrics"]
 HUMAN_TABS = {
+    "company_map": ["clean_name", "canonical_name", "suggested_by", "approved", "approved_by", "approved_on", "note"],
     "ashp_manual": ["generic_name", "package_ndc", "company_name", "status", "ashp_url", "checked_on"],
     "verification_log": ["entity_key", "field", "value", "checked_against", "checked_by", "checked_on", "result"],
 }
@@ -48,8 +50,22 @@ def read_ashp(sh) -> pd.DataFrame:
     return pd.DataFrame(recs).astype(str) if recs else pd.DataFrame()
 
 
-def write_tables(sh, joined: dict, run_info: pd.DataFrame):
-    tables = dict(joined, run_info=run_info)
+def read_company_map(sh) -> pd.DataFrame:
+    ws = _tab(sh, "company_map")
+    recs = ws.get_all_records()
+    return pd.DataFrame(recs).astype(str) if recs else pd.DataFrame(columns=HUMAN_TABS["company_map"])
+
+
+def append_company_suggestions(sh, rows: pd.DataFrame):
+    """AI suggestions are appended with approved = FALSE. Existing rows are never changed."""
+    if rows is None or rows.empty:
+        return
+    ws = _tab(sh, "company_map")
+    ws.append_rows(_values(rows[HUMAN_TABS["company_map"]])[1:], value_input_option="RAW")
+
+
+def write_tables(sh, joined: dict, run_info: pd.DataFrame, run_metrics: pd.DataFrame = None):
+    tables = dict(joined, run_info=run_info, run_metrics=run_metrics)
     for name in MACHINE_TABS:
         df = tables.get(name)
         if df is None:
@@ -65,5 +81,11 @@ def append_signals(sh, signals: pd.DataFrame):
     ws = _tab(sh, SIGNAL_TAB)
     if not ws.row_values(1):
         ws.update([list(signals.columns)], "A1")
-    if not signals.empty:
-        ws.append_rows(_values(signals)[1:], value_input_option="RAW")
+    if signals.empty:
+        return
+    # never log the same signal twice (for example when a day is run again)
+    existing = ws.get_all_values()[1:]
+    seen = {(r[0], r[1], r[2]) for r in existing if len(r) >= 3}
+    new = signals[[(a, b, c) not in seen for a, b, c in zip(signals.signal_date, signals.signal_type, signals.entity_key)]]
+    if not new.empty:
+        ws.append_rows(_values(new)[1:], value_input_option="RAW")

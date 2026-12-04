@@ -18,10 +18,10 @@ SOURCES ──> RAW ──> ADAPTED ──> JOINED ──> SIGNALS ──> GOOGL
 
 | Layer | What happens | Where |
 |---|---|---|
-| Raw | Files saved exactly as the source publishes them. Never edited. | `data/raw/<date>/` (kept 30 days as a GitHub artifact) |
-| Adapted | Fields renamed by `config/mappings.yaml`; NDCs to 6-4-2; application keys; names cleaned | `data/adapted/` |
-| Joined | Therapeutic-area filter, links on fixed keys, molecule summary | `data/joined/` and the Sheet |
-| Signals | New products, products leaving the listing, shortage changes, thin competition | `signal_log` tab (append only) |
+| Raw | Files saved exactly as the source publishes them. Never edited. | `data/raw/<date>/` (kept 30 days as a GitHub artifact; permanent storage not built yet) |
+| Adapted | Fields renamed by `config/mappings.yaml`; NDCs to 6-4-2; application keys; names cleaned; fixed shortage categories | `data/adapted/` |
+| Joined | Therapeutic-area filter, package table (primary), links on fixed keys, molecule summary | `data/joined/` and the Sheet |
+| Signals | New packages, exits, possible relabels, shortage changes, thin competition | `signal_log` tab (append only, each signal once) |
 
 ## Everything that may change is in `config/`
 
@@ -47,8 +47,9 @@ No code change is needed for any of these.
 
 ## Keys
 
-* Product: `product_ndc_642` (FDA 2033 format, zero padded)
-* Package: `package_ndc_642`
+* Package: `package_ndc_642` (FDA 2033 6-4-2 format, zero padded). **Primary key**: the sold unit, unique in the NDC data.
+* Product: `product_ndc_642`. Grouping only: one product code can sit in several label documents.
+* Record: `product_id` (product code + label document). Every record is kept.
 * Application: `appl_key` = type letter + 6 digits. `ANDA075243` and Orange Book `A` + `075243` both become `A075243`.
 
 Hyphen-less NDCs are rejected on purpose: without hyphens the segments are ambiguous.
@@ -62,6 +63,14 @@ Hyphen-less NDCs are rejected on purpose: without hyphens the segments are ambig
 4. Competition is counted by application holder (Orange Book), not by labeler,
    so repackagers do not inflate the count.
 5. One failing source does not stop the run; `run_info` shows what failed.
+6. Shortage join: package code first; drug name + dosage form only for shortage records with no package code.
+   `shortage_fda.match_method` shows how each record matched. Status and availability get fixed
+   categories (`status_std`, `availability_std`); the raw text is kept.
+7. A package that leaves the list is an `EXIT` only if the same drug, strength and company has no
+   other active package. Otherwise it is a `POSSIBLE_RELABEL` for a person to check.
+8. Company names: fixed cleaning rules (`rules.yaml`), then the `company_map` tab. AI may suggest
+   rows (off by default); only rows a person sets to `approved = TRUE` change a name.
+9. A signal is logged only on the day it first appears.
 
 ## Setup (one time, about 20 minutes)
 
@@ -94,7 +103,7 @@ python -m engine.run --no-sheets      # CSV output in data/joined/
 
 * No sales or pricing data (out of scope). Signals show where to look, not market size.
 * ASHP has no public bulk download in this design; it is manual.
-* `PRODUCT_LEFT_LISTING` needs a check against the NDC excluded file or end-marketing date
-  before anyone calls it an exit.
+* `EXIT` still needs a check against the NDC excluded file or end-marketing date.
+* Application numbers that start with "BA" are not read, so those products have no holder.
 
 See `docs/looker_studio.md` for the dashboard.
