@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import adapt, ai, companies, join, raw, signals
-from .config import DATA_DIR, active_areas, enabled_sources, load
+from . import adapt, ai, companies, dq, join, raw, signals
+from .config import DATA_DIR, active_areas, enabled_sources, load, scope_hash
 
 
 def main(argv=None):
@@ -32,22 +32,7 @@ def main(argv=None):
     return run(args.data_dir, offline=args.offline, use_sheets=not args.no_sheets, today=day)
 
 
-def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: str = None):
-    cfg = load()
-    today = today or date.today().isoformat()
-    srcs = enabled_sources(cfg)
-    raw_root = offline or (data_dir / "raw" / today)
-    state_file = data_dir / "state.json"
-    state = json.loads(state_file.read_text()) if state_file.exists() else {}
-    log = []
-
-    sheet = None
-    if use_sheets:
-        from . import sheets
-        sheet = sheets.open_sheet()
-        sheets.ensure_human_tabs(sheet)
-
-    # ---- RAW ----
+def _fetch(srcs, raw_root: Path, offline: bool, state: dict, today: str, log: list) -> dict:
     files = {}
     for sid, src in srcs.items():
         d = raw_root / sid
@@ -61,58 +46,151 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
             elif src["kind"] == "zip_file":
                 files[sid] = raw.fetch_zip(src, d)
             h = raw.folder_hash(files[sid]) if files[sid] else ""
-            log.append((sid, "ok", len(files[sid]), "unchanged" if state.get(sid) == h else "changed"))
-            state[sid] = h
+            prev = state.get(sid)
+            prev = prev if isinstance(prev, dict) else {"hash": prev, "changed_on": None}
+            changed = prev.get("hash") != h
+            log.append((sid, "ok", len(files[sid]), "changed" if changed else "unchanged"))
+            state[sid] = {"hash": h, "changed_on": today if changed or not prev.get("changed_on") else prev["changed_on"]}
         except Exception as e:  # one failing source must not stop the others
             files[sid] = []
             log.append((sid, f"FAILED: {e}", 0, ""))
+    return files
 
-    # ---- ADAPTED ----
+
+def _build(cfg, srcs, files, ashp_df, company_map, raw_root=None, offline=True, log=None):
+    """raw files -> adapted -> joined, with the current config."""
     m = cfg["mappings"]
     adapted = {}
-    if files.get("ndc"):
-        adapted.update(adapt.adapt_ndc(files["ndc"], m["ndc"], srcs["ndc"], rules=cfg["rules"]))
-    else:
+    if not files.get("ndc"):
         raise SystemExit("NDC source returned no data; stopping (nothing to join).")
+    adapted.update(adapt.adapt_ndc(files["ndc"], m["ndc"], srcs["ndc"], rules=cfg["rules"]))
     if files.get("shortages_fda"):
         adapted.update(adapt.adapt_shortages_fda(files["shortages_fda"], m["shortages_fda"], srcs["shortages_fda"], rules=cfg["rules"]))
     if files.get("orange_book"):
         adapted.update(adapt.adapt_orange_book(files["orange_book"], m["orange_book"], srcs["orange_book"]))
-    ashp_df = sheets.read_ashp(sheet) if sheet is not None else _local_ashp(data_dir)
     adapted.update(adapt.adapt_ashp_manual(ashp_df, m["shortages_ashp"], rules=cfg["rules"]))
-
     dm = srcs.get("dailymed_packaging")
-    if dm and (active_areas(cfg) or not dm.get("only_when_ta_filter_active")):
+    if raw_root is not None and dm and (active_areas(cfg) or not dm.get("only_when_ta_filter_active")):
         prod_in_area, _ = join.filter_areas(cfg, adapted["product"], adapted.get("shortage", pd.DataFrame()))
         d = raw_root / "dailymed_packaging"
         dm_files = sorted(d.glob("*.json")) if offline else raw.fetch_dailymed(dm, d, prod_in_area["spl_set_id"].tolist())
         adapted.update(adapt.adapt_dailymed(dm_files))
-        log.append(("dailymed_packaging", "ok", len(dm_files), ""))
-
-    _write_csvs(adapted, data_dir / "adapted")
-
-    # ---- JOINED ----
-    company_map = sheets.read_company_map(sheet) if sheet is not None else _local_csv(data_dir / "company_map.csv")
+        if log is not None:
+            log.append(("dailymed_packaging", "ok", len(dm_files), ""))
     joined = join.build(cfg, adapted, company_map)
-    joined["label_facts"] = ai.fill_gaps(joined["label_facts"], cfg)
-    sig = signals.detect(joined, data_dir / "snapshots", cfg, today)
-    signals.save_snapshot(joined, data_dir / "snapshots", today)
-    _write_csvs(dict(joined, signal_log=sig), data_dir / "joined")
+    return adapted, joined
 
-    metrics = run_metrics(today, adapted, joined, sig, company_map)
+
+def _rebuild_previous(cfg, srcs, data_dir: Path, day: str, ashp_df, company_map):
+    """Guardrail G1: rebuild a previous day from its raw files with the CURRENT config.
+    Uses data/raw/<day>, or the raw-archive release if the folder is not here."""
+    raw_dir = data_dir / "raw" / day
+    if not (raw_dir / "ndc").exists():
+        try:
+            from . import archive
+            archive.main(["restore", day, "--data-dir", str(data_dir)])
+        except Exception:
+            return None, "previous raw not found; compared with the stored snapshot"
+    files = {sid: sorted((raw_dir / sid).glob("*")) for sid in srcs if (raw_dir / sid).exists()}
+    _, joined_prev = _build(cfg, srcs, files, ashp_df, company_map)
+    return joined_prev, f"{day} rebuilt from raw with the current config"
+
+
+def _counts(files, adapted, srcs) -> dict:
+    c = {"ndc_raw_records": adapted["_ndc_audit"]["raw_records"]}
+    if files.get("shortages_fda"):
+        c["shortages_raw_records"] = sum(1 for _ in dq._json_records(files["shortages_fda"]))
+    if files.get("orange_book"):
+        c["orange_book_rows"] = len(adapted.get("application", []))
+    return c
+
+
+def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: str = None):
+    cfg = load()
+    today = today or date.today().isoformat()
+    srcs = enabled_sources(cfg)
+    raw_root = offline or (data_dir / "raw" / today)
+    state_file = data_dir / "state.json"
+    state = json.loads(state_file.read_text()) if state_file.exists() else {}
+    snap_dir = data_dir / "snapshots"
+    log = []
+
+    sheet = None
+    if use_sheets:
+        from . import sheets
+        sheet = sheets.open_sheet()
+        sheets.ensure_human_tabs(sheet)
+
+    # ---- RAW ----
+    files = _fetch(srcs, raw_root, bool(offline), state, today, log)
+
+    # ---- G2: column check first (BLOCK stops here) ----
+    report = dq.check_columns(today, files, srcs, cfg["mappings"])
+    if any(r["status"] == "BLOCK" for r in report):
+        _stop(data_dir, today, pd.DataFrame(report, columns=dq.COLUMNS), pd.DataFrame(columns=dq.RECON_COLUMNS))
+
+    # ---- ADAPTED + JOINED ----
+    ashp_df = sheets.read_ashp(sheet) if sheet is not None else _local_ashp(data_dir)
+    company_map = sheets.read_company_map(sheet) if sheet is not None else _local_csv(data_dir / "company_map.csv")
+    adapted, joined = _build(cfg, srcs, files, ashp_df, company_map, raw_root, bool(offline), log)
+    _write_csvs(adapted, data_dir / "adapted")
+    joined["label_facts"] = ai.fill_gaps(joined["label_facts"], cfg)
+
+    # ---- G1: scope change -> rebuild previous day with current config, suppress signals ----
+    scope = scope_hash(cfg)
+    prev_day = signals.previous_day(snap_dir, today)
+    prev = signals.load_snapshot(snap_dir, prev_day) if prev_day else {}
+    prev_meta = prev.get("_meta", {})
+    scope_change = bool(prev_day) and prev_meta.get("scope_hash") != scope
+    compare_note = f"stored snapshot {prev_day}" if prev_day else "first run"
+    if scope_change:
+        rebuilt, compare_note = _rebuild_previous(cfg, srcs, data_dir, prev_day, ashp_df, company_map)
+        if rebuilt is not None:
+            prev = signals.snapshot_tables(rebuilt)
+    sig_all = signals.detect(joined, prev if prev_day else None, prev_day or "", cfg, today)
+    sig = sig_all.iloc[0:0] if scope_change else sig_all
+    suppressed = sig_all.assign(suppressed_reason="scope change") if scope_change else sig_all.iloc[0:0]
+
+    # ---- G5 reconciliation + G2 checks ----
+    counts = _counts(files, adapted, srcs)
+    recon = dq.reconcile(today, files, srcs, adapted, joined, bool(active_areas(cfg)))
+    report += dq.run_checks(today, cfg, srcs, counts, prev_meta, scope_change, adapted, joined, recon, state)
+    report = pd.DataFrame(report, columns=dq.COLUMNS)
+
+    metrics = run_metrics(today, adapted, joined, sig, company_map, scope_change, suppressed, compare_note)
     run_info = pd.DataFrame(
         [{"run_date": today, "source": s, "status": st, "files": n, "change": c} for s, st, n, c in log]
-        + [{"run_date": today, "source": "areas_active", "status": ", ".join(a["name"] for a in active_areas(cfg)) or "none (all generic injectables)", "files": "", "change": ""}]
+        + [{"run_date": today, "source": "areas_active", "status": ", ".join(a["name"] for a in active_areas(cfg)) or "none (all generic injectables)", "files": "", "change": ""},
+           {"run_date": today, "source": "scope_hash", "status": scope + (" (SCOPE CHANGE)" if scope_change else ""), "files": "", "change": compare_note}]
     )
-    if sheet is not None:
-        sheets.write_tables(sheet, joined, run_info, metrics)
-        sheets.append_signals(sheet, sig)
+    _write_csvs(dict(joined, signal_log=sig, signal_log_suppressed=suppressed, dq_report=report,
+                     reconciliation=recon, run_metrics=metrics, run_info=run_info), data_dir / "joined")
+    if dq.has_block(report):
+        _stop(data_dir, today, report, recon)
 
+    # ---- outputs (only when no BLOCK) ----
+    meta = {"date": today, "scope_hash": scope, "counts": counts,
+            "companies_raw_names": int(joined["product"].labeler_name_raw.nunique()), "scope_change": scope_change}
+    signals.save_snapshot(joined, snap_dir, today, meta)
+    if sheet is not None:
+        sheets.write_tables(sheet, dict(joined, dq_report=report, reconciliation=recon), run_info, metrics)
+        sheets.append_signals(sheet, sig)
     state_file.parent.mkdir(parents=True, exist_ok=True)
     state_file.write_text(json.dumps(state, indent=2))
     print(run_info.to_string(index=False))
     print(metrics.to_string(index=False))
+    print(report[report.status != "PASS"].to_string(index=False) if (report.status != "PASS").any() else "dq_report: all PASS")
     return joined, sig
+
+
+def _stop(data_dir: Path, today: str, report: pd.DataFrame, recon: pd.DataFrame):
+    """A BLOCK: keep the evidence locally, write nothing to the Sheet, save no snapshot, fail the run."""
+    out = data_dir / "joined"
+    out.mkdir(parents=True, exist_ok=True)
+    report.to_csv(out / "dq_report.csv", index=False)
+    recon.to_csv(out / "reconciliation.csv", index=False)
+    print(report[report.status == "BLOCK"].to_string(index=False))
+    raise SystemExit(f"BLOCK in dq_report ({today}). Sheet not written, snapshot not saved.")
 
 
 def _local_ashp(data_dir: Path) -> pd.DataFrame:
@@ -125,19 +203,23 @@ def _local_csv(f: Path) -> pd.DataFrame:
     return pd.DataFrame(columns=companies.COLUMNS) if f.name == "company_map.csv" else pd.DataFrame()
 
 
-def run_metrics(today, adapted, joined, sig, company_map) -> pd.DataFrame:
+def run_metrics(today, adapted, joined, sig, company_map, scope_change=False, suppressed=None, compare_note="") -> pd.DataFrame:
     """Counts the team can check every day (run_metrics tab)."""
     pv, prod, sh = joined["package"], joined["product"], joined["shortage_fda"]
     n_sh = len(sh)
     mm = sh.match_method.value_counts() if n_sh else pd.Series(dtype=int)
     has_code = int((sh.package_ndc_642 != "").sum()) if n_sh else 0
     st = sig.signal_type.value_counts() if not sig.empty else pd.Series(dtype=int)
+    audit = adapted.get("_ndc_audit", {})
+    n_gi, m_gi = dq.generic_injectable_match(sh)
     m = [
-        ("ndc_records", len(adapted["product"])),
+        ("scope_change", int(scope_change)),
+        ("ndc_raw_records", audit.get("raw_records", "")),
+        ("ndc_records_in_scope", len(adapted["product"])),
         ("products_records_kept", len(prod)),
         ("product_codes_unique", prod.product_ndc_642.nunique()),
         ("packages", len(pv)),
-        ("package_rows_repeated_in_same_record_removed", adapted["package"].attrs.get("exact_repeats_removed", 0)),
+        ("package_rows_repeated_in_same_record_removed", audit.get("exact_repeats_removed", 0)),
         ("package_codes_duplicated", int(pv.package_ndc_642.duplicated().sum())),
         ("products_with_holder", int(prod.holder_found_in_orange_book.sum())),
         ("packages_with_holder", int(pv.holder_found_in_orange_book.fillna(False).astype(bool).sum())),
@@ -148,12 +230,17 @@ def run_metrics(today, adapted, joined, sig, company_map) -> pd.DataFrame:
         ("fda_shortage_unmatched_package_not_in_scope", int(mm.get("none_package_not_in_scope", 0))),
         ("fda_shortage_unmatched_no_name_match", int(mm.get("none_no_name_match", 0))),
         ("packages_linked_to_fda_shortage", int((pv.fda_shortage_records > 0).sum())),
+        ("generic_injectable_shortage_records", n_gi),
+        ("generic_injectable_shortage_matched", m_gi),
+        ("drugs_on_fda_shortage_list", int(joined["molecule_summary"].on_fda_list.sum()) if len(joined["molecule_summary"]) else 0),
         ("companies_raw_names", prod.labeler_name_raw.nunique()),
         ("companies_after_cleaning_rules", prod.company_clean.nunique()),
         ("companies_after_approved_map", prod.company.nunique()),
         ("company_map_rows_approved", len(companies.approved_map(company_map))),
         ("signals_total", len(sig)),
     ] + [(f"signals_{k.lower()}", int(v)) for k, v in st.items()]
+    if suppressed is not None and not suppressed.empty:
+        m += [(f"signals_suppressed_{k.lower()}", int(v)) for k, v in suppressed.signal_type.value_counts().items()]
     return pd.DataFrame([{"run_date": today, "metric": k, "value": v} for k, v in m])
 
 

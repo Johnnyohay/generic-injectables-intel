@@ -22,20 +22,24 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
-      - run: python -m pytest -q
-      - name: Run engine
+      - run: python -m pytest -q            # G6: a failing test stops the run, nothing is pushed
+      - name: Run engine                    # exits non-zero on a BLOCK in dq_report: no Sheet, no push
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           SHEET_ID: ${{ secrets.SHEET_ID }}
           OPENFDA_API_KEY: ${{ secrets.OPENFDA_API_KEY }}     # optional
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }} # optional, only if ai.enabled
+          GH_TOKEN: ${{ github.token }}     # G1: restore the previous day's raw from release raw-archive
         run: python -m engine.run
       - name: Keep raw files permanently (one file per day in release "raw-archive")
+        if: always()                        # raw is kept even when the run is blocked
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python -m engine.archive pack "$(date -u +%F)"
-          python -m engine.archive upload "$(date -u +%F)"
+          if [ -d "data/raw/$(date -u +%F)" ]; then
+            python -m engine.archive pack "$(date -u +%F)"
+            python -m engine.archive upload "$(date -u +%F)"
+          fi
       - name: Commit snapshot and state
         run: |
           git config user.name "intelligence-bot"

@@ -5,10 +5,12 @@ so the engine has a memory without a database server.
 Rules (decisions Dec 4):
 * A signal is logged only on the day it first appears (compare with the previous snapshot).
 * EARLY_EXIT: a shortage record whose status becomes "To Be Discontinued" (or that first
-  appears with that status).
+  appears with that status), only for packages in our generic injectable data.
+* After a scope change (guardrail G1) the caller suppresses every signal of that run.
 * A package that leaves the list is an EXIT only if the same drug, strength and company
   has no other active package today. Otherwise it is a POSSIBLE_RELABEL for a person to check.
 """
+import json
 from datetime import date
 from pathlib import Path
 
@@ -25,19 +27,49 @@ COLUMNS = ["signal_date", "signal_type", "entity_key", "molecule", "company", "e
            "reviewed_by", "decision"]
 
 
-def save_snapshot(joined: dict, snap_dir: Path, today: str = None) -> None:
-    today = today or date.today().isoformat()
-    snap_dir.mkdir(parents=True, exist_ok=True)
+def snapshot_tables(joined: dict) -> dict:
+    """The tables a snapshot keeps, as text (the same form as when read back from disk)."""
+    out = {}
     for name, cols in SNAP_COLS.items():
         df = joined.get(name)
         if df is None or df.empty:
             continue
-        df[[c for c in cols if c in df.columns]].to_csv(snap_dir / f"{name}_{today}.csv.gz", index=False)
+        out[name] = df[[c for c in cols if c in df.columns]].astype(str).replace({"nan": ""})
+    return out
+
+
+def save_snapshot(joined: dict, snap_dir: Path, today: str = None, meta: dict = None) -> None:
+    today = today or date.today().isoformat()
+    snap_dir.mkdir(parents=True, exist_ok=True)
+    for name, df in snapshot_tables(joined).items():
+        df.to_csv(snap_dir / f"{name}_{today}.csv.gz", index=False)
+    if meta is not None:
+        (snap_dir / f"meta_{today}.json").write_text(json.dumps(meta, indent=2, default=str))
+
+
+def previous_day(snap_dir: Path, today: str):
+    days = sorted({f.name.split("_")[-1][:10] for f in snap_dir.glob("package_*.csv.gz")} if snap_dir.exists() else set())
+    days = [d for d in days if d < today]
+    return days[-1] if days else None
+
+
+def load_snapshot(snap_dir: Path, day: str) -> dict:
+    out = {}
+    for name in SNAP_COLS:
+        f = snap_dir / f"{name}_{day}.csv.gz"
+        if f.exists():
+            out[name] = pd.read_csv(f, dtype=str).fillna("")
+    meta = snap_dir / f"meta_{day}.json"
+    out["_meta"] = json.loads(meta.read_text()) if meta.exists() else {}
+    return out
 
 
 def previous_snapshot(snap_dir: Path, name: str, today: str):
-    files = sorted(f for f in snap_dir.glob(f"{name}_*.csv.gz") if f.name < f"{name}_{today}")
-    return (pd.read_csv(files[-1], dtype=str).fillna(""), files[-1].name) if files else (None, None)
+    day = previous_day(snap_dir, today)
+    if not day:
+        return None, None
+    f = snap_dir / f"{name}_{day}.csv.gz"
+    return (pd.read_csv(f, dtype=str).fillna(""), f.name) if f.exists() else (None, None)
 
 
 def _drug_company_key(df: pd.DataFrame) -> pd.Series:
@@ -45,14 +77,17 @@ def _drug_company_key(df: pd.DataFrame) -> pd.Series:
     return drug + "|" + df.strengths + "|" + df.dosage_form + "|" + df.company
 
 
-def detect(joined: dict, snap_dir: Path, cfg: dict, today: str = None) -> pd.DataFrame:
+def detect(joined: dict, prev_tables: dict, prev_label: str, cfg: dict, today: str = None) -> pd.DataFrame:
+    """Compare today with the previous snapshot tables (from disk, or rebuilt from raw
+    with the current config after a scope change). prev_tables None = first run."""
     today = today or date.today().isoformat()
+    prev_tables = prev_tables or {}
     rows = []
     statuses = {s.lower() for s in cfg["rules"]["signals"].get("shortage_statuses", ["current"])}
 
     # ---- packages: new, exit, possible relabel
     pkg = joined["package"].fillna("").astype(str)
-    prev, prev_name = previous_snapshot(snap_dir, "package", today)
+    prev, prev_name = prev_tables.get("package"), prev_label
     if prev is not None:
         for c in SNAP_COLS["package"]:
             if c not in prev:
@@ -80,7 +115,7 @@ def detect(joined: dict, snap_dir: Path, cfg: dict, today: str = None) -> pd.Dat
 
     # ---- shortages: started / resolved (fixed status categories)
     sh = joined.get("shortage_fda", pd.DataFrame()).fillna("")
-    prev_s, prev_s_name = previous_snapshot(snap_dir, "shortage_fda", today)
+    prev_s, prev_s_name = prev_tables.get("shortage_fda"), prev_label
     if not sh.empty and prev_s is not None and "status_std" in prev_s:
         cur = sh[sh.status_std.str.lower().isin(statuses)]
         prev_cur = prev_s[prev_s.status_std.str.lower().isin(statuses)]
@@ -92,8 +127,10 @@ def detect(joined: dict, snap_dir: Path, cfg: dict, today: str = None) -> pd.Dat
         for _, r in prev_cur[~key(prev_cur).isin(key(cur))].iterrows():
             rows.append(_row(today, "SHORTAGE_RESOLVED_OR_REMOVED", r.package_ndc_642, r.generic_name, r.company_name,
                              f"Was {r.status} in {prev_s_name}", r.source_url))
-        # early exit: status is now "To Be Discontinued" (discontinuing) and was not in the previous snapshot
-        disc = sh[sh.status_std == "discontinuing"]
+        # early exit: status is now "To Be Discontinued" (discontinuing) and was not in the
+        # previous snapshot. Only for packages in our generic injectable data (decision F3).
+        in_scope = set(pkg.package_ndc_642)
+        disc = sh[(sh.status_std == "discontinuing") & sh.package_ndc_642.isin(in_scope)]
         prev_disc = prev_s[prev_s.status_std == "discontinuing"]
         prev_status = dict(zip(key(prev_s), prev_s.status))
         for _, r in disc[~key(disc).isin(key(prev_disc))].iterrows():
@@ -107,7 +144,7 @@ def detect(joined: dict, snap_dir: Path, cfg: dict, today: str = None) -> pd.Dat
     ms = joined.get("molecule_summary", pd.DataFrame())
     if not ms.empty:
         thin_now = ms[ms.thin_competition]
-        prev_m, prev_m_name = previous_snapshot(snap_dir, "molecule_summary", today)
+        prev_m = prev_tables.get("molecule_summary")
         if prev_m is not None:
             was_thin = set((prev_m[prev_m.thin_competition.str.upper() == "TRUE"].molecule + "|" +
                             prev_m[prev_m.thin_competition.str.upper() == "TRUE"].dosage_form))

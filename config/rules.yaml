@@ -42,6 +42,19 @@ company_names:
   # "USA" is NOT removed: "X USA" and "X" can be different legal entities.
   # Merge them in company_map, with a person approving.
 
+# SCOPE CHANGE (guardrail G1). The engine hashes config/sources.yaml, config/mappings.yaml
+# and this file (except the ai section). If the hash differs from the previous snapshot,
+# the previous day is rebuilt from raw with the current config, and NO signals are
+# logged that day (they go to signal_log_suppressed for review). run_metrics shows scope_change = 1.
+
+# DATA QUALITY (guardrail G2). BLOCK stops the run before the Sheet is written.
+dq:
+  records_change_block_pct: 10       # vs previous run, only when the scope did not change
+  records_change_warn_pct: 2
+  min_records_for_change_check: 100  # skip the change checks for tiny sources (tests)
+  packages_with_holder_min_pct: 99
+  generic_injectable_shortage_match_min_pct: 90
+
 normalization:
   uppercase_names: true
   multi_value_separator: "; "

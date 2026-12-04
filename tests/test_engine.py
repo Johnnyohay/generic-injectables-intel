@@ -31,18 +31,35 @@ def test_package_facts():
     assert N.package_facts("")["container_type"] == ""
 
 
-def _ndc_record(ndc, name, labeler, appl, pkg_desc, pkg_suffix="10", set_id=None):
+def _ndc_record(ndc, name, labeler, appl, pkg_desc, pkg_suffix="10", set_id=None, form="INJECTION, SOLUTION",
+                route=("INTRAVENOUS",), ingredients=None, strength="5 mg/mL", packages=None):
     return {
         "product_id": ndc + "_" + (set_id or "set-" + ndc), "product_ndc": ndc, "generic_name": name, "brand_name": name, "labeler_name": labeler,
-        "dosage_form": "INJECTION, SOLUTION", "route": ["INTRAVENOUS"], "marketing_category": "ANDA",
-        "application_number": appl, "active_ingredients": [{"name": name.upper(), "strength": "5 mg/mL"}],
+        "dosage_form": form, "route": list(route), "marketing_category": "ANDA",
+        "application_number": appl,
+        "active_ingredients": [{"name": i.upper(), "strength": strength} for i in (ingredients or [name])],
         "pharm_class": ["Benzodiazepine [EPC]"], "marketing_start_date": "20000620",
         "listing_expiration_date": "20261231", "openfda": {"spl_set_id": [set_id or "set-" + ndc]},
-        "packaging": [{"package_ndc": ndc + "-" + pkg_suffix, "description": pkg_desc, "marketing_start_date": "20000620"}],
+        "packaging": [{"package_ndc": ndc + "-" + sfx, "description": pkg_desc, "marketing_start_date": "20000620"}
+                      for sfx in (packages or [pkg_suffix])],
     }
 
 
-def _write_raw(root: Path, ndc_records, shortages):
+SHORTAGE_DEFAULTS = {"package_ndc": "", "generic_name": "", "company_name": "Some Company", "status": "Current",
+                     "availability": "Available", "therapeutic_category": ["Anesthesia"], "dosage_form": "Injection",
+                     "presentation": "x", "initial_posting_date": "12/01/2026", "update_date": "12/01/2026",
+                     "openfda": {"application_number": ["ANDA075243"], "substance_name": []}}
+
+
+def _shortage(**kw):
+    rec = json.loads(json.dumps(SHORTAGE_DEFAULTS))
+    rec.update(kw)
+    rec["openfda"] = {**SHORTAGE_DEFAULTS["openfda"], **kw.get("openfda", {})}
+    return rec
+
+
+def _write_raw(root: Path, ndc_records, shortages, ob_rows=()):
+    shortages = [_shortage(**x) for x in shortages]            # complete records, like the real source
     (root / "ndc").mkdir(parents=True)
     (root / "ndc" / "page_000.json").write_text(json.dumps({"meta": {"results": {"total": len(ndc_records)}}, "results": ndc_records}))
     (root / "shortages_fda").mkdir()
@@ -52,7 +69,7 @@ def _write_raw(root: Path, ndc_records, shortages):
     rows = [
         "MIDAZOLAM HYDROCHLORIDE~INJECTABLE;INJECTION~MIDAZOLAM~HIKMA~EQ 5MG BASE/ML~A~075243~001~AP~Jun 20, 2000~No~No~RX~HIKMA PHARMACEUTICALS USA INC",
         "MIDAZOLAM HYDROCHLORIDE~INJECTABLE;INJECTION~MIDAZOLAM~HIKMA~EQ 1MG BASE/ML~A~075243~002~AP~Jun 20, 2000~No~No~RX~HIKMA PHARMACEUTICALS USA INC",
-    ]
+    ] + list(ob_rows)
     with zipfile.ZipFile(root / "orange_book" / "source.zip", "w") as z:
         z.writestr("products.txt", "\n".join([header] + rows))
 

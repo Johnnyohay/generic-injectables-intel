@@ -22,3 +22,23 @@ def enabled_sources(cfg: dict) -> dict:
 
 def active_areas(cfg: dict) -> list:
     return [a for a in cfg["rules"].get("therapeutic_areas", []) if a.get("active")]
+
+
+def scope_hash(cfg: dict) -> str:
+    """Hash of everything that decides which rows exist and how they link (guardrail G1):
+    sources, mappings and rules, except the ai section."""
+    import hashlib
+    import json
+    rules = {k: v for k, v in cfg["rules"].items() if k != "ai"}
+    blob = json.dumps({"sources": cfg["sources"], "mappings": cfg["mappings"], "rules": rules},
+                      sort_keys=True, default=str)
+    return hashlib.sha256(blob.encode()).hexdigest()[:16]
+
+
+def config_files_hash(config_dir: Path = CONFIG_DIR) -> str:
+    """Hash of the bytes of every config/*.yaml file (guardrail G4: CHANGELOG must name it)."""
+    import hashlib
+    h = hashlib.sha256()
+    for f in sorted(config_dir.glob("*.yaml")):
+        h.update(f.name.encode() + b"\0" + f.read_bytes())
+    return h.hexdigest()[:12]

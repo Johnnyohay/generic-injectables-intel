@@ -72,6 +72,11 @@ Hyphen-less NDCs are rejected on purpose: without hyphens the segments are ambig
    once, on request (`python -m engine.companies suggest`), with `status = pending`; only rows a
    person sets to `approved` change a name.
 9. A signal is logged only on the day it first appears.
+10. Guardrails: scope-change baseline (G1), data quality checks with BLOCK / WARN in the
+    `dq_report` tab (G2), regression tests from real cases (G3, `tests/test_regressions.py`),
+    config change log (G4, `config/CHANGELOG.md`, enforced by a test), row reconciliation raw ->
+    adapted -> joined in the `reconciliation` tab (G5), and no push unless tests pass and there is
+    no BLOCK (G6, `scripts/pre_push_check.sh --install`).
 
 ## Setup (one time, about 20 minutes)
 

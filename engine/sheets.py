@@ -7,7 +7,7 @@ import os
 import pandas as pd
 
 MACHINE_TABS = ["molecule_summary", "package", "product", "application", "shortage_fda", "label_facts",
-                "run_info", "run_metrics"]
+                "run_info", "run_metrics", "dq_report", "reconciliation"]
 HUMAN_TABS = {
     "company_map": ["clean_name", "canonical_name", "suggested_by", "status", "approved_by", "approved_on", "note"],
     "ashp_manual": ["generic_name", "package_ndc", "company_name", "status", "ashp_url", "checked_on"],

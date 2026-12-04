@@ -47,13 +47,42 @@ def _stamp(df, source, url, pulled_at):
     return df
 
 
+def in_scope(rec: dict, src: dict) -> tuple:
+    """Scope rule F2. Returns (keep, reason). reason is '' when kept."""
+    form = str(rec.get("dosage_form") or "").upper()
+    routes = {str(r).upper() for r in (rec.get("route") or [])}
+    by_route = bool(routes & {r.upper() for r in src.get("routes_any") or []})
+    by_form = any(w.upper() in form for w in src.get("dosage_form_any") or [])
+    if not (by_route or by_form) and (src.get("routes_any") or src.get("dosage_form_any")):
+        return False, "out_of_scope_route_and_form"
+    if any(w.upper() in form for w in src.get("drop_dosage_form_containing") or []):
+        return False, "tablet_or_capsule_form"
+    return True, ""
+
+
 def adapt_ndc(files, mapping, src, pulled_at=None, rules=None):
-    """Every FDA record is kept (decision Dec 4). Product table: one row per record
-    (product_id). Package table: one row per package code, the primary key."""
+    """Every in-scope FDA record is kept (decision Dec 4). Product table: one row per
+    record (product_id). Package table: one row per package code, the primary key.
+    Returns also an audit dict with the count of every row removed, by reason (G5)."""
     pulled_at = pulled_at or _now()
     company_rules = (rules or {}).get("company_names", {})
     prows, krows = [], []
+    audit = {"raw_records": 0, "raw_packages": 0, "excluded_records": {}, "excluded_packages": {},
+             "excluded_list": [], "exact_repeats_removed": 0}
     for rec in _openfda_records(files):
+        pk_list = rec.get("packaging", []) or []
+        audit["raw_records"] += 1
+        audit["raw_packages"] += len(pk_list)
+        keep, reason = in_scope(rec, src)
+        if not keep:
+            audit["excluded_records"][reason] = audit["excluded_records"].get(reason, 0) + 1
+            audit["excluded_packages"][reason] = audit["excluded_packages"].get(reason, 0) + len(pk_list)
+            if reason == "tablet_or_capsule_form":
+                audit["excluded_list"].append({
+                    "product_ndc": rec.get("product_ndc", ""), "generic_name": rec.get("generic_name", ""),
+                    "dosage_form": rec.get("dosage_form", ""), "route": "; ".join(rec.get("route") or []),
+                    "labeler_name": rec.get("labeler_name", ""), "application_number": rec.get("application_number", "")})
+            continue
         p = {col: get_path(rec, path) for col, path in mapping["product"].items()}
         p["product_ndc_642"] = N.ndc_642(p["product_ndc"])
         p["appl_key"] = N.appl_key(p["application_number"])
@@ -66,7 +95,7 @@ def adapt_ndc(files, mapping, src, pulled_at=None, rules=None):
         first_set_id = str(p.get("spl_set_id", "")).split(";")[0].strip()
         p["evidence_url"] = src.get("evidence_url_template", "").format(spl_set_id=first_set_id)
         prows.append(p)
-        for pk in rec.get("packaging", []) or []:
+        for pk in pk_list:
             k = {col: get_path(pk, path) for col, path in mapping["package"].items()}
             k["package_ndc_642"] = N.ndc_642(k["package_ndc"])
             k["product_ndc_642"] = p["product_ndc_642"]
@@ -74,14 +103,13 @@ def adapt_ndc(files, mapping, src, pulled_at=None, rules=None):
             krows.append(k)
     product = _stamp(pd.DataFrame(prows), "FDA NDC Directory (openFDA)", src["url"], pulled_at)
     package = _stamp(pd.DataFrame(krows), "FDA NDC Directory (openFDA)", src["url"], pulled_at)
-    # Every record is kept. Only exact repeats of one package inside ONE record are
-    # removed (seen in the source: the same package listed twice in a record's
-    # packaging list). The count is shown in run_metrics.
+    # Only exact repeats of one package inside ONE record are removed (seen in the source:
+    # Northstar furosemide lists the same package twice in one record).
     before = len(package)
     if not package.empty:
         package = package.drop_duplicates(["product_id", "package_ndc_642"])
-    package.attrs["exact_repeats_removed"] = before - len(package)
-    return {"product": product, "package": package}
+    audit["exact_repeats_removed"] = before - len(package)
+    return {"product": product, "package": package, "_ndc_audit": audit}
 
 
 def adapt_shortages_fda(files, mapping, src, pulled_at=None, rules=None):

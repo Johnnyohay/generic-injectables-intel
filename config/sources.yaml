@@ -12,12 +12,15 @@ sources:
     enabled: true
     kind: openfda_api
     url: https://api.fda.gov/drug/ndc.json
-    # openFDA search syntax. Change this line to widen or narrow the pull.
-    # Decision Dec 4: select injectables by ROUTE, not by dosage form (some injectables
-    # are listed as "SOLUTION" or "SOLUTION, CONCENTRATE"). The engine adds
-    #   AND (route:"A" OR route:"B" ...)
-    # built from routes_any. A record is kept if ANY of its routes is in the list.
+    # SCOPE (decision Dec 4, rule F2). A record is in scope if
+    #   its route is in routes_any  OR  its dosage form contains a word in dosage_form_any,
+    # and then it is dropped if its dosage form contains a word in drop_dosage_form_containing.
+    # The engine applies this rule twice: in the openFDA query (search + routes_any +
+    # dosage_form_any) and again locally on every run, so old raw files can be rebuilt
+    # with the current scope. Any change here is a SCOPE CHANGE (see rules.yaml, G1).
     search: 'marketing_category:"ANDA"'
+    dosage_form_any: [INJECTION]
+    drop_dosage_form_containing: [TABLET, CAPSULE]   # e.g. sevelamer 0904-7209 listed with route PARENTERAL
     routes_any:                # parenteral (injected or infused) routes seen in ANDA records, Dec 4, 2026
       - INTRAVENOUS
       - INTRAMUSCULAR
@@ -44,15 +47,16 @@ sources:
       - INTRAVENTRICULAR
       - SUBARACHNOID
       - INTRACAVERNOUS
-      - INTRAPLEURAL           # borderline: instilled into the chest cavity
-      - INTRACAVITARY          # borderline: instilled into a body cavity
-      - INTRAOCULAR            # borderline: also used for eye irrigation solutions
-    # Seen but NOT included (not injected into tissue or blood): INTRAVESICAL (bladder),
-    # EXTRACORPOREAL (blood circuit), IRRIGATION, DENTAL, PERCUTANEOUS, ENDOTRACHEAL,
-    # plus oral, topical, ophthalmic, nasal, inhalation, rectal, vaginal and similar.
+      - INTRAPLEURAL           # borderline, kept (decision Dec 4)
+      - INTRACAVITARY          # borderline, kept (decision Dec 4)
+      - INTRAOCULAR            # borderline, kept (decision Dec 4)
+    # Not in the route list (but such records are still kept when the dosage form says
+    # INJECTION, e.g. dehydrated alcohol with route PERCUTANEOUS): INTRAVESICAL,
+    # EXTRACORPOREAL, IRRIGATION, DENTAL, PERCUTANEOUS, ENDOTRACHEAL, oral, topical, etc.
     page_size: 1000          # openFDA maximum per call
     max_records: 25000       # openFDA skip limit for paged queries
     url_verified: true       # checked 2026-12-03: 5,788 records with the old dosage-form filter
+    expected_update_days: 3  # DQ: warn if the raw file has not changed for longer
     evidence_url_template: https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid={spl_set_id}
 
   shortages_fda:
@@ -65,6 +69,7 @@ sources:
     page_size: 1000
     max_records: 25000
     url_verified: true       # checked 2026-12-03: 1,611 records
+    expected_update_days: 3
     evidence_url_template: https://www.accessdata.fda.gov/scripts/drugshortages/default.cfm
 
   orange_book:
@@ -75,6 +80,7 @@ sources:
     url: https://www.fda.gov/media/76860/download
     member: products.txt     # file inside the zip (match is case-insensitive)
     delimiter: "~"
+    expected_update_days: 45   # monthly file
     url_verified: true       # checked 2026-12-03: zip holds products.txt, patent.txt,
                              # exclusivity.txt; products.txt = 48,990 rows
     evidence_url_template: https://www.accessdata.fda.gov/scripts/cder/ob/results_product.cfm?Appl_Type={appl_type}&Appl_No={appl_no}

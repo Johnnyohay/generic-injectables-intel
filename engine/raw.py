@@ -30,11 +30,13 @@ def _get(url, params=None, retries=3, timeout=60):
 
 
 def build_search(src: dict) -> str:
-    """openFDA search text: the configured search plus an OR list of routes (routes_any)."""
+    """openFDA search text: the configured search AND (any route in routes_any OR any
+    dosage form word in dosage_form_any). The same rule is applied again locally."""
     parts = [f"({src['search']})"] if src.get("search") else []
-    routes = src.get("routes_any") or []
-    if routes:
-        parts.append("(" + " OR ".join(f'route:"{r}"' for r in routes) + ")")
+    terms = [f'route:"{r}"' for r in src.get("routes_any") or []]
+    terms += [f'dosage_form:"{f}"' for f in src.get("dosage_form_any") or []]
+    if terms:
+        parts.append("(" + " OR ".join(terms) + ")")
     return " AND ".join(parts)
 
 
