@@ -1,11 +1,11 @@
 {
   "date": "2026-12-09",
-  "scope_hash": "826d9c7cf450e0bd",
+  "scope_hash": "d2002da4ebc25e07",
   "counts": {
     "ndc_raw_records": 8254,
     "shortages_raw_records": 1596,
     "orange_book_rows": 48990
   },
   "companies_raw_names": 591,
-  "scope_change": false
+  "scope_change": true
 }
