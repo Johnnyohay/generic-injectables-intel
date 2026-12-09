@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write              # to commit the daily snapshot (the engine's memory)
+  issues: write                # to open an issue when the daily run fails
 
 concurrency:
   group: daily-run
@@ -15,7 +16,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,7 +31,14 @@ jobs:
           OPENFDA_API_KEY: ${{ secrets.OPENFDA_API_KEY }}     # optional
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }} # optional, only if ai.enabled
           GH_TOKEN: ${{ github.token }}     # G1: restore the previous day's raw from release raw-archive
-        run: python -m engine.run
+        # A source can be down for a few minutes: try 3 times, 5 minutes apart. A BLOCK repeats and fails.
+        run: |
+          for i in 1 2 3; do
+            python -m engine.run && exit 0
+            echo "::warning::engine run failed (try $i of 3)"
+            [ "$i" -lt 3 ] && sleep 300
+          done
+          exit 1
       - name: Keep raw files permanently (one file per day in release "raw-archive")
         if: always()                        # raw is kept even when the run is blocked
         env:
@@ -46,4 +54,22 @@ jobs:
           git config user.email "intelligence-bot@users.noreply.github.com"
           git add data/snapshots data/state.json data/label_titles.json
           git diff --cached --quiet || git commit -m "Daily snapshot $(date -u +%F)"
-          git push
+          git pull --rebase -q && git push
+      - name: Tell the owner when the run fails (one open issue at a time)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(gh issue list --label daily-run-failed --state open --json number --jq '.[].number')" ]; then
+            gh label create daily-run-failed --color B60205 2>/dev/null || true
+            gh issue create --label daily-run-failed --title "Daily intelligence run failed $(date -u +%F)" \
+              --body "The Sheet was not updated today. Run log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Look for the first red step; a BLOCK is listed in the engine step output."
+          fi
+      - name: Close the failure issue after a good run
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for n in $(gh issue list --label daily-run-failed --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "Daily run succeeded on $(date -u +%F)."
+          done
