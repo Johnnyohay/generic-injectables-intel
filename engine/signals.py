@@ -8,7 +8,8 @@ Rules (decisions Dec 4):
   appears with that status), only for packages in our generic injectable data.
 * After a scope change (guardrail G1) the caller suppresses every signal of that run.
 * A package that leaves the list is an EXIT only if the same drug, strength and company
-  has no other active package today. Otherwise it is a POSSIBLE_RELABEL for a person to check.
+  has no other active package today (else POSSIBLE_RELABEL), and its approval number is not
+  active today under another labeler (else POSSIBLE_TRANSFER, decision N). A person checks both.
 """
 import json
 from datetime import date
@@ -18,10 +19,10 @@ import pandas as pd
 
 SNAP_COLS = {
     "package": ["package_ndc_642", "product_ndc_642", "product_id", "generic_name", "substance_names", "strengths",
-                "dosage_form", "company", "labeler_name", "appl_key", "evidence_url"],
+                "dosage_form", "dosage_form_group", "company", "labeler_name", "appl_key", "evidence_url"],
     "shortage_fda": ["package_ndc_642", "generic_name", "company_name", "status", "status_std", "availability",
                      "availability_std", "update_date", "source_url"],
-    "molecule_summary": ["molecule", "dosage_form", "n_holders", "holders", "thin_competition"],
+    "molecule_summary": ["molecule", "dosage_form_group", "dosage_forms_raw", "n_holders", "holders", "thin_competition"],
 }
 COLUMNS = ["signal_date", "signal_type", "entity_key", "molecule", "company", "evidence", "source_url",
            "reviewed_by", "decision"]
@@ -99,14 +100,23 @@ def detect(joined: dict, prev_tables: dict, prev_label: str, cfg: dict, today: s
                              f"Not in {prev_name}", r.evidence_url))
         if not gone.empty:
             active = pkg.assign(_k=_drug_company_key(pkg)).groupby("_k").package_ndc_642.apply(list).to_dict()
+            by_appl = pkg[pkg.appl_key != ""].groupby("appl_key")
             gone["_k"] = _drug_company_key(gone)
             for _, r in gone.iterrows():
                 others = active.get(r._k, [])
+                takers = []
+                if r.appl_key and r.appl_key in by_appl.groups:
+                    a = by_appl.get_group(r.appl_key)
+                    takers = sorted(set(a[a.company != r.company].company))
                 if others:
                     rows.append(_row(today, "POSSIBLE_RELABEL", r.package_ndc_642, r.generic_name, r.company,
                                      f"Left the list after {prev_name}. Same drug, strength and company still has "
                                      f"{len(others)} active package(s): {', '.join(others[:3])}. A person must check.",
                                      r.evidence_url))
+                elif takers:
+                    rows.append(_row(today, "POSSIBLE_TRANSFER", r.package_ndc_642, r.generic_name, r.company,
+                                     f"Left the list after {prev_name}. Approval {r.appl_key} is still active under "
+                                     f"another labeler: {', '.join(takers[:3])}. A person must check.", r.evidence_url))
                 else:
                     rows.append(_row(today, "EXIT", r.package_ndc_642, r.generic_name, r.company,
                                      f"Left the list after {prev_name}. No other active package of the same drug, "
@@ -146,12 +156,13 @@ def detect(joined: dict, prev_tables: dict, prev_label: str, cfg: dict, today: s
         thin_now = ms[ms.thin_competition]
         prev_m = prev_tables.get("molecule_summary")
         if prev_m is not None:
-            was_thin = set((prev_m[prev_m.thin_competition.str.upper() == "TRUE"].molecule + "|" +
-                            prev_m[prev_m.thin_competition.str.upper() == "TRUE"].dosage_form))
-            thin_now = thin_now[~(thin_now.molecule + "|" + thin_now.dosage_form).isin(was_thin)]
+            gcol = "dosage_form_group" if "dosage_form_group" in prev_m else "dosage_form"
+            t = prev_m[prev_m.thin_competition.str.upper() == "TRUE"]
+            was_thin = set(t.molecule + "|" + t[gcol])
+            thin_now = thin_now[~(thin_now.molecule + "|" + thin_now.dosage_form_group).isin(was_thin)]
         thr = cfg["rules"]["signals"]["thin_competition_max_holders"]
         for _, r in thin_now.iterrows():
-            rows.append(_row(today, "THIN_COMPETITION", r.molecule + " | " + r.dosage_form, r.molecule, r.holders,
+            rows.append(_row(today, "THIN_COMPETITION", r.molecule + " | " + r.dosage_form_group, r.molecule, r.holders,
                              f"{r.n_holders} holder(s) <= threshold {thr}", "computed from package table"))
     return pd.DataFrame(rows, columns=COLUMNS)
 

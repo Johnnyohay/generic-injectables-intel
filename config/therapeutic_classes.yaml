@@ -1,0 +1,40 @@
+# THERAPEUTIC CLASSES (Dec 8). Tags only: no record is dropped. A product can have several
+# classes. The dashboard filters on them (default: Anti-infectives). Add or change classes
+# here; no code change. Matching is case-insensitive, whole words.
+#   pharm_class_keywords: words in the FDA pharmacologic class (openFDA pharm_class, mainly [EPC])
+#   substances:           exact ingredient names (for products with no FDA class)
+#   shortage_categories:  FDA shortage therapeutic_category values
+# A product with no match gets "Unclassified".
+
+classes:
+  - name: Anti-infectives
+    pharm_class_keywords: [Antibacterial, Antifungal, Antiviral, Antimycobacterial, Antiprotozoal,
+                           Antimalarial, Anthelmintic, Antiretroviral, Cephalosporin, Penicillin,
+                           Penicillin-class, Carbapenem, Aminoglycoside, Glycopeptide, Lipopeptide,
+                           Macrolide, Quinolone, Fluoroquinolone, Tetracycline, Tetracycline-class,
+                           Lincosamide, Polymyxin, Echinocandin, Azole, Monobactam, Oxazolidinone,
+                           Sulfonamide Antibacterial, Glycylcycline, Beta Lactamase Inhibitor,
+                           beta-Lactamase Inhibitor, Nitroimidazole Antimicrobial, Rifamycin]
+    substances: []
+    shortage_categories: [Anti-Infective, Antiviral]
+  - name: Oncology
+    pharm_class_keywords: [Alkylating Drug, Antimetabolite, Kinase Inhibitor, Topoisomerase Inhibitor,
+                           Vinca Alkaloid, Platinum-based Drug, Anthracycline Topoisomerase Inhibitor,
+                           Microtubule Inhibitor, Proteasome Inhibitor, Hypomethylating Agent,
+                           Nucleoside Metabolic Inhibitor, Antineoplastic]
+    substances: []
+    shortage_categories: [Oncology]
+  - name: Anesthesia and analgesia
+    pharm_class_keywords: [Amide Local Anesthetic, Ester Local Anesthetic, General Anesthetic,
+                           Opioid Agonist, Benzodiazepine, Neuromuscular Blocker,
+                           Nondepolarizing Neuromuscular Blocker, Depolarizing Neuromuscular Blocker,
+                           Central alpha-2 Adrenergic Agonist, Nonsteroidal Anti-inflammatory Drug]
+    substances: [PROPOFOL, ETOMIDATE, KETAMINE HYDROCHLORIDE]
+    shortage_categories: [Anesthesia, Analgesia/Addiction]
+  - name: Cardiovascular
+    pharm_class_keywords: [Antiarrhythmic, beta-Adrenergic Blocker, Calcium Channel Blocker,
+                           Vasodilator, Vasopressor, Catecholamine, alpha-Adrenergic Agonist,
+                           Cardiac Glycoside, Loop Diuretic, Anticoagulant, Factor Xa Inhibitor,
+                           Direct Thrombin Inhibitor]
+    substances: []
+    shortage_categories: [Cardiovascular, Hematology]

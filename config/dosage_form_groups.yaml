@@ -1,0 +1,49 @@
+# DOSAGE FORM GROUPS (decision L, Dec 4). Every dosage form spelling in the NDC data maps
+# to one fixed group. molecule_summary, thin competition and drug counts use the group;
+# the raw dosage form text stays in its own column.
+# A spelling that is not listed goes to "unspecified" and is listed in dq_report (WARN).
+
+groups:
+  solution for injection:
+    - INJECTION, SOLUTION
+    - INJECTION, SOLUTION, CONCENTRATE
+    - SOLUTION
+    - SOLUTION, CONCENTRATE
+    - LIQUID                      # indium In-111 oxyquinoline, intravenous
+  powder for injection:
+    - INJECTION, POWDER, LYOPHILIZED, FOR SOLUTION
+    - INJECTION, POWDER, FOR SOLUTION
+    - POWDER, FOR SOLUTION
+    - INJECTION, POWDER, LYOPHILIZED, FOR SUSPENSION
+    - POWDER, FOR SUSPENSION
+  suspension:
+    - INJECTION, SUSPENSION
+    - SUSPENSION
+    - INJECTION, SUSPENSION, EXTENDED RELEASE
+  emulsion:
+    - INJECTION, EMULSION
+  liposomal:                      # not interchangeable with the plain products
+    - INJECTION, SUSPENSION, LIPOSOMAL
+    - INJECTABLE, LIPOSOMAL
+  kit:
+    - KIT
+  other:
+    - PELLET                      # testosterone implant
+    - SOLUTION/ DROPS             # normally excluded by the never-injected words
+
+# The bare spelling "INJECTION" does not say powder or solution. It is resolved from the
+# title of the label document on DailyMed (SPL <title>), never from general knowledge.
+# Rules are tried in order on the title in upper case, after the ignore phrases are removed.
+resolve_from_label_title:
+  INJECTION:
+    ignore_phrases: ["WATER FOR INJECTION"]     # "Sterile Water for Injection" is a solution
+    # A title with one of these words does not settle powder vs solution: "unspecified" (WARN).
+    unclear_words: [CONCENTRATE, EMULSION, SUSPENSION, LIPOSOMAL, KIT]
+    rules:
+      - contains: "FOR INJECTION"
+        group: powder for injection
+      - contains: "INJECTION"
+        group: solution for injection
+    otherwise: unspecified        # listed in dq_report (WARN) for a person to check
+
+unspecified_group: unspecified

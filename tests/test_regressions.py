@@ -84,6 +84,8 @@ def test_sevelamer_tablet_excluded_and_listed(tmp_path):
     dq = _csv(tmp_path / "data", "dq_report")
     row = dq[dq.check.str.startswith("dosage form vs route")].iloc[0]
     assert row.status == "WARN" and "0904-7209" in row.detail
+    rec = _csv(tmp_path / "data", "reconciliation")
+    assert "never_injected_dosage_form" in set(rec.reason)
 
 
 def test_dehydrated_alcohol_injection_included(tmp_path):
@@ -125,6 +127,153 @@ def test_scope_change_produces_zero_signals(tmp_path, monkeypatch):
     _write_raw(data / "raw" / "2026-12-09", [a, b], [{"package_ndc": "0641-6060-10", "status": "To Be Discontinued"}])
     _, sig3 = _run(data, data / "raw" / "2026-12-09", "2026-12-09")
     assert _csv(data, "run_metrics").set_index("metric").value["scope_change"] == "0"
+
+
+# ---------------------------------------------------------------- decisions L, M, N, O (Dec 4)
+
+def _groups_run(tmp_path, recs, titles):
+    raw_dir = tmp_path / "data" / "raw" / "2026-12-07"
+    _write_raw(raw_dir, recs, [], titles=titles)
+    return _run(tmp_path / "data", raw_dir, "2026-12-07")
+
+
+def test_vancomycin_one_dosage_form_group(tmp_path):
+    a = _ndc_record("63323-221", "Vancomycin Hydrochloride", "Fresenius Kabi USA, LLC", "ANDA062663", PKG,
+                    form="INJECTION, POWDER, LYOPHILIZED, FOR SOLUTION", ingredients=["VANCOMYCIN HYDROCHLORIDE"])
+    b = _ndc_record("70594-123", "Vancomycin Hydrochloride", "Xellia", "ANDA204107", PKG,
+                    form="INJECTION, POWDER, FOR SOLUTION", ingredients=["VANCOMYCIN HYDROCHLORIDE"])
+    j, _ = _groups_run(tmp_path, [a, b], {})
+    ms = j["molecule_summary"]
+    v = ms[ms.molecule == "VANCOMYCIN HYDROCHLORIDE"]
+    assert len(v) == 1 and v.iloc[0].dosage_form_group == "powder for injection"
+    assert v.iloc[0].n_holders == 2                                     # both holders counted in one group
+    assert "INJECTION, POWDER, FOR SOLUTION" in v.iloc[0].dosage_forms_raw   # raw spellings kept
+
+
+def test_cefotaxime_bare_injection_resolved_from_label_title(tmp_path):
+    # real case: Hikma 0143-9935 lists dosage form "INJECTION"; its label title is "Cefotaxime for Injection, USP"
+    hik = _ndc_record("0143-9935", "Cefotaxime", "Hikma Pharmaceuticals USA Inc.", "ANDA065049", "x",
+                      form="INJECTION", set_id="hik", ingredients=["CEFOTAXIME SODIUM"])
+    oth = _ndc_record("0409-1111", "Cefotaxime", "Hospira, Inc.", "ANDA065050", "x",
+                      form="INJECTION, POWDER, FOR SOLUTION", ingredients=["CEFOTAXIME SODIUM"])
+    leu = _ndc_record("63323-631", "Leucovorin Calcium", "Fresenius Kabi USA, LLC", "ANDA040347", "x",
+                      form="INJECTION", set_id="leu")
+    unk = _ndc_record("0409-2222", "Heparin Lock Flush", "Hospira, Inc.", "ANDA040348", "x",
+                      form="INJECTION", set_id="unk")
+    j, _ = _groups_run(tmp_path, [hik, oth, leu, unk], {"hik": "Cefotaxime for Injection, USP",
+                                                        "leu": "LEUCOVORIN CALCIUM INJECTION, USP Rx only",
+                                                        "unk": "Heparin Lock Flush Solution"})
+    ms = j["molecule_summary"]
+    assert list(ms[ms.molecule == "CEFOTAXIME SODIUM"].dosage_form_group) == ["powder for injection"]
+    p = j["product"].set_index("product_ndc")
+    assert p.loc["63323-631", "dosage_form_group"] == "solution for injection"
+    assert p.loc["0409-2222", "dosage_form_group"] == "unspecified"   # title does not settle it
+    dq = _csv(tmp_path / "data", "dq_report")
+    row = dq[dq.check == "dosage form group unspecified"].iloc[0]
+    assert row.status == "WARN" and "0409-2222" in row.detail
+
+
+def test_azelastine_eye_drops_excluded(tmp_path):
+    aze = _ndc_record("61314-308", "Azelastine Hydrochloride", "Sandoz Inc", "ANDA090000", "x",
+                      form="SOLUTION/ DROPS", route=("INTRAOCULAR",))
+    keep = _ndc_record("0641-6060", "Midazolam Hydrochloride", "Hikma Pharmaceuticals USA Inc.", "ANDA075243", "x")
+    j, _ = _groups_run(tmp_path, [aze, keep], {})
+    assert "61314-308" not in set(j["product"].product_ndc)
+    dq = _csv(tmp_path / "data", "dq_report")
+    assert "61314-308" in dq[dq.check.str.startswith("dosage form vs route")].iloc[0].detail
+
+
+def test_azithromycin_oral_suspension_excluded_by_label_title(tmp_path):
+    azi = _ndc_record("71205-253", "Azithromycin", "Proficient Rx LP", "ANDA065000", "x",
+                      form="POWDER, FOR SUSPENSION", route=("PARENTERAL",), set_id="azi")
+    keep = _ndc_record("0641-6060", "Midazolam Hydrochloride", "Hikma Pharmaceuticals USA Inc.", "ANDA075243", "x")
+    j, _ = _groups_run(tmp_path, [azi, keep], {"azi": "These highlights do not include all the information needed "
+                                                      "to use AZITHROMYCIN FOR ORAL SUSPENSION safely and effectively."})
+    assert "71205-253" not in set(j["product"].product_ndc)
+    rec = _csv(tmp_path / "data", "reconciliation")
+    assert rec[(rec.reason == "never_injected_label_title") & rec.step.str.startswith("product records")].rows_removed.astype(int).sum() == 1
+    assert (rec.unexplained.astype(int) == 0).all()
+
+
+def test_irrigation_only_dropped_alcohol_kept(tmp_path):
+    irr = _ndc_record("65219-495", "Water", "Fresenius Kabi USA, LLC", "ANDA018000", "x",
+                      form="INJECTION", route=("IRRIGATION",))
+    acd = _ndc_record("43203-852", "Anticoagulant Citrate Dextrose", "Arteriocyte", "ANDA018001", "x",
+                      form="INJECTION", route=("EXTRACORPOREAL",))
+    alc = _ndc_record("50742-539", "Dehydrated Alcohol", "Ingenus Pharmaceuticals, LLC", "ANDA075243", "x",
+                      form="INJECTION, SOLUTION", route=("PERCUTANEOUS",))
+    both = _ndc_record("0409-7777", "Sodium Chloride", "Hospira, Inc.", "ANDA075243", "x",
+                       form="INJECTION", route=("IRRIGATION", "INTRAVENOUS"))
+    j, _ = _groups_run(tmp_path, [irr, acd, alc, both], {})
+    assert sorted(j["product"].product_ndc) == ["0409-7777", "50742-539"]
+    rec = _csv(tmp_path / "data", "reconciliation")
+    assert rec[(rec.reason == "only_route_irrigation_or_extracorporeal") & rec.step.str.startswith("product records")].rows_removed.astype(int).sum() == 2
+
+
+def test_possible_transfer_when_approval_moves_to_another_labeler(tmp_path):
+    data = tmp_path / "data"
+    old = _ndc_record("25021-311", "Furosemide", "Sagent Pharmaceuticals", "ANDA075243", "x")
+    new = _ndc_record("70860-311", "Furosemide", "Athenex Pharmaceutical Division", "ANDA075243", "x")
+    gone = _ndc_record("0641-9090", "Ketamine", "Hikma Pharmaceuticals USA Inc.", "ANDA099999", "x")
+    _write_raw(data / "raw" / "2026-12-07", [old, gone], [])
+    _run(data, data / "raw" / "2026-12-07", "2026-12-07")
+    _write_raw(data / "raw" / "2026-12-08", [new], [])
+    _, sig = _run(data, data / "raw" / "2026-12-08", "2026-12-08")
+    t = dict(zip(sig.entity_key, sig.signal_type))
+    assert t["025021-0311-10"] == "POSSIBLE_TRANSFER"                  # A075243 now listed by Athenex
+    assert "ATHENEX" in sig.set_index("entity_key").loc["025021-0311-10", "evidence"].upper()
+    assert t["000641-9090-10"] == "EXIT"                                # approval not active anywhere
+
+
+def test_dailymed_package_text_stored_as_text():
+    from engine import adapt
+    assert adapt.dailymed_text({"package_descriptions": ["5  in 1 CARTON", "1 mL in 1 VIAL, SINGLE-DOSE"]}) \
+        == "5  in 1 CARTON / 1 mL in 1 VIAL, SINGLE-DOSE"
+    assert adapt.dailymed_text({"description": "1 VIAL in 1 CARTON"}) == "1 VIAL in 1 CARTON"
+
+
+def test_orange_book_freshness_uses_file_date_inside_zip(tmp_path):
+    raw_dir = tmp_path / "data" / "raw" / "2026-12-07"
+    _write_raw(raw_dir, [_ndc_record("0641-6060", "Midazolam Hydrochloride", "Hikma Pharmaceuticals USA Inc.", "ANDA075243", "x")], [])
+    _run(tmp_path / "data", raw_dir, "2026-12-07")
+    dq = _csv(tmp_path / "data", "dq_report").set_index("check")
+    assert dq.loc["source freshness: orange_book", "value"] == "24"     # 2026-11-13 -> 2026-12-07
+    assert "2026-11-13" in dq.loc["source freshness: orange_book", "detail"]
+
+
+# ---------------------------------------------------------------- Dec 8: class tags, Drugs@FDA
+
+def test_class_tags_keep_all_records(tmp_path):
+    vanc = _ndc_record("63323-221", "Vancomycin Hydrochloride", "Fresenius Kabi USA, LLC", "ANDA062663", PKG,
+                       form="INJECTION, POWDER, LYOPHILIZED, FOR SOLUTION")
+    vanc["pharm_class"] = ["Glycopeptide Antibacterial [EPC]", "Glycopeptides [CS]"]
+    mid = _ndc_record("0641-6060", "Midazolam Hydrochloride", "Hikma Pharmaceuticals USA Inc.", "ANDA075243", "x")
+    other = _ndc_record("0409-1234", "Sodium Bicarbonate", "Hospira, Inc.", "ANDA075244", "x")
+    other["pharm_class"] = []
+    j, _ = _groups_run(tmp_path, [vanc, mid, other], {})
+    p = j["product"].set_index("product_ndc").therapeutic_classes
+    assert p["63323-221"] == "Anti-infectives"
+    assert p["0641-6060"] == "Anesthesia and analgesia"                   # Benzodiazepine [EPC]
+    assert p["0409-1234"] == "Unclassified"
+    assert len(j["product"]) == 3                                          # tags only, nothing dropped
+
+
+def test_drugs_at_fda_original_approval_date(tmp_path):
+    import zipfile
+    raw_dir = tmp_path / "data" / "raw" / "2026-12-07"
+    _write_raw(raw_dir, [_ndc_record("0641-6060", "Midazolam Hydrochloride", "Hikma Pharmaceuticals USA Inc.", "ANDA075243", "x")], [])
+    (raw_dir / "drugs_at_fda").mkdir()
+    with zipfile.ZipFile(raw_dir / "drugs_at_fda" / "source.zip", "w") as z:
+        z.writestr("Submissions.txt", "ApplNo\tSubmissionClassCodeID\tSubmissionType\tSubmissionNo\tSubmissionStatus\tSubmissionStatusDate\n"
+                   "075243\t1\tORIG\t1\tAP\t2000-06-20 00:00:00\n075243\t2\tSUPPL\t5\tAP\t2010-01-01 00:00:00\n")
+        z.writestr("Applications.txt", "ApplNo\tApplType\tApplPublicNotes\tSponsorName\n075243\tANDA\t\tHIKMA\n")
+    j, _ = _run(tmp_path / "data", raw_dir, "2026-12-07")
+    p = j["product"].iloc[0]
+    assert p.appl_approval_date == "2000-06-20" and p.appl_sponsor == "HIKMA"
+    ms = j["molecule_summary"].iloc[0]
+    assert ms.newest_appl_approval == "2000-06-20" and ms.appls_approved_recent == 0
+    dq = _csv(tmp_path / "data", "dq_report").set_index("check")
+    assert dq.loc["columns:drugs_at_fda", "status"] == "PASS"
 
 
 # ---------------------------------------------------------------- G2 / G5 BLOCK checks

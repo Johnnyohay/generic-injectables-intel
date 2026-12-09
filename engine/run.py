@@ -7,12 +7,13 @@
 """
 import argparse
 import json
+import time
 from datetime import date
 from pathlib import Path
 
 import pandas as pd
 
-from . import adapt, ai, companies, dq, join, raw, signals
+from . import adapt, ai, companies, dq, join, radar, raw, signals
 from .config import DATA_DIR, active_areas, enabled_sources, load, scope_hash
 
 
@@ -36,7 +37,7 @@ def _fetch(srcs, raw_root: Path, offline: bool, state: dict, today: str, log: li
     files = {}
     for sid, src in srcs.items():
         d = raw_root / sid
-        if src["kind"] in ("sheet_tab", "dailymed", "not_implemented"):
+        if src["kind"] in ("sheet_tab", "dailymed", "dailymed_titles", "not_implemented"):
             continue
         try:
             if offline:
@@ -45,6 +46,8 @@ def _fetch(srcs, raw_root: Path, offline: bool, state: dict, today: str, log: li
                 files[sid] = raw.fetch_openfda(src, d)
             elif src["kind"] == "zip_file":
                 files[sid] = raw.fetch_zip(src, d)
+            elif src["kind"] == "radar_json":
+                files[sid] = radar.fetch(src, d)
             h = raw.folder_hash(files[sid]) if files[sid] else ""
             prev = state.get(sid)
             prev = prev if isinstance(prev, dict) else {"hash": prev, "changed_on": None}
@@ -57,17 +60,45 @@ def _fetch(srcs, raw_root: Path, offline: bool, state: dict, today: str, log: li
     return files
 
 
-def _build(cfg, srcs, files, ashp_df, company_map, raw_root=None, offline=True, log=None):
+def _titles(cfg, srcs, files, raw_root, offline, data_dir, today, log):
+    """Label titles for the records that need one (decision L / never-injected check).
+    Order: raw_root/dailymed_label_titles/titles.json if present (a rebuild of a stored day),
+    else the cache data/label_titles.json, fetching what is missing when online."""
+    src = srcs.get("dailymed_label_titles")
+    if not src:
+        return {}
+    groups = cfg.get("dosage_form_groups", {})
+    ids = [adapt.label_set_id(r) for r in dq._json_records(files["ndc"]) if adapt.needs_title(r, srcs["ndc"], groups)]
+    stored = raw_root / "dailymed_label_titles" / "titles.json" if raw_root is not None else None
+    cache = data_dir / "label_titles.json"
+    if stored is not None and stored.exists() and (offline or raw_root is None):
+        return json.loads(stored.read_text())
+    if offline or raw_root is None:
+        c = json.loads(cache.read_text()) if cache.exists() else {}
+        return {s: c[s]["title"] for s in ids if s in c}
+    t = raw.fetch_label_titles(src, raw_root / "dailymed_label_titles", ids, cache, today)
+    if log is not None:
+        log.append(("dailymed_label_titles", "ok", len(t), f"{len(set(ids))} set IDs needed"))
+    return t
+
+
+def _build(cfg, srcs, files, ashp_df, company_map, raw_root=None, offline=True, log=None, data_dir=None, today=None):
     """raw files -> adapted -> joined, with the current config."""
     m = cfg["mappings"]
     adapted = {}
     if not files.get("ndc"):
         raise SystemExit("NDC source returned no data; stopping (nothing to join).")
-    adapted.update(adapt.adapt_ndc(files["ndc"], m["ndc"], srcs["ndc"], rules=cfg["rules"]))
+    titles = _titles(cfg, srcs, files, raw_root, offline, data_dir or DATA_DIR, today or date.today().isoformat(), log)
+    adapted.update(adapt.adapt_ndc(files["ndc"], m["ndc"], srcs["ndc"], rules=cfg["rules"],
+                                   groups=cfg.get("dosage_form_groups", {}), titles=titles))
     if files.get("shortages_fda"):
         adapted.update(adapt.adapt_shortages_fda(files["shortages_fda"], m["shortages_fda"], srcs["shortages_fda"], rules=cfg["rules"]))
     if files.get("orange_book"):
         adapted.update(adapt.adapt_orange_book(files["orange_book"], m["orange_book"], srcs["orange_book"]))
+    if files.get("drugs_at_fda"):
+        adapted.update(adapt.adapt_drugs_at_fda(files["drugs_at_fda"], m["drugs_at_fda"], srcs["drugs_at_fda"]))
+    if files.get("recalls_openfda"):
+        adapted.update(adapt.adapt_recalls(files["recalls_openfda"], m["recalls_openfda"], srcs["recalls_openfda"]))
     adapted.update(adapt.adapt_ashp_manual(ashp_df, m["shortages_ashp"], rules=cfg["rules"]))
     dm = srcs.get("dailymed_packaging")
     if raw_root is not None and dm and (active_areas(cfg) or not dm.get("only_when_ta_filter_active")):
@@ -92,7 +123,7 @@ def _rebuild_previous(cfg, srcs, data_dir: Path, day: str, ashp_df, company_map)
         except Exception:
             return None, "previous raw not found; compared with the stored snapshot"
     files = {sid: sorted((raw_dir / sid).glob("*")) for sid in srcs if (raw_dir / sid).exists()}
-    _, joined_prev = _build(cfg, srcs, files, ashp_df, company_map)
+    _, joined_prev = _build(cfg, srcs, files, ashp_df, company_map, raw_dir, True, None, data_dir, day)
     return joined_prev, f"{day} rebuilt from raw with the current config"
 
 
@@ -132,9 +163,18 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
     # ---- ADAPTED + JOINED ----
     ashp_df = sheets.read_ashp(sheet) if sheet is not None else _local_ashp(data_dir)
     company_map = sheets.read_company_map(sheet) if sheet is not None else _local_csv(data_dir / "company_map.csv")
-    adapted, joined = _build(cfg, srcs, files, ashp_df, company_map, raw_root, bool(offline), log)
+    adapted, joined = _build(cfg, srcs, files, ashp_df, company_map, raw_root, bool(offline), log, data_dir, today)
     _write_csvs(adapted, data_dir / "adapted")
     joined["label_facts"] = ai.fill_gaps(joined["label_facts"], cfg)
+    # Context only (not a case source): news from the learning hub's radar subject, as labels.
+    rsrc = next(((k, v) for k, v in srcs.items() if v["kind"] == "radar_json"), None)
+    if rsrc and files.get(rsrc[0]):
+        mentions = radar.link(radar.load(files[rsrc[0]]), joined["molecule_summary"], rsrc[1], today)
+        ms = radar.add_to_summary(joined["molecule_summary"], mentions)
+        ms = radar.add_watch_and_theme(ms, radar.load(files[rsrc[0]], "companies.json"),
+                                       radar.load(files[rsrc[0]], "sectors.json"), rsrc[1])
+        joined["molecule_summary"] = radar.combine(ms)
+        joined["radar_mentions"] = mentions
 
     # ---- G1: scope change -> rebuild previous day with current config, suppress signals ----
     scope = scope_hash(cfg)
@@ -154,7 +194,7 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
     # ---- G5 reconciliation + G2 checks ----
     counts = _counts(files, adapted, srcs)
     recon = dq.reconcile(today, files, srcs, adapted, joined, bool(active_areas(cfg)))
-    report += dq.run_checks(today, cfg, srcs, counts, prev_meta, scope_change, adapted, joined, recon, state)
+    report += dq.run_checks(today, cfg, srcs, counts, prev_meta, scope_change, dict(adapted, _files=files), joined, recon, state)
     report = pd.DataFrame(report, columns=dq.COLUMNS)
 
     metrics = run_metrics(today, adapted, joined, sig, company_map, scope_change, suppressed, compare_note)
@@ -173,8 +213,18 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
             "companies_raw_names": int(joined["product"].labeler_name_raw.nunique()), "scope_change": scope_change}
     signals.save_snapshot(joined, snap_dir, today, meta)
     if sheet is not None:
-        sheets.write_tables(sheet, dict(joined, dq_report=report, reconciliation=recon), run_info, metrics)
-        sheets.append_signals(sheet, sig)
+        # a fresh connection: the first one can be idle for many minutes during the downloads
+        for attempt in range(3):
+            try:
+                sheet = sheets.open_sheet()
+                sheets.write_tables(sheet, dict(joined, dq_report=report, reconciliation=recon), run_info, metrics)
+                sheets.append_signals(sheet, sig)
+                break
+            except Exception as e:
+                import requests
+                if attempt == 2 or not isinstance(e, (requests.exceptions.ConnectionError, ConnectionError)):
+                    raise
+                time.sleep(10 * (attempt + 1))
     state_file.parent.mkdir(parents=True, exist_ok=True)
     state_file.write_text(json.dumps(state, indent=2))
     print(run_info.to_string(index=False))
@@ -232,6 +282,19 @@ def run_metrics(today, adapted, joined, sig, company_map, scope_change=False, su
         ("packages_linked_to_fda_shortage", int((pv.fda_shortage_records > 0).sum())),
         ("generic_injectable_shortage_records", n_gi),
         ("generic_injectable_shortage_matched", m_gi),
+        ("drug_groups", len(joined["molecule_summary"])),
+        ("drug_groups_anti_infectives", int(joined["molecule_summary"].therapeutic_classes.str.contains("Anti-infectives").sum()) if len(joined["molecule_summary"]) else 0),
+        ("products_with_drugs_at_fda_approval_date", int((prod.appl_approval_date != "").sum()) if "appl_approval_date" in prod else 0),
+        ("radar_stories_linked", int(joined["radar_mentions"].story_id.nunique()) if "radar_mentions" in joined else 0),
+        ("drug_groups_with_radar_label", int((joined["molecule_summary"].get("radar_label", pd.Series(dtype=str)) != "").sum())),
+        ("drug_groups_with_radar_flag", int(joined["molecule_summary"].get("radar_flag", pd.Series(dtype=bool)).sum())),
+        ("drug_groups_brand_only", int((joined["molecule_summary"].get("market_type", pd.Series(dtype=str)) == "brand only").sum())),
+        ("drug_groups_brand_and_generic", int((joined["molecule_summary"].get("market_type", pd.Series(dtype=str)) == "brand + generic").sum())),
+        ("holders_average_generic_groups", str(joined["molecule_summary"]["holders_average"].iloc[0]) if "holders_average" in joined["molecule_summary"] and len(joined["molecule_summary"]) else ""),
+        ("drug_groups_supply_challenge", int(joined["molecule_summary"].get("supply_label", pd.Series(dtype=str)).str.startswith("supply challenge").sum())),
+        ("drug_groups_supply_improving", int(joined["molecule_summary"].get("supply_label", pd.Series(dtype=str)).str.contains("improving").sum())),
+        ("records_dosage_form_group_unspecified", int((prod.dosage_form_group == "unspecified").sum()) if "dosage_form_group" in prod else 0),
+        ("records_resolved_from_label_title", int((prod.dosage_form_group_how == "label title").sum()) if "dosage_form_group_how" in prod else 0),
         ("drugs_on_fda_shortage_list", int(joined["molecule_summary"].on_fda_list.sum()) if len(joined["molecule_summary"]) else 0),
         ("companies_raw_names", prod.labeler_name_raw.nunique()),
         ("companies_after_cleaning_rules", prod.company_clean.nunique()),

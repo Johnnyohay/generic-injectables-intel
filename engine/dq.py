@@ -50,6 +50,19 @@ def orange_book_frame(files, src) -> pd.DataFrame:
     return pd.read_csv(io.StringIO(text), sep=src.get("delimiter", "~"), dtype=str).fillna("")
 
 
+def zip_member_date(files, src) -> str:
+    """Date of the data file inside a zip (its own timestamp), YYYY-MM-DD, or ''."""
+    if not files:
+        return ""
+    try:
+        zf = zipfile.ZipFile(files[0])
+        info = next(i for i in zf.infolist() if i.filename.lower().endswith(src["member"].lower()))
+        y, m, d = info.date_time[:3]
+        return date(y, m, d).isoformat()
+    except Exception:
+        return ""
+
+
 # ------------------------------------------------------------------ BLOCK: columns
 
 def check_columns(day, files: dict, srcs: dict, mappings: dict) -> list:
@@ -63,17 +76,35 @@ def check_columns(day, files: dict, srcs: dict, mappings: dict) -> list:
         if not recs:
             rows.append(_row(day, f"columns:{sid}", "WARN", True, 0, "", "no records to check"))
             continue
+        optional = set(mappings[sid].get("_optional") or [])
         for table, fields in mappings[sid].items():
+            if table.startswith("_"):
+                continue
             for col, path in fields.items():
                 if table == "package":
                     found = any(_has_path(p, path) for r in recs for p in r.get("packaging", []) or [])
                 else:
                     found = any(_has_path(r, path) for r in recs)
+                if not found and col in optional:
+                    rows.append(_row(day, f"columns:{sid} (optional)", "WARN", True, col, "present in >= 1 record",
+                                     f"optional field '{path}' is in none of {len(recs)} records"))
+                    continue
                 if not found:
                     rows.append(_row(day, f"columns:{sid}", "BLOCK", True, col, "present in >= 1 record",
                                      f"field '{path}' ({table}.{col}) is in none of {len(recs)} records"))
         if not any(r["check"] == f"columns:{sid}" for r in rows):
             rows.append(_row(day, f"columns:{sid}", "BLOCK", False, "all mapped fields found"))
+    if files.get("drugs_at_fda"):
+        try:
+            from .adapt import _zip_table
+            missing = []
+            for member, key in (("Submissions.txt", "submission"), ("Applications.txt", "application")):
+                cols = set(_zip_table(files["drugs_at_fda"], member, "\t").columns)
+                missing += [c for c in mappings["drugs_at_fda"][key].values() if c not in cols]
+            rows.append(_row(day, "columns:drugs_at_fda", "BLOCK", bool(missing), ", ".join(missing) or "all mapped fields found",
+                             "", "missing: " + ", ".join(missing) if missing else ""))
+        except Exception as e:
+            rows.append(_row(day, "columns:drugs_at_fda", "BLOCK", True, "", "", f"cannot read: {e}"))
     if files.get("orange_book"):
         try:
             cols = set(orange_book_frame(files["orange_book"], srcs["orange_book"]).columns)
@@ -133,6 +164,9 @@ def reconcile(day, files: dict, srcs: dict, adapted: dict, joined: dict, areas_a
         not_linked = int((~ob_a.appl_key.isin(joined["product"].appl_key)).sum()) if not ob_a.empty else 0
         step("orange_book", "rows: adapted -> joined", len(ob_a), len(ob_j),
              {"application not linked to an in-scope product": not_linked} if not_linked else {})
+    ap = adapted.get("approval")
+    if files.get("drugs_at_fda") and ap is not None:
+        step("drugs_at_fda", "applications: raw -> adapted", ap.attrs.get("raw_rows", len(ap)), len(ap), {})
     return pd.DataFrame(rows, columns=RECON_COLUMNS)
 
 
@@ -187,11 +221,25 @@ def run_checks(day, cfg, srcs, counts: dict, prev_meta: dict, scope_change: bool
     thr = dq.get("generic_injectable_shortage_match_min_pct", 90)
     rows.append(_row(day, "shortage match, generic injectables", "WARN", pct < thr, round(pct, 1), f">= {thr}%", f"{m} of {n}"))
 
-    # WARN: dosage form and route disagree -> excluded and listed
+    # WARN: never-injected products and route-only drops, excluded and listed
     ex = adapted.get("_ndc_audit", {}).get("excluded_list", [])
-    rows.append(_row(day, "dosage form vs route (tablet/capsule excluded)", "WARN", bool(ex), len(ex), 0,
-                     "; ".join(f"{e['product_ndc']} {e['generic_name']} ({e['dosage_form']}, route {e['route']}, {e['labeler_name']})"
-                               for e in ex)))
+    never = [e for e in ex if e["reason"].startswith("never_injected")]
+    rows.append(_row(day, "dosage form vs route (never-injected excluded)", "WARN", bool(never), len(never), 0,
+                     "; ".join(f"{e['product_ndc']} {e['generic_name']} ({e['dosage_form']}, route {e['route']}, "
+                               f"{e['labeler_name']}" + (f", label '{e['label_title'][:80]}'" if e['reason'].endswith('title') else "") + ")"
+                               for e in never)))
+    only = [e for e in ex if e["reason"] == "only_route_irrigation_or_extracorporeal"]
+    rows.append(_row(day, "only route irrigation / extracorporeal (excluded)", "WARN", False, len(only), "",
+                     "; ".join(f"{e['product_ndc']} {e['generic_name']} (route {e['route']}, {e['labeler_name']})" for e in only)))
+
+    # WARN: dosage form group not settled (decision L): a person checks
+    prod = joined["product"]
+    if "dosage_form_group" in prod:
+        u = prod[prod.dosage_form_group == "unspecified"]
+        rows.append(_row(day, "dosage form group unspecified", "WARN", not u.empty, len(u), 0,
+                         "; ".join(f"{r.product_ndc} {r.generic_name} ({r.dosage_form}; {r.dosage_form_group_how}"
+                                   + (f"; label '{str(r.label_title)[:60]}'" if r.label_title else "") + ")"
+                                   for r in u.itertuples())))
 
     # WARN: blank status / availability in shortage records
     sh = adapted.get("shortage", pd.DataFrame())
@@ -200,15 +248,23 @@ def run_checks(day, cfg, srcs, counts: dict, prev_meta: dict, scope_change: bool
             blank = int((sh[col].fillna("").astype(str).str.strip() == "").sum())
             rows.append(_row(day, f"shortage records with blank {col}", "WARN", blank > 0, blank, 0, f"of {len(sh)} records"))
 
-    # WARN: stale sources
+    # WARN: stale sources. A zip file is dated by the file inside it (decision O); an API
+    # source by the day its raw content last changed.
+    files = (adapted.get("_files") or {})
     for sid, src in srcs.items():
-        if "expected_update_days" not in src or sid not in state:
+        if "expected_update_days" not in src:
             continue
-        changed_on = state[sid].get("changed_on")
-        age = (date.fromisoformat(day) - date.fromisoformat(changed_on)).days if changed_on else None
+        file_day = zip_member_date(files.get(sid), src) if src.get("kind") == "zip_file" else None
+        if file_day:
+            ref, how = file_day, f"file date inside the zip: {file_day}"
+        elif sid in state:
+            ref = state[sid].get("changed_on")
+            how = f"raw content last changed {ref or 'unknown'} (engine history)"
+        else:
+            continue
+        age = (date.fromisoformat(day) - date.fromisoformat(ref)).days if ref else None
         rows.append(_row(day, f"source freshness: {sid}", "WARN", age is not None and age > src["expected_update_days"],
-                         "" if age is None else age, f"<= {src['expected_update_days']} days",
-                         f"raw file last changed {changed_on or 'unknown'}"))
+                         "" if age is None else age, f"<= {src['expected_update_days']} days", how))
 
     # WARN: raw company spellings went up
     now_names = joined["product"].labeler_name_raw.nunique()

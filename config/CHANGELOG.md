@@ -4,6 +4,60 @@ Every change to `config/*.yaml` needs an entry here: date, what changed, why, an
 config hash (`python -c "from engine.config import config_files_hash as h; print(h())"`).
 A test fails when the current hash is not listed. Newest entry first.
 
+## 2026-12-08 (c): brands, shortage reasons, supply label, launch potential, radar watch list
+- sources.yaml ndc: search adds NDA and NDA AUTHORIZED GENERIC (brands, for the generic vs
+  non-generic view; Jonathan: "add all the data you need"). BLA stays out. SCOPE CHANGE: G1 applies once.
+- rules.yaml market_by_category: ANDA and NDA authorized generic = generic, NDA = brand.
+  n_holders, holders, thin_competition and approvals count GENERIC holders only; brands are in
+  n_brand_holders, brand_holders, brand_names. New column market_type.
+- mappings.yaml shortages_fda: shortage_reason, discontinued_date, related_info, resolved_note
+  (optional: WARN, not BLOCK, when no record has them).
+- rules.yaml supply: supply_label / supply_detail per drug group (discontinuing, shortage cause,
+  unavailable, single generic source; resolved shortage, new generic supplier in 12 months).
+- rules.yaml launch_potential: demand shortage +4, other shortage +2, n_holders below the
+  average of generic groups +2 (Jonathan: below average gets the high grade), no new generic
+  approval in 24 months +1, simple form +1. Packages count 0 (a package count is not
+  demand; to confirm with Jonathan). Rule-based rank, not a business score.
+- sources.yaml radar_hub: watch list (companies.json) and theme heat (sectors.json);
+  antimicrobialresistance -> Anti-infectives, heat >= 4. Columns radar_watch, radar_theme,
+  radar_correlation, radar_flag.
+- config hash: 0de782784870
+
+## 2026-12-08 (b): radar news labels (context only)
+- sources.yaml: radar_hub (kind radar_json). Reads the stories of the learning hub's "radar" subject
+  (public JSON) and links them to drug groups by ingredient name, and to thin-market approval
+  holders by company name when the story is about a supply or market event. Window 30 days.
+  NOT one of the case's approved sources: labels and links only. Requested by Jonathan, Dec 8.
+- rules.yaml: radar_hub added to scope_exclude_sources. Scope hash unchanged (no G1 rebuild).
+- New outputs: radar_mentions tab; molecule_summary columns radar_drug_mentions,
+  radar_holder_mentions, radar_label, radar_latest. Signals do not use them.
+- config hash: ea8c1684333a
+
+## 2026-12-08: therapeutic class tags, Drugs@FDA, recall source (off)
+- therapeutic_classes.yaml (new): classes as TAGS from the FDA pharmacologic class, ingredient
+  names and FDA shortage categories. Nothing is dropped. Why: the dashboard filters on Anti-infectives
+  by default and can switch to other classes later (decision Dec 8).
+- sources.yaml: drugs_at_fda (case-approved): original approval date and sponsor per application.
+- sources.yaml: recalls_openfda built as an openFDA source, enabled: false. NOT in the case's approved
+  list; switch on only after faculty agree.
+- rules.yaml: scope_exclude_sources (enrichment sources are not part of the G1 scope hash);
+  approvals.recent_months = 24.
+- mappings.yaml: drugs_at_fda and recalls_openfda.
+- Scope hash changes once (the old recall placeholder left the hash): G1 applies on the next run.
+- config hash: 1da9992431b1
+
+## 2026-12-04 (d): decisions L, M, N, O
+- dosage_form_groups.yaml (new): 20 dosage form spellings in 7 groups (solution for injection, powder
+  for injection, suspension, emulsion, liposomal, kit, other). Bare "INJECTION" is resolved only from
+  the DailyMed label title ("for Injection" = powder, "Injection" = solution); otherwise "unspecified"
+  (WARN). Why: drugs were split by spelling (vancomycin in 2 rows, false thin competition). Decision L.
+- sources.yaml: never-injected words (DROPS, ORAL, OPHTHALMIC and similar) on the dosage form, and on
+  the label title when the dosage form lacks INJECT. Why: azelastine eye drops, azithromycin oral suspension.
+- sources.yaml: drop records whose only routes are IRRIGATION or EXTRACORPOREAL. Decision M.
+- sources.yaml: new source dailymed_label_titles (SPL title, cached in data/label_titles.json).
+- Scope change: G1 applies on the next run.
+- config hash: 9a1faa4adb18
+
 ## 2026-12-04 (c): guardrails and scope rule F2
 - sources.yaml: scope rule = route in `routes_any` OR dosage form contains INJECTION
   (`dosage_form_any`), then drop TABLET / CAPSULE (`drop_dosage_form_containing`). Applied in the

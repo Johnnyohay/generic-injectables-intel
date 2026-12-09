@@ -125,3 +125,37 @@ def category(value, patterns: dict) -> str:
         if any(p.lower() in t for p in pats):
             return cat
     return "unknown"
+
+
+def form_group(dosage_form: str, title: str, groups_cfg: dict) -> tuple:
+    """(group, how). how = 'mapping' | 'label title' | 'unspecified: <reason>' (decision L).
+    Bare spellings listed in resolve_from_label_title are settled only from the label title."""
+    form = clean_name(dosage_form)
+    unspec = groups_cfg.get("unspecified_group", "unspecified")
+    res = (groups_cfg.get("resolve_from_label_title") or {}).get(form)
+    if res:
+        t = " " + re.sub(r"\s+", " ", str(title or "").upper()) + " "
+        if not t.strip():
+            return unspec, "unspecified: no label title"
+        for ph in res.get("ignore_phrases") or []:
+            t = t.replace(ph.upper(), " ")
+        for w in res.get("unclear_words") or []:
+            if re.search(r"\b" + re.escape(w.upper()) + r"\b", t):
+                return unspec, f"unspecified: label title has '{w}'"
+        for rule in res.get("rules") or []:
+            if re.search(r"\b" + re.escape(rule["contains"].upper()) + r"\b", t):
+                return rule["group"], "label title"
+        return res.get("otherwise", unspec), "unspecified: label title does not say"
+    for g, forms in (groups_cfg.get("groups") or {}).items():
+        if form in {clean_name(f) for f in forms}:
+            return g, "mapping"
+    return unspec, "unspecified: spelling not in config/dosage_form_groups.yaml"
+
+
+def has_word(text: str, words) -> str:
+    """First word of the list found in text as a whole word ('' if none)."""
+    t = str(text or "").upper()
+    for w in words or []:
+        if re.search(r"(?<![A-Z])" + re.escape(w.upper()) + r"(?![A-Z])", t):
+            return w
+    return ""

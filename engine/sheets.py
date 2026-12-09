@@ -3,11 +3,12 @@ Machine tabs are replaced each run. Human tabs (verification_log, ashp_manual)
 are never overwritten. signal_log is append-only."""
 import json
 import os
+import re
 
 import pandas as pd
 
 MACHINE_TABS = ["molecule_summary", "package", "product", "application", "shortage_fda", "label_facts",
-                "run_info", "run_metrics", "dq_report", "reconciliation"]
+                "run_info", "run_metrics", "dq_report", "reconciliation", "recall", "radar_mentions"]
 HUMAN_TABS = {
     "company_map": ["clean_name", "canonical_name", "suggested_by", "status", "approved_by", "approved_on", "note"],
     "ashp_manual": ["generic_name", "package_ndc", "company_name", "status", "ashp_url", "checked_on"],
@@ -26,15 +27,25 @@ def open_sheet():
 
 
 def _tab(sh, name, rows=100, cols=26):
+    import gspread
     try:
         return sh.worksheet(name)
-    except Exception:
+    except gspread.exceptions.WorksheetNotFound:       # create only a tab that is really missing
         return sh.add_worksheet(title=name, rows=rows, cols=cols)
+
+
+_NUM = re.compile(r"^[+-]?\d+(\.\d+)?$")
+
+
+def _safe(v: str) -> str:
+    """Text that starts with = + - @ is stored as text (leading apostrophe), never run as a formula.
+    Numbers such as -1 stay numbers."""
+    return "'" + v if v[:1] in "=+-@" and not _NUM.match(v) else v
 
 
 def _values(df: pd.DataFrame):
     df = df.copy().fillna("")
-    return [list(map(str, df.columns))] + df.astype(str).values.tolist()
+    return [list(map(str, df.columns))] + [[_safe(v) for v in row] for row in df.astype(str).values.tolist()]
 
 
 def ensure_human_tabs(sh):

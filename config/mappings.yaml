@@ -41,6 +41,11 @@ shortages_fda:
     update_date: update_date
     application_number: openfda.application_number
     substance_names: openfda.substance_name
+    shortage_reason: shortage_reason        # Dec 8: demand vs supply cause
+    discontinued_date: discontinued_date
+    related_info: related_info
+    resolved_note: resolved_note
+  _optional: [shortage_reason, discontinued_date, related_info, resolved_note]   # many records lack them: WARN, not BLOCK
 
 orange_book:
   application:
@@ -66,3 +71,26 @@ shortages_ashp:
     status: status
     ashp_url: ashp_url
     checked_on: checked_on
+
+drugs_at_fda:
+  submission:           # Submissions.txt
+    appl_no: ApplNo
+    submission_type: SubmissionType
+    submission_status: SubmissionStatus
+    status_date: SubmissionStatusDate
+  application:          # Applications.txt
+    appl_no: ApplNo
+    appl_type: ApplType
+    sponsor: SponsorName
+
+recalls_openfda:
+  recall:
+    recall_number: recall_number
+    status: status
+    classification: classification
+    recalling_firm: recalling_firm
+    reason_for_recall: reason_for_recall
+    recall_initiation_date: recall_initiation_date
+    product_description: product_description
+    application_number: openfda.application_number
+    product_ndc: openfda.product_ndc

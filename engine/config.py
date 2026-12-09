@@ -10,7 +10,7 @@ DATA_DIR = ROOT / "data"
 
 def load(config_dir: Path = CONFIG_DIR) -> dict:
     cfg = {}
-    for name in ("sources", "mappings", "schema", "rules"):
+    for name in ("sources", "mappings", "schema", "rules", "dosage_form_groups", "therapeutic_classes"):
         with open(config_dir / f"{name}.yaml", encoding="utf-8") as f:
             cfg[name] = yaml.safe_load(f)
     return cfg
@@ -26,11 +26,15 @@ def active_areas(cfg: dict) -> list:
 
 def scope_hash(cfg: dict) -> str:
     """Hash of everything that decides which rows exist and how they link (guardrail G1):
-    sources, mappings and rules, except the ai section."""
+    sources, mappings, dosage form groups and rules, except the ai section."""
     import hashlib
     import json
-    rules = {k: v for k, v in cfg["rules"].items() if k != "ai"}
-    blob = json.dumps({"sources": cfg["sources"], "mappings": cfg["mappings"], "rules": rules},
+    skip = set(cfg["rules"].get("scope_exclude_sources") or [])
+    rules = {k: v for k, v in cfg["rules"].items() if k not in ("ai", "approvals", "scope_exclude_sources")}
+    sources = dict(cfg["sources"], sources={k: v for k, v in cfg["sources"]["sources"].items() if k not in skip})
+    maps = {k: v for k, v in cfg["mappings"].items() if k not in skip}
+    blob = json.dumps({"sources": sources, "mappings": maps, "rules": rules,
+                       "dosage_form_groups": cfg.get("dosage_form_groups", {})},
                       sort_keys=True, default=str)
     return hashlib.sha256(blob.encode()).hexdigest()[:16]
 

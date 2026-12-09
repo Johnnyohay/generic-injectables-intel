@@ -58,7 +58,7 @@ def _shortage(**kw):
     return rec
 
 
-def _write_raw(root: Path, ndc_records, shortages, ob_rows=()):
+def _write_raw(root: Path, ndc_records, shortages, ob_rows=(), titles=None):
     shortages = [_shortage(**x) for x in shortages]            # complete records, like the real source
     (root / "ndc").mkdir(parents=True)
     (root / "ndc" / "page_000.json").write_text(json.dumps({"meta": {"results": {"total": len(ndc_records)}}, "results": ndc_records}))
@@ -71,7 +71,10 @@ def _write_raw(root: Path, ndc_records, shortages, ob_rows=()):
         "MIDAZOLAM HYDROCHLORIDE~INJECTABLE;INJECTION~MIDAZOLAM~HIKMA~EQ 1MG BASE/ML~A~075243~002~AP~Jun 20, 2000~No~No~RX~HIKMA PHARMACEUTICALS USA INC",
     ] + list(ob_rows)
     with zipfile.ZipFile(root / "orange_book" / "source.zip", "w") as z:
-        z.writestr("products.txt", "\n".join([header] + rows))
+        z.writestr(zipfile.ZipInfo("products.txt", date_time=(2026, 11, 13, 0, 0, 0)), "\n".join([header] + rows))
+    if titles is not None:                                     # DailyMed label titles by set ID
+        (root / "dailymed_label_titles").mkdir()
+        (root / "dailymed_label_titles" / "titles.json").write_text(json.dumps(titles))
 
 
 def test_full_pipeline_and_signals(tmp_path, monkeypatch):
@@ -102,7 +105,7 @@ def test_full_pipeline_and_signals(tmp_path, monkeypatch):
                  "update_date": "12/08/2026", "openfda": {"application_number": ["ANDA075243"], "substance_name": ["MIDAZOLAM HYDROCHLORIDE"]}}])
     joined2, sig2 = R.run(data, offline=day2, use_sheets=False, today="2026-12-08")
     types = set(sig2.signal_type)
-    assert "EXIT" in types                                                            # no other package of that drug + company
+    assert "POSSIBLE_TRANSFER" in types                                               # approval still active under Hikma (decision N)
     assert "THIN_COMPETITION" not in types                                            # logged only on the first day
     assert joined2["molecule_summary"].iloc[0].on_fda_list
     sh = joined2["shortage_fda"].iloc[0]

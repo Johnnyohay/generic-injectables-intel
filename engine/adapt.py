@@ -47,25 +47,47 @@ def _stamp(df, source, url, pulled_at):
     return df
 
 
-def in_scope(rec: dict, src: dict) -> tuple:
-    """Scope rule F2. Returns (keep, reason). reason is '' when kept."""
+def in_scope(rec: dict, src: dict, title: str = "") -> tuple:
+    """Scope rule F2 + decisions M and Dec 4. Returns (keep, reason); reason is '' when kept.
+    title = DailyMed label title, used only when the dosage form does not contain INJECT."""
     form = str(rec.get("dosage_form") or "").upper()
     routes = {str(r).upper() for r in (rec.get("route") or [])}
     by_route = bool(routes & {r.upper() for r in src.get("routes_any") or []})
     by_form = any(w.upper() in form for w in src.get("dosage_form_any") or [])
     if not (by_route or by_form) and (src.get("routes_any") or src.get("dosage_form_any")):
         return False, "out_of_scope_route_and_form"
-    if any(w.upper() in form for w in src.get("drop_dosage_form_containing") or []):
-        return False, "tablet_or_capsule_form"
+    only = {r.upper() for r in src.get("drop_if_only_routes") or []}
+    if routes and routes <= only:
+        return False, "only_route_irrigation_or_extracorporeal"
+    never = src.get("drop_dosage_form_containing") or []
+    if N.has_word(form, never):
+        return False, "never_injected_dosage_form"
+    check = src.get("label_title_check_when_form_lacks")
+    if check and check.upper() not in form and N.has_word(title, never):
+        return False, "never_injected_label_title"
     return True, ""
 
 
-def adapt_ndc(files, mapping, src, pulled_at=None, rules=None):
+def needs_title(rec: dict, src: dict, groups_cfg: dict) -> bool:
+    """True when the label title is needed: bare dosage forms to resolve, or a dosage
+    form that does not contain INJECT (never-injected check)."""
+    form = N.clean_name(rec.get("dosage_form") or "")
+    check = src.get("label_title_check_when_form_lacks")
+    return form in (groups_cfg.get("resolve_from_label_title") or {}) or bool(check and check.upper() not in form)
+
+
+def label_set_id(rec: dict) -> str:
+    ids = (rec.get("openfda") or {}).get("spl_set_id") or []
+    return str(ids[0]).strip() if ids else ""
+
+
+def adapt_ndc(files, mapping, src, pulled_at=None, rules=None, groups=None, titles=None):
     """Every in-scope FDA record is kept (decision Dec 4). Product table: one row per
     record (product_id). Package table: one row per package code, the primary key.
     Returns also an audit dict with the count of every row removed, by reason (G5)."""
     pulled_at = pulled_at or _now()
     company_rules = (rules or {}).get("company_names", {})
+    groups, titles = groups or {}, titles or {}
     prows, krows = [], []
     audit = {"raw_records": 0, "raw_packages": 0, "excluded_records": {}, "excluded_packages": {},
              "excluded_list": [], "exact_repeats_removed": 0}
@@ -73,15 +95,17 @@ def adapt_ndc(files, mapping, src, pulled_at=None, rules=None):
         pk_list = rec.get("packaging", []) or []
         audit["raw_records"] += 1
         audit["raw_packages"] += len(pk_list)
-        keep, reason = in_scope(rec, src)
+        title = titles.get(label_set_id(rec), "")
+        keep, reason = in_scope(rec, src, title)
         if not keep:
             audit["excluded_records"][reason] = audit["excluded_records"].get(reason, 0) + 1
             audit["excluded_packages"][reason] = audit["excluded_packages"].get(reason, 0) + len(pk_list)
-            if reason == "tablet_or_capsule_form":
+            if reason != "out_of_scope_route_and_form":
                 audit["excluded_list"].append({
-                    "product_ndc": rec.get("product_ndc", ""), "generic_name": rec.get("generic_name", ""),
+                    "reason": reason, "product_ndc": rec.get("product_ndc", ""), "generic_name": rec.get("generic_name", ""),
                     "dosage_form": rec.get("dosage_form", ""), "route": "; ".join(rec.get("route") or []),
-                    "labeler_name": rec.get("labeler_name", ""), "application_number": rec.get("application_number", "")})
+                    "labeler_name": rec.get("labeler_name", ""), "application_number": rec.get("application_number", ""),
+                    "label_title": title})
             continue
         p = {col: get_path(rec, path) for col, path in mapping["product"].items()}
         p["product_ndc_642"] = N.ndc_642(p["product_ndc"])
@@ -91,6 +115,8 @@ def adapt_ndc(files, mapping, src, pulled_at=None, rules=None):
         p["labeler_name"] = N.clean_name(p["labeler_name"])
         p["company_clean"] = N.company_clean(p["labeler_name_raw"], company_rules)
         p["dosage_form"] = N.clean_name(p["dosage_form"])
+        p["dosage_form_group"], p["dosage_form_group_how"] = N.form_group(p["dosage_form"], title, groups)
+        p["label_title"] = title
         p["substance_names"] = SEP.join(N.split_multi(p["substance_names"]))
         first_set_id = str(p.get("spl_set_id", "")).split(";")[0].strip()
         p["evidence_url"] = src.get("evidence_url_template", "").format(spl_set_id=first_set_id)
@@ -162,6 +188,15 @@ def adapt_ashp_manual(df_manual, mapping, pulled_at=None, rules=None):
     return {"shortage_ashp": _stamp(df, "ASHP Drug Shortages (manual entry)", "https://www.ashp.org/drug-shortages", pulled_at)}
 
 
+def dailymed_text(pk: dict) -> str:
+    """DailyMed gives package text as a list, one item per level. Store it as one text,
+    outer level first, joined with ' / ' like the NDC description (decision O)."""
+    v = pk.get("package_descriptions")
+    if isinstance(v, list):
+        return " / ".join(str(x).strip() for x in v if str(x).strip())
+    return str(v or pk.get("description") or "")
+
+
 def adapt_dailymed(files, pulled_at=None):
     """Keep DailyMed packaging text next to the set ID as verification evidence."""
     pulled_at = pulled_at or _now()
@@ -175,6 +210,48 @@ def adapt_dailymed(files, pulled_at=None):
                 rows.append({
                     "spl_set_id": set_id,
                     "package_ndc_642": N.ndc_642(pk.get("ndc", "")),
-                    "dailymed_description": pk.get("package_descriptions") or pk.get("description", ""),
+                    "dailymed_description": dailymed_text(pk),
                 })
     return {"dailymed": _stamp(pd.DataFrame(rows), "DailyMed (NLM)", "https://dailymed.nlm.nih.gov", pulled_at)}
+
+
+def _zip_table(files, member, sep):
+    zf = zipfile.ZipFile(files[0])
+    name = next(n for n in zf.namelist() if n.lower().endswith(member.lower()))
+    return pd.read_csv(io.BytesIO(zf.read(name)), sep=sep, dtype=str, encoding="latin-1").fillna("")
+
+
+def adapt_drugs_at_fda(files, mapping, src, pulled_at=None):
+    """One row per application: original approval date (ORIG submission, status AP) and sponsor."""
+    pulled_at = pulled_at or _now()
+    sep = src.get("delimiter", "\t").encode().decode("unicode_escape")
+    sub = _zip_table(files, "Submissions.txt", sep)
+    app = _zip_table(files, "Applications.txt", sep)
+    ms, ma = mapping["submission"], mapping["application"]
+    missing = [c for c in ms.values() if c not in sub.columns] + [c for c in ma.values() if c not in app.columns]
+    if missing:
+        raise ValueError(f"Drugs@FDA columns not found: {missing}. Update config/mappings.yaml.")
+    sub = pd.DataFrame({t: sub[c] for t, c in ms.items()})
+    app = pd.DataFrame({t: app[c] for t, c in ma.items()})
+    orig = sub[(sub.submission_type == "ORIG") & (sub.submission_status == "AP")].copy()
+    orig["approval_date"] = orig.status_date.str[:10]
+    orig = orig.sort_values("approval_date").drop_duplicates("appl_no")
+    df = app.merge(orig[["appl_no", "approval_date"]], on="appl_no", how="left").fillna({"approval_date": ""})
+    letter = {"ANDA": "A", "NDA": "N", "BLA": "B"}
+    df["appl_key"] = [letter.get(t, "") + n.zfill(6) if letter.get(t) else "" for t, n in zip(df.appl_type, df.appl_no)]
+    df["evidence_url"] = [src.get("evidence_url_template", "").format(appl_no=n) for n in df.appl_no]
+    out = _stamp(df, "Drugs@FDA", src["url"], pulled_at)
+    out.attrs["raw_rows"] = len(app)
+    return {"approval": out}
+
+
+def adapt_recalls(files, mapping, src, pulled_at=None):
+    """openFDA recall reports, one row per recall. Linked later by ANDA number or product code."""
+    pulled_at = pulled_at or _now()
+    rows = []
+    for rec in _openfda_records(files):
+        r = {col: get_path(rec, path) for col, path in mapping["recall"].items()}
+        r["appl_keys"] = SEP.join(k for k in (N.appl_key(a) for a in str(r["application_number"]).split(SEP)) if k)
+        r["product_ndc_642s"] = SEP.join(k for k in (N.ndc_642(a) for a in str(r["product_ndc"]).split(SEP)) if k)
+        rows.append(r)
+    return {"recall": _stamp(pd.DataFrame(rows), "FDA recalls (openFDA enforcement)", src.get("evidence_url_template", src["url"]), pulled_at)}

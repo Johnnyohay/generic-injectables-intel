@@ -11,6 +11,13 @@ therapeutic_areas:
     pharm_class_keywords: [Benzodiazepine]
     shortage_categories: [Anesthesia]
 
+# Sources that only ADD columns and never decide which rows exist (guardrail G1): they are left
+# out of the scope hash, so adding or changing one is not a scope change.
+scope_exclude_sources: [drugs_at_fda, recalls_openfda, radar_hub]
+
+approvals:
+  recent_months: 24      # "new entrant" window for ANDA approvals in molecule_summary
+
 signals:
   thin_competition_max_holders: 3   # PLACEHOLDER. Agree the number with the
                                     # Opportunity Prioritization role.
@@ -70,3 +77,33 @@ ai:
   provider: anthropic
   model: claude-sonnet-5-5
   api_key_env: ANTHROPIC_API_KEY
+
+# Dec 8: generic vs non-generic. Marketing category (NDC) -> market.
+market_by_category:
+  ANDA: generic
+  NDA AUTHORIZED GENERIC: generic
+  NDA: brand
+
+# Dec 8: supply insight label per drug group (from FDA shortage records and Drugs@FDA).
+supply:
+  new_supplier_months: 12          # a generic approval this recent = "new generic supplier"
+  # FDA shortage_reason text -> short cause. "Demand increase" is demand, not supply.
+  reasons:
+    Demand increase for the drug: demand increase
+    Discontinuation of the manufacture of the drug: manufacturer discontinuing
+    Shortage of an active ingredient: active ingredient shortage
+    Shortage of an inactive ingredient component: inactive ingredient shortage
+    Delay in shipping of the drug: shipping delay
+    Requirements related to complying with good manufacturing practices: manufacturing quality (GMP)
+    Other: other reason
+
+# Dec 8: launch potential. A rule-based rank from public FDA data. NOT a business score
+# (scoring belongs to the Opportunity Prioritization role): weights can be changed here.
+launch_potential:
+  demand_shortage: 4               # a current FDA shortage record with reason "Demand increase for the drug"
+  other_shortage: 2                # on the FDA list (current) for any other or no reason
+  holders_below_average: 2         # 1 <= n_holders < average n_holders of all groups with a generic holder
+  no_recent_generic_approval: 1    # appls_approved_recent = 0
+  simple_form: 1
+  simple_forms: [solution for injection, powder for injection]
+  top_n: 5

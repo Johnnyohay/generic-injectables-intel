@@ -6,7 +6,7 @@ Shortage join (decision A): package code first; drug name + dosage form only for
 shortage records that have no package code."""
 import pandas as pd
 
-from . import companies
+from . import classes, companies
 from . import normalize as N
 from .config import active_areas
 
@@ -126,18 +126,52 @@ def build(cfg, adapted: dict, company_map: pd.DataFrame = None) -> dict:
     product["holder_clean"] = product["applicant_full_name"].fillna("").map(lambda v: N.company_clean(v, company_rules))
     product = companies.apply(product, company_map, "company_clean", "company")
     product = companies.apply(product, company_map, "holder_clean", "holder_company")
+    product["therapeutic_classes"] = classes.tag_products(cfg, product)          # tags, nothing dropped
+
+    # Drugs@FDA: original approval date and sponsor per application (enrichment only)
+    appr = adapted.get("approval")
+    if appr is not None and not appr.empty:
+        a = appr[appr.appl_key != ""].drop_duplicates("appl_key")[["appl_key", "approval_date", "sponsor"]]
+        product = product.merge(a.rename(columns={"approval_date": "appl_approval_date", "sponsor": "appl_sponsor"}),
+                                on="appl_key", how="left")
+    for c in ("appl_approval_date", "appl_sponsor"):
+        product[c] = product[c].fillna("") if c in product else ""
+
+    # Recalls (only when the source is enabled): count per record by ANDA number or product code
+    rc = adapted.get("recall")
+    product["recalls_recent"] = 0
+    recall_link = pd.DataFrame(columns=["recall_number", "product_id"])
+    if rc is not None and not rc.empty:
+        months = cfg["sources"]["sources"].get("recalls_openfda", {}).get("recent_months", 24)
+        since = (pd.Timestamp.today() - pd.DateOffset(months=months)).strftime("%Y%m%d")
+        recent = rc[rc.recall_initiation_date.astype(str) >= since]
+        links = []
+        for r in recent.itertuples():
+            ks = set(str(r.appl_keys).split("; ")) - {""}
+            ps = set(str(r.product_ndc_642s).split("; ")) - {""}
+            hit = product[product.appl_key.isin(ks) | product.product_ndc_642.isin(ps)]
+            links += [(r.recall_number, pid) for pid in hit.product_id]
+        recall_link = pd.DataFrame(links, columns=["recall_number", "product_id"]).drop_duplicates()
+        n = recall_link.groupby("product_id").recall_number.nunique()
+        product["recalls_recent"] = product.product_id.map(n).fillna(0).astype(int)
 
     # PACKAGE VIEW: primary table, one row per package code, product fields attached by record
     pcols = ["product_id", "product_ndc", "generic_name", "brand_name", "substance_names", "strengths",
-             "dosage_form", "route", "marketing_category", "labeler_name", "company", "appl_key",
+             "dosage_form", "dosage_form_group", "route", "marketing_category", "labeler_name", "company", "appl_key",
              "application_holder", "holder_company", "holder_found_in_orange_book", "therapeutic_area",
+             "therapeutic_classes", "appl_approval_date", "appl_sponsor", "recalls_recent",
              "spl_set_id", "evidence_url"]
     package = package[package.product_id.isin(product.product_id)]
     package_view = package.merge(product[[c for c in pcols if c in product.columns]], on="product_id", how="left")
+    mk = cfg["rules"].get("market_by_category", {"ANDA": "generic"})
+    package_view["market"] = package_view["marketing_category"].fillna("").str.upper().map(
+        {k.upper(): v for k, v in mk.items()}).fillna("other")
 
     # shortage join (FDA, then ASHP)
     statuses = {s.lower() for s in cfg["rules"]["signals"].get("shortage_statuses", ["current"])}
     shortage, links = match_shortages(shortage, package_view)
+    if shortage is not None and not shortage.empty:
+        shortage["therapeutic_classes"] = classes.tag_shortages(cfg, shortage)
     if not links.empty:
         l = links.merge(shortage[["shortage_row", "status_std", "availability_std"]], on="shortage_row")
         per_pkg = l.groupby("package_ndc_642").agg(
@@ -168,6 +202,13 @@ def build(cfg, adapted: dict, company_map: pd.DataFrame = None) -> dict:
         label_facts["verified"] = False
 
     molecule = molecule_summary(cfg, package_view, shortage, links, ashp_m, ashp_links, statuses)
+    if not molecule.empty:   # recalls per drug group: unique recall reports, not package rows
+        molecule["recalls_recent"] = 0
+        if not recall_link.empty:
+            g = package_view.assign(molecule=package_view.substance_names)[["product_id", "molecule", "dosage_form_group"]].drop_duplicates()
+            n = recall_link.merge(g, on="product_id").groupby(["molecule", "dosage_form_group"]).recall_number.nunique().rename("n").reset_index()
+            molecule = molecule.drop(columns="recalls_recent").merge(n, on=["molecule", "dosage_form_group"], how="left")
+            molecule["recalls_recent"] = molecule.pop("n").fillna(0).astype(int)
     return {
         "package": package_view,
         "product": product,
@@ -177,6 +218,8 @@ def build(cfg, adapted: dict, company_map: pd.DataFrame = None) -> dict:
         "shortage_ashp": ashp_m,
         "label_facts": label_facts,
         "molecule_summary": molecule,
+        "recall": rc if rc is not None else pd.DataFrame(),
+        "recall_link": recall_link,
     }
 
 
@@ -185,18 +228,46 @@ def molecule_summary(cfg, pv, shortage, links, ashp, ashp_links, statuses):
         return pd.DataFrame()
     thin = cfg["rules"]["signals"]["thin_competition_max_holders"]
     p = pv.assign(molecule=pv["substance_names"])
+    if "dosage_form_group" not in p:
+        p["dosage_form_group"] = p["dosage_form"]
     holder = p["holder_company"].where(p["holder_company"].fillna("") != "", "LABELER:" + p["company"].fillna(""))
     p = p.assign(holder_or_labeler=holder)
-    keys = ["molecule", "dosage_form"]
+    for c, d in (("therapeutic_classes", "Unclassified"), ("appl_approval_date", ""), ("recalls_recent", 0)):
+        if c not in p:
+            p[c] = d
+    p["recalls_recent"] = p["recalls_recent"].fillna(0).astype(int)
+    recent_since = (pd.Timestamp.today() - pd.DateOffset(months=cfg["rules"].get("approvals", {}).get("recent_months", 24))).strftime("%Y-%m-%d")
+    keys = ["molecule", "dosage_form_group"]      # decision L: group, not raw spelling
+    if "market" not in p:
+        p["market"] = "generic"
     g = p.groupby(keys).agg(
+        dosage_forms_raw=("dosage_form", lambda s: "; ".join(sorted(set(s)))),
         therapeutic_area=("therapeutic_area", "first"),
         n_packages=("package_ndc_642", "nunique"),
         n_products=("product_ndc_642", "nunique"),
         n_labelers=("company", "nunique"),
         n_applications=("appl_key", "nunique"),
+        therapeutic_classes=("therapeutic_classes", classes.union),
+        markets=("market", lambda s: set(s)),
+    ).reset_index()
+    # Competition counts generic holders only (ANDA + NDA authorized generic); brands are listed apart.
+    gen = p[p.market == "generic"]
+    gh = gen.groupby(keys).agg(
         n_holders=("holder_or_labeler", "nunique"),
         holders=("holder_or_labeler", lambda s: "; ".join(sorted(set(s)))),
+        newest_appl_approval=("appl_approval_date", lambda s: max([x for x in s if x] or [""])),
+        appls_approved_recent=("appl_approval_date", lambda s: len({k for k, d in zip(gen.loc[s.index, "appl_key"], s) if d and d >= recent_since})),
     ).reset_index()
+    br = p[p.market == "brand"].groupby(keys).agg(
+        n_brand_holders=("holder_or_labeler", "nunique"),
+        brand_holders=("holder_or_labeler", lambda s: "; ".join(sorted(set(s)))),
+        brand_names=("brand_name", lambda s: "; ".join(sorted({x for x in s if x}))),
+    ).reset_index()
+    g = g.merge(gh, on=keys, how="left").merge(br, on=keys, how="left")
+    g[["n_holders", "appls_approved_recent", "n_brand_holders"]] = g[["n_holders", "appls_approved_recent", "n_brand_holders"]].fillna(0).astype(int)
+    g[["holders", "newest_appl_approval", "brand_holders", "brand_names"]] = g[["holders", "newest_appl_approval", "brand_holders", "brand_names"]].fillna("")
+    g["market_type"] = g.pop("markets").map(lambda m: "brand + generic" if {"brand", "generic"} <= m
+                                            else "generic only" if "generic" in m else "brand only")
 
     def count(lk, sh, status_filter):
         if lk is None or lk.empty or sh is None or sh.empty:
@@ -213,8 +284,12 @@ def molecule_summary(cfg, pv, shortage, links, ashp, ashp_links, statuses):
     g[["fda_shortage_records", "ashp_shortage_records"]] = g[["fda_shortage_records", "ashp_shortage_records"]].fillna(0).astype(int)
     g["on_fda_list"] = g.fda_shortage_records > 0
     g["on_ashp_list"] = g.ashp_shortage_records > 0
-    g["thin_competition"] = g.n_holders <= thin
+    g["thin_competition"] = (g.n_holders >= 1) & (g.n_holders <= thin)   # brand-only groups have no generic market
     g["signal_strength"] = g.apply(_strength, axis=1)
+    from . import insights
+    facts = insights.shortage_facts(shortage, links, pv, cfg["rules"].get("supply", {}).get("reasons", {}))
+    g, avg = insights.add(g, facts, cfg, pd.Timestamp.today().strftime("%Y-%m-%d"))
+    g.attrs["holders_average"] = avg
     g["note"] = "Signal only. Not evidence of a commercially viable opportunity (no sales data in scope)."
     return g.sort_values(["signal_strength", "n_holders"], ascending=[False, True])
 

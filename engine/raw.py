@@ -5,7 +5,9 @@ Efficiency rules:
   * DailyMed: only for products inside the active therapeutic areas, capped per run
 """
 import hashlib
+import html
 import json
+import re
 import os
 import time
 from pathlib import Path
@@ -85,6 +87,45 @@ def fetch_dailymed(src: dict, out_dir: Path, set_ids: list) -> list:
         files.append(f)
         time.sleep(0.2)
     return files
+
+
+def _spl_title(url: str) -> str:
+    """Read the label XML only up to its <title> (the title is near the top)."""
+    with requests.get(url, headers=UA, timeout=60, stream=True) as r:
+        if r.status_code == 404:
+            return ""
+        r.raise_for_status()
+        buf = b""
+        for chunk in r.iter_content(16384):
+            buf += chunk
+            if b"</title>" in buf or len(buf) > 2_000_000:
+                break
+    m = re.search(r"<title[^>]*>(.*?)</title>", buf.decode("utf-8", "replace"), re.S)
+    if not m:
+        return ""
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", m.group(1)))).strip()
+
+
+def fetch_label_titles(src: dict, out_dir: Path, set_ids, cache_file: Path, today: str) -> dict:
+    """Titles for the given set IDs. Uses the cache; fetches missing or old entries.
+    Writes the titles used today to out_dir/titles.json (raw evidence for a rebuild)."""
+    from datetime import date
+    cache = json.loads(cache_file.read_text()) if cache_file.exists() else {}
+    max_age = src.get("refresh_after_days", 90)
+    need = [s for s in sorted(set(set_ids)) if s and (
+        s not in cache or (date.fromisoformat(today) - date.fromisoformat(cache[s]["fetched_on"])).days > max_age)]
+    for sid in need[: src.get("max_calls_per_run", 2000)]:
+        try:
+            cache[sid] = {"title": _spl_title(src["url_template"].format(spl_set_id=sid)), "fetched_on": today}
+        except requests.RequestException:
+            continue                       # no title: the record goes to group "unspecified" (WARN)
+        time.sleep(0.1)
+    cache_file.parent.mkdir(parents=True, exist_ok=True)
+    cache_file.write_text(json.dumps(cache, indent=0, sort_keys=True))
+    used = {s: cache[s]["title"] for s in set(set_ids) if s in cache}
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "titles.json").write_text(json.dumps(used, indent=0, sort_keys=True))
+    return used
 
 
 def folder_hash(files: list) -> str:
