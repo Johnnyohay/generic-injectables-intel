@@ -67,12 +67,38 @@ def fetch_openfda(src: dict, out_dir: Path) -> list:
     return files
 
 
+# fda.gov can refuse cloud servers (GitHub runners got "Not found" on 2026-12-09) while it serves
+# the same URL to a laptop. Second try: the headers a normal browser sends.
+BROWSER = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) "
+                         "Chrome/126.0 Safari/537.36",
+           "Accept": "application/zip,application/octet-stream,*/*;q=0.8", "Accept-Language": "en-US,en;q=0.9"}
+
+
+class NotAZip(Exception):
+    pass
+
+
+def is_zip(data: bytes) -> bool:
+    return data[:4] == b"PK\x03\x04"
+
+
 def fetch_zip(src: dict, out_dir: Path) -> list:
+    """Download a zip. Never saves an error page as source.zip: raises NotAZip instead."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    r = _get(src["url"], timeout=120)
-    f = out_dir / "source.zip"
-    f.write_bytes(r.content)
-    return [f]
+    seen = []
+    for headers in (UA, BROWSER):
+        try:
+            r = requests.get(src["url"], headers=headers, timeout=120)
+        except requests.RequestException as e:
+            seen.append(f"{type(e).__name__}")
+            continue
+        if r.status_code == 200 and is_zip(r.content):
+            f = out_dir / "source.zip"
+            f.write_bytes(r.content)
+            return [f]
+        seen.append(f"HTTP {r.status_code} {r.content[:30]!r}")
+        time.sleep(3)
+    raise NotAZip("fda.gov did not send a zip: " + "; ".join(seen))
 
 
 def fetch_dailymed(src: dict, out_dir: Path, set_ids: list) -> list:

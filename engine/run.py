@@ -33,7 +33,9 @@ def main(argv=None):
     return run(args.data_dir, offline=args.offline, use_sheets=not args.no_sheets, today=day)
 
 
-def _fetch(srcs, raw_root: Path, offline: bool, state: dict, today: str, log: list) -> dict:
+def _fetch(srcs, raw_root: Path, offline: bool, state: dict, today: str, log: list, fallbacks: list = None) -> dict:
+    """fallbacks: (source, day, reason) for every zip taken from the raw archive because the download failed."""
+    fallbacks = [] if fallbacks is None else fallbacks
     files = {}
     for sid, src in srcs.items():
         d = raw_root / sid
@@ -45,14 +47,24 @@ def _fetch(srcs, raw_root: Path, offline: bool, state: dict, today: str, log: li
             elif src["kind"] == "openfda_api":
                 files[sid] = raw.fetch_openfda(src, d)
             elif src["kind"] == "zip_file":
-                files[sid] = raw.fetch_zip(src, d)
+                try:
+                    files[sid] = raw.fetch_zip(src, d)
+                except raw.NotAZip as e:
+                    from . import archive
+                    got = archive.last_good_zip(sid, today, d, raw_root.parent.parent)
+                    if not got:
+                        raise
+                    files[sid], day = got
+                    fallbacks.append((sid, day, str(e)))
             elif src["kind"] == "radar_json":
                 files[sid] = radar.fetch(src, d)
             h = raw.folder_hash(files[sid]) if files[sid] else ""
             prev = state.get(sid)
             prev = prev if isinstance(prev, dict) else {"hash": prev, "changed_on": None}
             changed = prev.get("hash") != h
-            log.append((sid, "ok", len(files[sid]), "changed" if changed else "unchanged"))
+            fb = next((f for f in fallbacks if f[0] == sid), None)
+            status = f"ok, copy from {fb[1]} (download refused)" if fb else "ok"
+            log.append((sid, status, len(files[sid]), "changed" if changed else "unchanged"))
             state[sid] = {"hash": h, "changed_on": today if changed or not prev.get("changed_on") else prev["changed_on"]}
         except Exception as e:  # one failing source must not stop the others
             files[sid] = []
@@ -153,7 +165,8 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
         sheets.ensure_human_tabs(sheet)
 
     # ---- RAW ----
-    files = _fetch(srcs, raw_root, bool(offline), state, today, log)
+    fallbacks = []
+    files = _fetch(srcs, raw_root, bool(offline), state, today, log, fallbacks)
 
     # ---- G2: column check first (BLOCK stops here) ----
     report = dq.check_columns(today, files, srcs, cfg["mappings"])
@@ -195,6 +208,8 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
     counts = _counts(files, adapted, srcs)
     recon = dq.reconcile(today, files, srcs, adapted, joined, bool(active_areas(cfg)))
     report += dq.run_checks(today, cfg, srcs, counts, prev_meta, scope_change, dict(adapted, _files=files), joined, recon, state)
+    report += [dq._row(today, f"download fallback: {sid}", "WARN", True, day, "today's file",
+                       f"used the newest good file in the raw archive ({day}); {why}") for sid, day, why in fallbacks]
     report = pd.DataFrame(report, columns=dq.COLUMNS)
 
     metrics = run_metrics(today, adapted, joined, sig, company_map, scope_change, suppressed, compare_note)

@@ -54,6 +54,49 @@ def upload(file: Path):
     _gh("release", "upload", RELEASE, str(file), "--clobber")
 
 
+def _zip_in(tar_path: Path, sid: str):
+    with tarfile.open(tar_path, "r:gz") as tar:
+        for m in tar.getmembers():
+            parts = Path(m.name).parts
+            if m.isfile() and len(parts) == 3 and parts[1] == sid and parts[2] == "source.zip":
+                data = tar.extractfile(m).read()
+                return data if data[:4] == b"PK\x03\x04" else None
+    return None
+
+
+def last_good_zip(sid: str, today: str, out_dir: Path, data_dir: Path = DATA_DIR, max_days: int = 60):
+    """Newest earlier day whose <sid>/source.zip is a real zip: first in data/raw, then in the
+    raw-archive release. Copies it to out_dir/source.zip. Returns ([file], day) or None."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / "source.zip"
+    local = sorted((p for p in (data_dir / "raw").glob(f"*/{sid}/source.zip") if p.parts[-3] < today), reverse=True)
+    for p in local[:max_days]:
+        data = p.read_bytes()
+        if data[:4] == b"PK\x03\x04":
+            target.write_bytes(data)
+            return [target], p.parts[-3]
+    try:
+        names = subprocess.run(["gh", "release", "view", RELEASE, "--json", "assets", "--jq", ".assets[].name"],
+                               capture_output=True, text=True, check=True).stdout.split()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    days = sorted((n[4:14] for n in names if n.startswith("raw-") and n.endswith(".tar.gz") and n[4:14] < today), reverse=True)
+    arch_dir = data_dir / "archive"
+    arch_dir.mkdir(parents=True, exist_ok=True)
+    for day in days[:max_days]:
+        f = arch_dir / archive_name(day)
+        if not f.exists():
+            try:
+                _gh("release", "download", RELEASE, "--pattern", archive_name(day), "--dir", str(arch_dir), "--clobber")
+            except subprocess.CalledProcessError:
+                continue
+        data = _zip_in(f, sid)
+        if data:
+            target.write_bytes(data)
+            return [target], day
+    return None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("action", choices=["pack", "upload", "restore"])
