@@ -8,7 +8,7 @@
 import argparse
 import json
 import time
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -34,7 +34,7 @@ def main(argv=None):
 
 
 def _fetch(srcs, raw_root: Path, offline: bool, state: dict, today: str, log: list, fallbacks: list = None) -> dict:
-    """fallbacks: (source, day, reason) for every zip taken from the raw archive because the download failed."""
+    """fallbacks: (source, day, reason, where) for every zip taken from the Mac mirror or the raw archive because the download failed."""
     fallbacks = [] if fallbacks is None else fallbacks
     files = {}
     for sid, src in srcs.items():
@@ -50,12 +50,14 @@ def _fetch(srcs, raw_root: Path, offline: bool, state: dict, today: str, log: li
                 try:
                     files[sid] = raw.fetch_zip(src, d)
                 except raw.NotAZip as e:
-                    from . import archive
-                    got = archive.last_good_zip(sid, today, d, raw_root.parent.parent)
+                    from . import archive, mirror
+                    got, where = mirror.pull(sid, d), "Mac mirror"
+                    if not got:
+                        got, where = archive.last_good_zip(sid, today, d, raw_root.parent.parent), "raw archive"
                     if not got:
                         raise
                     files[sid], day = got
-                    fallbacks.append((sid, day, str(e)))
+                    fallbacks.append((sid, day, str(e), where))
             elif src["kind"] == "radar_json":
                 files[sid] = radar.fetch(src, d)
             h = raw.folder_hash(files[sid]) if files[sid] else ""
@@ -63,7 +65,7 @@ def _fetch(srcs, raw_root: Path, offline: bool, state: dict, today: str, log: li
             prev = prev if isinstance(prev, dict) else {"hash": prev, "changed_on": None}
             changed = prev.get("hash") != h
             fb = next((f for f in fallbacks if f[0] == sid), None)
-            status = f"ok, copy from {fb[1]} (download refused)" if fb else "ok"
+            status = f"ok, {fb[3]} copy from {fb[1]} (download refused)" if fb else "ok"
             log.append((sid, status, len(files[sid]), "changed" if changed else "unchanged"))
             state[sid] = {"hash": h, "changed_on": today if changed or not prev.get("changed_on") else prev["changed_on"]}
         except Exception as e:  # one failing source must not stop the others
@@ -208,8 +210,9 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
     counts = _counts(files, adapted, srcs)
     recon = dq.reconcile(today, files, srcs, adapted, joined, bool(active_areas(cfg)))
     report += dq.run_checks(today, cfg, srcs, counts, prev_meta, scope_change, dict(adapted, _files=files), joined, recon, state)
-    report += [dq._row(today, f"download fallback: {sid}", "WARN", True, day, "today's file",
-                       f"used the newest good file in the raw archive ({day}); {why}") for sid, day, why in fallbacks]
+    yday = (date.fromisoformat(today) - timedelta(days=1)).isoformat()
+    report += [dq._row(today, f"download fallback: {sid}", "WARN", day < yday, day, "file from today or yesterday",
+                       f"fda.gov refused the runner; used the {where} file of {day}; {why}") for sid, day, why, where in fallbacks]
     report = pd.DataFrame(report, columns=dq.COLUMNS)
 
     metrics = run_metrics(today, adapted, joined, sig, company_map, scope_change, suppressed, compare_note)

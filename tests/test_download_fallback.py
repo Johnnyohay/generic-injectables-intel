@@ -56,3 +56,23 @@ def test_zip_inside_archive(tmp_path):
     t = archive.pack(tmp_path / "2026-12-08", tmp_path / "a")
     assert raw.is_zip(archive._zip_in(t, "drugs_at_fda"))
     assert archive._zip_in(t, "orange_book") is None
+
+
+def test_mirror_comes_before_the_archive(tmp_path, monkeypatch):
+    """When fda.gov refuses the runner, the Mac mirror file is used first; the archive only if the mirror has none."""
+    from engine import archive, mirror, run
+    monkeypatch.setattr(raw, "fetch_zip", lambda src, d: (_ for _ in ()).throw(raw.NotAZip("refused")))
+    calls = []
+
+    def fake_pull(sid, d):
+        calls.append("mirror")
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "source.zip").write_bytes(b"PK\x03\x04mirror")
+        return [d / "source.zip"], "2026-12-09"
+    monkeypatch.setattr(mirror, "pull", fake_pull)
+    monkeypatch.setattr(archive, "last_good_zip", lambda *a, **k: calls.append("archive"))
+    fb, log = [], []
+    files = run._fetch({"orange_book": {"kind": "zip_file", "url": "x"}}, tmp_path / "raw" / "2026-12-09", False, {}, "2026-12-09", log, fb)
+    assert calls == ["mirror"]
+    assert fb == [("orange_book", "2026-12-09", "refused", "Mac mirror")]
+    assert "Mac mirror copy from 2026-12-09" in log[0][1] and files["orange_book"]
