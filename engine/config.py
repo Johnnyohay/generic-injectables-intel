@@ -30,7 +30,9 @@ def scope_hash(cfg: dict) -> str:
     import hashlib
     import json
     skip = set(cfg["rules"].get("scope_exclude_sources") or [])
-    rules = {k: v for k, v in cfg["rules"].items() if k not in ("ai", "approvals", "scope_exclude_sources")}
+    # Scores and labels read the rows; they do not decide which rows exist or how they link (Dec 9).
+    rules = {k: v for k, v in cfg["rules"].items()
+             if k not in ("ai", "approvals", "scope_exclude_sources", "launch_potential", "precedents", "supply")}
     sources = dict(cfg["sources"], sources={k: v for k, v in cfg["sources"]["sources"].items() if k not in skip})
     maps = {k: v for k, v in cfg["mappings"].items() if k not in skip}
     blob = json.dumps({"sources": sources, "mappings": maps, "rules": rules,

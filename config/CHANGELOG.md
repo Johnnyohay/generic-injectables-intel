@@ -4,6 +4,27 @@ Every change to `config/*.yaml` needs an entry here: date, what changed, why, an
 config hash (`python -c "from engine.config import config_files_hash as h; print(h())"`).
 A test fails when the current hash is not listed. Newest entry first.
 
+## 2026-12-09: shortage + trend score, precedents (connect the dots)
+- rules.yaml launch_potential (Jonathan, Dec 9): a shortage is not where the market goes next; it says
+  a need or a flow is changing. A demand shortage can mean the ship has sailed (others already
+  responded); the trend says where it goes next. New terms: on the FDA list, any cause +2 (cause goes
+  to the label shortage_driver: supply / demand / unknown); no generic approval since FDA first posted
+  the shortage +2 (gap still open); supply leaving +1 (To Be Discontinued, or discontinued_date in 12
+  months); generic approvals in the last 24 months not more than the 24 before +1; holders below
+  average +2 and simple form +1 unchanged. Removed: demand shortage +4, other shortage +2, no recent
+  approval +1. Max 9. New columns: shortage_driver, trend (opening / closing / opening, rivals
+  entering), trend_detail, shortage_first_posted. Packages count 0 (confirmed by Jonathan, Dec 9).
+- rules.yaml precedents (new): for each drug on the shortage list, up to 3 earlier cases where a
+  shortage was posted and a new generic was approved after it, matched on shared cause, class,
+  dosage form group, holders and time in shortage (min 3 points). Outcome is what FDA data shows
+  today (entrant still listed, package codes, shortage status); sales are not in public FDA data.
+  New tab precedents; columns precedent_count, precedent_insight.
+- engine/config.py scope_hash no longer includes rules launch_potential, precedents and supply
+  (they score and label rows; they do not decide which rows exist or how they link). The hash value
+  changes once with this entry: the next run sees one G1 scope change (rebuild of the previous day,
+  signals held for that day). Later score changes do not hold signals.
+- config hash: ca923532702c
+
 ## 2026-12-08 (c): brands, shortage reasons, supply label, launch potential, radar watch list
 - sources.yaml ndc: search adds NDA and NDA AUTHORIZED GENERIC (brands, for the generic vs
   non-generic view; Jonathan: "add all the data you need"). BLA stays out. SCOPE CHANGE: G1 applies once.
@@ -17,7 +38,7 @@ A test fails when the current hash is not listed. Newest entry first.
 - rules.yaml launch_potential: demand shortage +4, other shortage +2, n_holders below the
   average of generic groups +2 (Jonathan: below average gets the high grade), no new generic
   approval in 24 months +1, simple form +1. Packages count 0 (a package count is not
-  demand; to confirm with Jonathan). Rule-based rank, not a business score.
+  demand; confirmed by Jonathan on Dec 9). Rule-based rank, not a business score.
 - sources.yaml radar_hub: watch list (companies.json) and theme heat (sectors.json);
   antimicrobialresistance -> Anti-infectives, heat >= 4. Columns radar_watch, radar_theme,
   radar_correlation, radar_flag.

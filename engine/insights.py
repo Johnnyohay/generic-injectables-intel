@@ -1,5 +1,7 @@
-"""Dec 8 insights per drug group (molecule + dosage_form_group):
+"""Insights per drug group (molecule + dosage_form_group):
 - supply_label / supply_detail: supply chain challenges or improvements, from the data;
+- shortage_driver, trend, trend_detail (Dec 9): a shortage says a need or a flow is changing; the
+  trend says where it is going next (gap still open, supply leaving, or rivals already entered);
 - launch_potential / launch_potential_why: a rule-based rank (config rules.yaml), NOT a business score.
 Every part names the column it comes from."""
 from datetime import date
@@ -13,19 +15,34 @@ def _months_ago(today: str, months: int) -> str:
     return (pd.Timestamp(today) - pd.DateOffset(months=months)).strftime("%Y-%m-%d")
 
 
-def shortage_facts(shortage: pd.DataFrame, links: pd.DataFrame, pv: pd.DataFrame, reasons: dict) -> pd.DataFrame:
-    """One row per drug group: what the linked FDA shortage records say (all statuses)."""
-    cols = KEYS + ["demand_records", "reasons", "discontinuing", "resolved", "unavailable"]
+def iso(d) -> str:
+    """FDA shortage dates are MM/DD/YYYY; Drugs@FDA dates are YYYY-MM-DD. Returns YYYY-MM-DD or ''."""
+    d = str(d or "").strip()
+    if len(d) == 10 and d[2] == "/" and d[5] == "/":
+        return f"{d[6:]}-{d[:2]}-{d[3:5]}"
+    return d[:10] if len(d) >= 10 and d[4] == "-" else ""
+
+
+NOT_SUPPLY = {"demand increase", "other reason", ""}
+
+
+def shortage_facts(shortage: pd.DataFrame, links: pd.DataFrame, pv: pd.DataFrame, reasons: dict,
+                   today: str = None, leaving_months: int = 12) -> pd.DataFrame:
+    """One row per drug group: what the linked FDA shortage records say (all statuses).
+    first_posted: earliest initial_posting_date of the CURRENT records (when FDA first posted them).
+    leaving: a "To Be Discontinued" record, or a discontinued_date in the last leaving_months."""
+    cols = KEYS + ["demand_records", "reasons", "discontinuing", "resolved", "unavailable", "first_posted", "leaving"]
     if shortage is None or shortage.empty or links is None or links.empty:
         return pd.DataFrame(columns=cols)
     sh = shortage.copy()
-    for c in ("shortage_reason", "discontinued_date", "resolved_note", "company_name"):
+    for c in ("shortage_reason", "discontinued_date", "resolved_note", "company_name", "initial_posting_date"):
         if c not in sh:
             sh[c] = ""
     sh = sh.fillna("")
     x = links[["shortage_row", "package_ndc_642"]].merge(sh.drop(columns=["package_ndc_642"], errors="ignore"), on="shortage_row").merge(
         pv.assign(molecule=pv.substance_names)[["package_ndc_642"] + KEYS].drop_duplicates(), on="package_ndc_642")
     x["cause"] = x.shortage_reason.map(lambda r: reasons.get(r, r.lower()) if r else "")
+    since = _months_ago(today or date.today().isoformat(), leaving_months)
     out = []
     for k, g in x.groupby(KEYS):
         g = g.drop_duplicates("shortage_row")
@@ -40,13 +57,29 @@ def shortage_facts(shortage: pd.DataFrame, links: pd.DataFrame, pv: pd.DataFrame
                                      for r in disc.itertuples()}),
             "resolved": sorted({r.update_date for r in res.itertuples() if r.update_date}),
             "unavailable": int(cur.availability_std.isin(["unavailable", "limited"]).sum()),
+            "first_posted": min([d for d in cur.initial_posting_date.map(iso) if d] or [""]),
+            "leaving": bool(len(disc)) or any(iso(d) >= since for d in g.discontinued_date if iso(d)),
         })
     return pd.DataFrame(out, columns=cols)
 
 
-def add(g: pd.DataFrame, facts: pd.DataFrame, cfg: dict, today: str, newest_generic: pd.Series = None) -> tuple:
-    """Adds supply_label, supply_detail, shortage_demand_records, shortage_causes,
-    launch_potential, launch_potential_why. Returns (g, holders_average)."""
+def entry_flow(entries: pd.DataFrame, first_posted: str, today: str, months: int = 24) -> dict:
+    """Generic approvals of one drug group: how many came after the shortage was first posted, and
+    the last `months` against the `months` before (Drugs@FDA original approval date)."""
+    if entries is None or entries.empty:
+        return {"since": [], "last": 0, "prev": 0}
+    e = entries[entries.approval_date.astype(str) != ""].drop_duplicates("appl_key")
+    a, b = _months_ago(today, months), _months_ago(today, 2 * months)
+    since = e[e.approval_date > first_posted] if first_posted else e.iloc[0:0]
+    return {"since": sorted(zip(since.approval_date, since.holder, since.appl_key)),
+            "last": int((e.approval_date > a).sum()),
+            "prev": int(((e.approval_date <= a) & (e.approval_date > b)).sum())}
+
+
+def add(g: pd.DataFrame, facts: pd.DataFrame, cfg: dict, today: str, entries: pd.DataFrame = None) -> tuple:
+    """Adds supply_label, supply_detail, shortage_demand_records, shortage_causes, shortage_first_posted,
+    shortage_driver, trend, trend_detail, launch_potential, launch_potential_why. Returns (g, holders_average).
+    entries: one row per generic application of a group: KEYS + appl_key, approval_date, holder."""
     sup = cfg["rules"].get("supply", {})
     lp = cfg["rules"].get("launch_potential", {})
     g = g.merge(facts, on=KEYS, how="left")
@@ -54,6 +87,8 @@ def add(g: pd.DataFrame, facts: pd.DataFrame, cfg: dict, today: str, newest_gene
         g[c] = g[c].map(lambda v: v if isinstance(v, list) else [])
     for c in ("demand_records", "unavailable"):
         g[c] = g[c].fillna(0).astype(int)
+    g["first_posted"] = g["first_posted"].fillna("")
+    g["leaving"] = g["leaving"].fillna(False).astype(bool)
     new_since = _months_ago(today, sup.get("new_supplier_months", 12))
 
     labels, details = [], []
@@ -82,21 +117,58 @@ def add(g: pd.DataFrame, facts: pd.DataFrame, cfg: dict, today: str, newest_gene
     with_generic = g[g.n_holders >= 1]
     avg = round(float(with_generic.n_holders.mean()), 2) if len(with_generic) else 0.0
     simple = set(lp.get("simple_forms", []))
-    scores, whys = [], []
+    months = int(lp.get("trend_months", 24))
+    by_group = {k: e for k, e in entries.groupby(KEYS)} if entries is not None and not entries.empty else {}
+    scores, whys, drivers, trends, tdetails = [], [], [], [], []
     for r in g.itertuples():
-        pts, why = 0, []
-        if r.demand_records > 0:
-            pts += lp.get("demand_shortage", 4); why.append(f"{lp.get('demand_shortage', 4)} pts: shortage, reason demand increase")
-        elif r.on_fda_list:
-            pts += lp.get("other_shortage", 2); why.append(f"{lp.get('other_shortage', 2)} pts: on FDA shortage list (not demand)")
+        pts, why, tr = 0, [], []
+        flow = entry_flow(by_group.get((r.molecule, r.dosage_form_group)), r.first_posted, today, months)
+        on_list = bool(r.on_fda_list)
+        supply = [c for c in r.reasons if c not in NOT_SUPPLY]
+        driver = ""
+        if on_list:   # shortage_fda.shortage_reason, current records
+            driver = " + ".join([x for x, ok in (("supply", supply), ("demand", r.demand_records > 0)) if ok]) or "unknown"
+        drivers.append(driver)
+        # 1. Change: a shortage says a need or a flow is changing (any cause).
+        if on_list:
+            n = lp.get("shortage_change", 2); pts += n
+            why.append(f"{n} pts: on FDA shortage list, driver {driver}")
+            # 2. Gap still open: no generic approval since FDA first posted the shortage.
+            if not flow["since"]:
+                n = lp.get("gap_open", 2); pts += n
+                why.append(f"{n} pts: no new generic approval since the shortage was posted {r.first_posted or 'date unknown'}")
+                tr.append(f"gap still open since {r.first_posted}" if r.first_posted else "gap still open")
+            else:
+                d, h, k = flow["since"][0]
+                tr.append(f"others already responded: {len(flow['since'])} generic approval(s) since {r.first_posted}, first {h} {d} ({k})")
+        # 3. Supply leaving: a company discontinuing (status or discontinued_date in the last 12 months).
+        if r.leaving:
+            n = lp.get("supply_leaving", 1); pts += n
+            why.append(f"{n} pts: supply leaving (discontinuation)")
+            tr.append("supply leaving")
+        # 4. Entry trend not rising: approvals last 24 months <= the 24 months before.
+        if r.n_holders >= 1:
+            if flow["last"] <= flow["prev"]:
+                n = lp.get("entry_not_rising", 1); pts += n
+                why.append(f"{n} pts: generic approvals not rising ({flow['last']} in {months} months, {flow['prev']} before)")
+            else:
+                tr.append(f"entry rising: {flow['last']} approval(s) in {months} months, {flow['prev']} before")
+        # 5. Few rivals: generic holders below the average.
         if 1 <= r.n_holders < avg:
-            pts += lp.get("holders_below_average", 2); why.append(f"{lp.get('holders_below_average', 2)} pts: {r.n_holders} holder(s), below average {avg}")
-        if r.n_holders >= 1 and int(r.appls_approved_recent) == 0:
-            pts += lp.get("no_recent_generic_approval", 1); why.append(f"{lp.get('no_recent_generic_approval', 1)} pts: no new generic approval in 24 months")
+            n = lp.get("holders_below_average", 2); pts += n
+            why.append(f"{n} pts: {r.n_holders} holder(s), below average {avg}")
+        # 6. Simple form.
         if r.dosage_form_group in simple:
-            pts += lp.get("simple_form", 1); why.append(f"{lp.get('simple_form', 1)} pts: simple form")
+            n = lp.get("simple_form", 1); pts += n
+            why.append(f"{n} pts: simple form")
+        opening = (on_list and not flow["since"]) or r.leaving
+        closing = bool(flow["since"]) or flow["last"] > flow["prev"]
+        trends.append("opening, rivals entering" if opening and closing else "opening" if opening else "closing" if closing else "")
+        tdetails.append("; ".join(tr))
         scores.append(pts); whys.append("; ".join(why))
     g["launch_potential"], g["launch_potential_why"] = scores, whys
+    g["shortage_driver"], g["trend"], g["trend_detail"] = drivers, trends, tdetails
+    g["shortage_first_posted"] = g.first_posted
     g["holders_average"] = avg
-    g = g.drop(columns=["demand_records", "reasons", "discontinuing", "resolved", "unavailable"])
+    g = g.drop(columns=["demand_records", "reasons", "discontinuing", "resolved", "unavailable", "first_posted", "leaving"])
     return g, avg

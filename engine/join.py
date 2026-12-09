@@ -209,7 +209,19 @@ def build(cfg, adapted: dict, company_map: pd.DataFrame = None) -> dict:
             n = recall_link.merge(g, on="product_id").groupby(["molecule", "dosage_form_group"]).recall_number.nunique().rename("n").reset_index()
             molecule = molecule.drop(columns="recalls_recent").merge(n, on=["molecule", "dosage_form_group"], how="left")
             molecule["recalls_recent"] = molecule.pop("n").fillna(0).astype(int)
+    prec = pd.DataFrame()
+    if not molecule.empty:   # Dec 9: earlier cases of shortage -> new generic entrant -> outcome
+        from . import precedents
+        p = package_view.assign(molecule=package_view.substance_names)
+        p["holder_or_labeler"] = p["holder_company"].where(p["holder_company"].fillna("") != "", "LABELER:" + p["company"].fillna(""))
+        if "market" not in p:
+            p["market"] = "generic"
+        p["appl_approval_date"] = p.get("appl_approval_date", "")
+        prec = precedents.build(molecule, shortage, links, package_view, generic_entries(p), cfg,
+                                pd.Timestamp.today().strftime("%Y-%m-%d"))
+        molecule = precedents.add_to_summary(molecule, prec)
     return {
+        "precedents": prec,
         "package": package_view,
         "product": product,
         "application": application[application.appl_key.isin(product.appl_key)] if not application.empty else application,
@@ -287,11 +299,24 @@ def molecule_summary(cfg, pv, shortage, links, ashp, ashp_links, statuses):
     g["thin_competition"] = (g.n_holders >= 1) & (g.n_holders <= thin)   # brand-only groups have no generic market
     g["signal_strength"] = g.apply(_strength, axis=1)
     from . import insights
-    facts = insights.shortage_facts(shortage, links, pv, cfg["rules"].get("supply", {}).get("reasons", {}))
-    g, avg = insights.add(g, facts, cfg, pd.Timestamp.today().strftime("%Y-%m-%d"))
+    today = pd.Timestamp.today().strftime("%Y-%m-%d")
+    lp = cfg["rules"].get("launch_potential", {})
+    facts = insights.shortage_facts(shortage, links, pv, cfg["rules"].get("supply", {}).get("reasons", {}),
+                                    today, int(lp.get("leaving_months", 12)))
+    g, avg = insights.add(g, facts, cfg, today, generic_entries(p))
     g.attrs["holders_average"] = avg
     g["note"] = "Signal only. Not evidence of a commercially viable opportunity (no sales data in scope)."
     return g.sort_values(["signal_strength", "n_holders"], ascending=[False, True])
+
+
+def generic_entries(p: pd.DataFrame) -> pd.DataFrame:
+    """One row per generic application of a drug group: appl_key, Drugs@FDA approval date, holder."""
+    cols = ["molecule", "dosage_form_group", "appl_key", "approval_date", "holder"]
+    if p.empty or "appl_key" not in p:
+        return pd.DataFrame(columns=cols)
+    gen = p[(p.market == "generic") & (p.appl_key.fillna("") != "")]
+    return (gen.assign(approval_date=gen.appl_approval_date.fillna("").astype(str), holder=gen.holder_or_labeler)
+            [cols].drop_duplicates(["molecule", "dosage_form_group", "appl_key"]))
 
 
 def _strength(r) -> int:

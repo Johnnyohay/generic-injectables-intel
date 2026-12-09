@@ -100,10 +100,31 @@ supply:
 # Dec 8: launch potential. A rule-based rank from public FDA data. NOT a business score
 # (scoring belongs to the Opportunity Prioritization role): weights can be changed here.
 launch_potential:
-  demand_shortage: 4               # a current FDA shortage record with reason "Demand increase for the drug"
-  other_shortage: 2                # on the FDA list (current) for any other or no reason
+  # Dec 9 (Jonathan): a shortage is not where the market goes next. It says a need or a flow is
+  # changing. A demand shortage often means the ship has sailed (others already responded); the
+  # trend in the data says where it goes next. Max 9 points.
+  shortage_change: 2               # on the FDA list (current), any cause; cause -> shortage_driver label
+  gap_open: 2                      # no generic approval since FDA first posted the shortage (initial_posting_date)
+  supply_leaving: 1                # "To Be Discontinued" record, or discontinued_date in the last leaving_months
+  leaving_months: 12
+  entry_not_rising: 1              # generic approvals last trend_months <= the trend_months before (n_holders >= 1)
+  trend_months: 24
   holders_below_average: 2         # 1 <= n_holders < average n_holders of all groups with a generic holder
-  no_recent_generic_approval: 1    # appls_approved_recent = 0
   simple_form: 1
   simple_forms: [solution for injection, powder for injection]
   top_n: 5
+
+# Dec 9 (Jonathan): connect the dots. For a drug in shortage now, earlier cases where FDA posted a
+# shortage and a new generic was approved after it. Outcome = what FDA data shows today (entrant still
+# listed, package codes, shortage status); sales are not in public FDA data.
+precedents:
+  max_per_drug: 3
+  min_points: 3                    # a precedent must match on at least this many points
+  holders_within: 1                # target holders now vs precedent holders before the entry
+  years_within: 1.5                # target years in shortage vs precedent years until entry
+  points:
+    shared_cause: 2                # same FDA shortage_reason (mapped), "other reason" ignored
+    same_class: 2                  # shared therapeutic class tag
+    same_form: 1                   # same dosage_form_group
+    similar_holders: 1
+    similar_duration: 1

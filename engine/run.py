@@ -306,6 +306,8 @@ def run_metrics(today, adapted, joined, sig, company_map, scope_change=False, su
         ("drug_groups_brand_only", int((joined["molecule_summary"].get("market_type", pd.Series(dtype=str)) == "brand only").sum())),
         ("drug_groups_brand_and_generic", int((joined["molecule_summary"].get("market_type", pd.Series(dtype=str)) == "brand + generic").sum())),
         ("holders_average_generic_groups", str(joined["molecule_summary"]["holders_average"].iloc[0]) if "holders_average" in joined["molecule_summary"] and len(joined["molecule_summary"]) else ""),
+        ("drug_groups_trend_opening", int(joined["molecule_summary"].get("trend", pd.Series(dtype=str)).str.startswith("opening").sum())),
+        ("drug_groups_with_precedent", int((joined["molecule_summary"].get("precedent_count", pd.Series(dtype=int)) > 0).sum())),
         ("drug_groups_supply_challenge", int(joined["molecule_summary"].get("supply_label", pd.Series(dtype=str)).str.startswith("supply challenge").sum())),
         ("drug_groups_supply_improving", int(joined["molecule_summary"].get("supply_label", pd.Series(dtype=str)).str.contains("improving").sum())),
         ("records_dosage_form_group_unspecified", int((prod.dosage_form_group == "unspecified").sum()) if "dosage_form_group" in prod else 0),
