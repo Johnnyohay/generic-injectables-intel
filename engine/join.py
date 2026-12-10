@@ -157,11 +157,22 @@ def build(cfg, adapted: dict, company_map: pd.DataFrame = None) -> dict:
 
     # Drug group key (decision Dec 9): salt-free ingredient key next to the raw substance_names.
     salt = cfg["rules"].get("ingredient_key", {}).get("salt_words", [])
-    product["ingredient_key"] = product["substance_names"].fillna("").map(lambda s: N.ingredient_key(s, salt))
+    product["ingredient_family"] = product["substance_names"].fillna("").map(lambda s: N.ingredient_key(s, salt))
+    # Salt check (owner decision Dec 9): a family stays merged only when Orange Book shows the same reference
+    # standard (rld_same = Y). Otherwise each salt is its own group; the family is kept for display.
+    from . import salt_review
+    rv = product.groupby("ingredient_family").agg(
+        raw_spellings=("substance_names", lambda x: " | ".join(sorted(set(x)))),
+        n_spellings=("substance_names", "nunique"), n_product_records=("product_id", "nunique")).reset_index()
+    rv = rv[rv.n_spellings > 1].sort_values("n_product_records", ascending=False).rename(columns={"ingredient_family": "ingredient_key"})
+    rv = salt_review.classify(rv, product, application)
+    split = set(rv.loc[rv.rld_same != "Y", "ingredient_key"])
+    key = lambda s, fam: N.ingredient_key(s, []) if fam in split else fam      # salts kept, parts sorted
+    product["ingredient_key"] = [key(s, f) for s, f in zip(product.substance_names.fillna(""), product.ingredient_family)]
     # PACKAGE VIEW: primary table, one row per package code, product fields attached by record
-    pcols = ["product_id", "product_ndc", "generic_name", "brand_name", "substance_names", "ingredient_key", "strengths",
+    pcols = ["product_id", "product_ndc", "generic_name", "brand_name", "substance_names", "ingredient_key", "ingredient_family", "strengths",
              "dosage_form", "dosage_form_group", "route", "marketing_category", "labeler_name", "company", "appl_key",
-             "application_holder", "holder_company", "holder_found_in_orange_book", "therapeutic_area",
+             "application_holder", "holder_company", "holder_found_in_orange_book", "ob_type", "therapeutic_area",
              "therapeutic_classes", "appl_approval_date", "appl_sponsor", "recalls_recent",
              "spl_set_id", "evidence_url"]
     package = package[package.product_id.isin(product.product_id)]
@@ -174,7 +185,8 @@ def build(cfg, adapted: dict, company_map: pd.DataFrame = None) -> dict:
     statuses = {s.lower() for s in cfg["rules"]["signals"].get("shortage_statuses", ["current"])}
     shortage, links = match_shortages(shortage, package_view)
     if shortage is not None and not shortage.empty and "substance_names" in shortage:
-        shortage["ingredient_key"] = shortage["substance_names"].fillna("").map(lambda s: N.ingredient_key(s, salt))
+        fam = shortage["substance_names"].fillna("").map(lambda s: N.ingredient_key(s, salt))
+        shortage["ingredient_key"] = [key(s, f) for s, f in zip(shortage.substance_names.fillna(""), fam)]
     if shortage is not None and not shortage.empty:
         shortage["therapeutic_classes"] = classes.tag_shortages(cfg, shortage)
     if not links.empty:
@@ -229,13 +241,25 @@ def build(cfg, adapted: dict, company_map: pd.DataFrame = None) -> dict:
         per, pooled = _ins.resolution_reference(shortage, by_drug=True)
         molecule = _ins.add_resolution(molecule, pooled, pd.Timestamp.today().strftime("%Y-%m-%d"), per,
                                        cfg["rules"].get("duration_benchmark"))
-    # Review list: every ingredient key that joins more than one raw spelling (a person checks the merges).
-    rv = product.groupby("ingredient_key").agg(
-        raw_spellings=("substance_names", lambda x: " | ".join(sorted(set(x)))),
-        n_spellings=("substance_names", "nunique"), n_product_records=("product_id", "nunique")).reset_index()
-    rv = rv[rv.n_spellings > 1].sort_values("n_product_records", ascending=False)
-    from . import salt_review   # Dec 9 item 2: Orange Book check, review only, counts unchanged
-    rv = salt_review.check(rv, product, application, package_view)
+    # Labels on claims (owner decision Dec 9, 6g). Observed = read in FDA data; Inferred = concluded by a rule;
+    # Unknown = no data. Anything built on a proxy says "proxy", never market size or revenue.
+    if not molecule.empty:
+        on = molecule.get("on_fda_list", pd.Series(False, index=molecule.index)).astype(bool)
+        drv = molecule.get("shortage_driver", pd.Series("", index=molecule.index)).fillna("")
+        molecule["evidence_supply_label"] = molecule.get("supply_label", "").map(lambda v: "Observed" if v else "Unknown")
+        molecule["evidence_shortage_driver"] = [("Unknown" if d in ("", "unknown") else "Observed") if o else ""
+                                                for o, d in zip(on, drv)]
+        molecule["evidence_trend"] = molecule.get("trend", "").map(lambda v: "Inferred" if v else "")
+        molecule["evidence_launch_potential"] = "Inferred (proxy score from public FDA data; not market size or revenue)"
+        molecule["evidence_precedent"] = molecule.get("precedent_insight", "").map(
+            lambda v: "Inferred (outcome is a proxy: listing and approvals, not sales)" if v else "")
+        molecule["evidence_duration"] = molecule.get("resolution_context", "").map(
+            lambda v: "Observed (proxy end date = FDA last update, upper bound)" if v else "")
+        molecule["evidence_holder_conflict"] = molecule.get("holder_conflict", "").map(lambda v: "Observed" if v else "")
+    # Review list: every salt-free family that joins 2+ raw spellings, with the Orange Book check and the split.
+    rv["split_applied"] = rv.rld_same.map(lambda v: "N" if v == "Y" else "Y")
+    rv["holder_counts_if_split"] = salt_review.holder_counts(rv, package_view)
+    rv["groups_after_split"] = [" | ".join(sorted(set(product.loc[product.ingredient_family == k, "ingredient_key"]))) for k in rv.ingredient_key]
     return {
         "ingredient_key_review": rv,
         "precedents": prec,
@@ -272,6 +296,7 @@ def molecule_summary(cfg, pv, shortage, links, ashp, ashp_links, statuses):
     g = p.groupby(keys).agg(
         dosage_forms_raw=("dosage_form", lambda s: "; ".join(sorted(set(s)))),
         molecule_spellings=("substance_names", lambda s: " | ".join(sorted(set(s)))),
+        ingredient_family=("ingredient_family" if "ingredient_family" in p else "substance_names", "first"),
         therapeutic_area=("therapeutic_area", "first"),
         n_packages=("package_ndc_642", "nunique"),
         n_products=("product_ndc_642", "nunique"),
@@ -281,10 +306,24 @@ def molecule_summary(cfg, pv, shortage, links, ashp, ashp_links, statuses):
         markets=("market", lambda s: set(s)),
     ).reset_index()
     # Competition counts generic holders only (ANDA + NDA authorized generic); brands are listed apart.
-    gen = p[p.market == "generic"]
+    gen = p[p.market == "generic"].copy()
+    # Owner decisions Dec 9 (6a, 6b): a package with no Orange Book holder is "holder unknown", never counted as
+    # a holder. Holders are split by Orange Book type of their application: RX (any RX product) vs DISCN only.
+    # The score uses RX holders. Join is at application level (6c open): an application with RX and DISCN
+    # products counts as RX.
+    if "ob_type" not in gen:
+        gen["ob_type"] = ""
+    gen["holder_known"] = gen["holder_company"].fillna("")
+    gen["ob_type"] = gen["ob_type"].fillna("")
+    gen["holder_rx"] = gen.holder_known.where(gen.ob_type.str.contains("RX") & (gen.holder_known != ""), "")
+    gen["holder_discn"] = gen.holder_known.where((gen.ob_type == "DISCN") & (gen.holder_known != ""), "")
+    nz = lambda s: {x for x in s if x}
     gh = gen.groupby(keys).agg(
-        n_holders=("holder_or_labeler", "nunique"),
-        holders=("holder_or_labeler", lambda s: "; ".join(sorted(set(s)))),
+        n_holders=("holder_known", lambda s: len(nz(s))),
+        n_holders_rx=("holder_rx", lambda s: len(nz(s))),
+        n_holders_discn=("holder_discn", lambda s: len(nz(s))),
+        n_packages_holder_unknown=("holder_known", lambda s: int((s == "").sum())),
+        holders=("holder_known", lambda s: "; ".join(sorted(nz(s)))),
         newest_appl_approval=("appl_approval_date", lambda s: max([x for x in s if x] or [""])),
         appls_approved_recent=("appl_approval_date", lambda s: len({k for k, d in zip(gen.loc[s.index, "appl_key"], s) if d and d >= recent_since})),
     ).reset_index()
@@ -294,7 +333,15 @@ def molecule_summary(cfg, pv, shortage, links, ashp, ashp_links, statuses):
         brand_names=("brand_name", lambda s: "; ".join(sorted({x for x in s if x}))),
     ).reset_index()
     g = g.merge(gh, on=keys, how="left").merge(br, on=keys, how="left")
-    g[["n_holders", "appls_approved_recent", "n_brand_holders"]] = g[["n_holders", "appls_approved_recent", "n_brand_holders"]].fillna(0).astype(int)
+    nc = ["n_holders", "n_holders_rx", "n_holders_discn", "n_packages_holder_unknown", "appls_approved_recent", "n_brand_holders"]
+    g[nc] = g[nc].fillna(0).astype(int)
+    # Conflict (6b): a holder whose application is DISCN in Orange Book but still has an active NDC listing.
+    cf = gen[gen.holder_discn != ""].groupby(keys).apply(
+        lambda d: "; ".join(sorted({f"{h} ({k})" for h, k in zip(d.holder_discn, d.appl_key)}))).rename("holder_conflict").reset_index() \
+        if (gen.holder_discn != "").any() else pd.DataFrame(columns=keys + ["holder_conflict"])
+    g = g.merge(cf, on=keys, how="left")
+    g["holder_conflict"] = g.holder_conflict.fillna("").map(
+        lambda v: f"conflict: DISCN in Orange Book, active NDC listing: {v}" if v else "")
     g[["holders", "newest_appl_approval", "brand_holders", "brand_names"]] = g[["holders", "newest_appl_approval", "brand_holders", "brand_names"]].fillna("")
     g["market_type"] = g.pop("markets").map(lambda m: "brand + generic" if {"brand", "generic"} <= m
                                             else "generic only" if "generic" in m else "brand only")
@@ -312,6 +359,19 @@ def molecule_summary(cfg, pv, shortage, links, ashp, ashp_links, statuses):
     ash = count(ashp_links, ashp, False).rename(columns={"n": "ashp_shortage_records"})
     g = g.merge(fda, on=keys, how="left").merge(ash, on=keys, how="left")
     g[["fda_shortage_records", "ashp_shortage_records"]] = g[["fda_shortage_records", "ashp_shortage_records"]].fillna(0).astype(int)
+    # Third competitor count (owner decision Dec 9): suppliers ASHP shows as available. Source: ashp_manual only.
+    if ashp_links is not None and not ashp_links.empty and ashp is not None and not ashp.empty:
+        cols = [c for c in ("shortage_row", "company_name", "availability_std", "ashp_update_date") if c in ashp]
+        x = ashp_links.merge(ashp[cols], on="shortage_row").merge(p[["package_ndc_642"] + keys], on="package_ndc_642")
+        av = x[x.get("availability_std", "") == "available"]
+        sa = av.groupby(keys).agg(n_suppliers_ashp_available=("company_name", lambda s: len({v for v in s if v}))).reset_index()
+        sd = x.groupby(keys).agg(ashp_update_date_newest=("ashp_update_date", lambda s: max([v for v in s if v] or [""]))).reset_index()
+        g = g.merge(sa, on=keys, how="left").merge(sd, on=keys, how="left")
+    for c in ("n_suppliers_ashp_available", "ashp_update_date_newest"):
+        if c not in g:
+            g[c] = 0 if c.startswith("n_") else ""
+    g["n_suppliers_ashp_available"] = g.n_suppliers_ashp_available.fillna(0).astype(int)
+    g["ashp_update_date_newest"] = g.ashp_update_date_newest.fillna("")
     g["on_fda_list"] = g.fda_shortage_records > 0
     g["on_ashp_list"] = g.ashp_shortage_records > 0
     g["thin_competition"] = (g.n_holders >= 1) & (g.n_holders <= thin)   # brand-only groups have no generic market

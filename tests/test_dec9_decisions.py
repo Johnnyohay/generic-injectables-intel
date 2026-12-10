@@ -27,17 +27,19 @@ def test_excluded_file_counts_rows_and_codes(tmp_path):
             "1111-001\tANDA\tANDA075243\t20260601\tD",      # same product code twice: 2 rows, 1 code
             "2222-002\tANDA\tANDA099999\t20260601\tD",      # not injectable in Orange Book
             "3333-003\tANDA\tANDA075243\t20240101\tI",      # end date outside the 12 months
-            "4444-004\tNDA\tNDA021977\t20260601\tD"]        # not ANDA
+            "4444-004\tNDA\tNDA021977\t20260601\tD",        # not ANDA
+            "5555-005\tANDA\tANDA088888\t20260601\tD"]      # newer route words: full filter only
     z = tmp_path / "source.zip"
     with zipfile.ZipFile(z, "w") as f:
         f.writestr("Products_excluded.txt", "\n".join(rows))
-    app = pd.DataFrame({"appl_type": ["A", "A"], "appl_no": ["075243", "099999"],
-                        "df_route": ["INJECTABLE;INJECTION", "TABLET;ORAL"]})
+    app = pd.DataFrame({"appl_type": ["A", "A", "A"], "appl_no": ["075243", "099999", "088888"],
+                        "df_route": ["INJECTABLE;INJECTION", "TABLET;ORAL", "SOLUTION;INTRAVENOUS"]})
     m = dict(excluded.metrics([z], app, "2026-12-09"))
-    assert m["excluded_anda_injectable_records"] == 3
-    assert m["excluded_anda_injectable_end_last_12m_records"] == 2
-    assert m["excluded_anda_injectable_end_last_12m_product_codes"] == 1
-    assert m["excluded_anda_injectable_end_last_12m_flags"] == "D 2"
+    assert m["excluded_anda_injectable_records"] == 4
+    assert m["excluded_anda_injectable_end_last_12m_records"] == 3
+    assert m["excluded_anda_injectable_end_last_12m_product_codes"] == 2
+    assert m["excluded_anda_injectable_end_last_12m_flags"] == "D 3"
+    assert m["excluded_anda_injectable_end_last_12m_records_narrow_inject_filter"] == 2   # the old method
 
 
 def test_duration_is_an_upper_bound_per_drug_and_pooled_with_benchmark():
@@ -107,7 +109,7 @@ def test_ashp_manual_has_the_owner_fields_and_no_code_fetches_ashp():
                 assert "requests." not in line and "_get(" not in line and "fetch" not in line, (f, line)
 
 
-def test_salt_review_reads_orange_book_and_changes_no_count():
+def test_salt_review_reads_orange_book():
     from engine import salt_review as SR
     rv = pd.DataFrame({"ingredient_key": ["ZINC", "VANCOMYCIN", "X"],
                        "raw_spellings": ["ZINC CHLORIDE | ZINC SULFATE", "VANCOMYCIN | VANCOMYCIN HYDROCHLORIDE", "X | X SODIUM"],
@@ -126,4 +128,4 @@ def test_salt_review_reads_orange_book_and_changes_no_count():
     assert out.loc["ZINC", ["rld_same", "te_code_match"]].tolist() == ["N", "N"]
     assert out.loc["ZINC", "holder_counts_if_split"] == "solution for injection: merged 3 -> ZINC CHLORIDE 1, ZINC SULFATE 2"
     assert out.loc["VANCOMYCIN", ["rld_same", "te_code_match"]].tolist() == ["Y", "Y"]   # newer route words count
-    assert out.loc["X", "rld_same"] == "unknown" and out.loc["X", "proposed_action"] == "owner review"
+    assert out.loc["X", "rld_same"] == "unknown" and out.loc["X", "proposed_action"].startswith("split")

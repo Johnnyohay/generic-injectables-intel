@@ -21,6 +21,12 @@ def _norm(ingr: str) -> str:
 
 
 def check(rv: pd.DataFrame, product: pd.DataFrame, application: pd.DataFrame, package_view: pd.DataFrame) -> pd.DataFrame:
+    """Classification plus holder counts (kept for tests and one-off use)."""
+    out = classify(rv, product, application)
+    return out.assign(holder_counts_if_split=holder_counts(out, package_view, "ingredient_key"))
+
+
+def classify(rv: pd.DataFrame, product: pd.DataFrame, application: pd.DataFrame) -> pd.DataFrame:
     rv = rv.copy()
     if rv.empty:
         for c in COLUMNS:
@@ -30,8 +36,6 @@ def check(rv: pd.DataFrame, product: pd.DataFrame, application: pd.DataFrame, pa
     ob = application[route.str.contains(INJECTABLE_ROUTES)].copy()
     ob["ingr_n"] = ob.ingredient.map(_norm)
     rs_by_ingr = ob[ob.rs == "Yes"].groupby("ingr_n").appl_key.agg(set).to_dict()
-    pv = package_view[package_view.get("market", pd.Series("generic", index=package_view.index)) == "generic"]
-    holder = lambda d: d.holder_company.fillna("").where(d.holder_company.fillna("") != "", "LABELER:" + d.company.fillna(""))
     out = []
     for r in rv.itertuples():
         sp = [s.strip() for s in r.raw_spellings.split(" | ")]
@@ -57,14 +61,24 @@ def check(rv: pd.DataFrame, product: pd.DataFrame, application: pd.DataFrame, pa
         ev = " || ".join(
             f"{s}: Orange Book ingredient {' / '.join(sorted(info[s]['ingr'])) or 'none (no injectable listing)'}; "
             f"TE {'/'.join(sorted(info[s]['te'])) or 'blank'}; RS {', '.join(sorted(info[s]['rs'])) or 'none'}" for s in sp)
-        g = pv[pv.ingredient_key == r.ingredient_key]
+        action = {"Y": "keep merged", "N": "split: each salt counted separately (owner decision Dec 9)",
+                  "unknown": "split: no merge without evidence (owner decision Dec 9)"}[rld]
+        out.append({"rld_same": rld, "te_code_match": te, "evidence": ev, "proposed_action": action})
+    return pd.concat([rv.reset_index(drop=True), pd.DataFrame(out, columns=COLUMNS[:4])], axis=1)
+
+
+def holder_counts(rv: pd.DataFrame, package_view: pd.DataFrame, family_col: str = "ingredient_family") -> list:
+    """Generic holders per dosage form group: whole family vs each salt spelling alone."""
+    pv = package_view[package_view.get("market", pd.Series("generic", index=package_view.index)) == "generic"]
+    holder = lambda d: d.holder_company.fillna("").where(d.holder_company.fillna("") != "", "LABELER:" + d.company.fillna(""))
+    res = []
+    for r in rv.itertuples():
+        sp = [s.strip() for s in r.raw_spellings.split(" | ")]
+        g = pv[pv[family_col] == r.ingredient_key]
         chg = []
         for f, d in g.groupby("dosage_form_group"):
             each = {s: holder(d[d.substance_names == s]).nunique() for s in sp if (d.substance_names == s).any()}
             if len(each) > 1:
                 chg.append(f"{f}: merged {holder(d).nunique()} -> " + ", ".join(f"{k} {v}" for k, v in each.items()))
-        action = {"Y": "keep merged", "N": "count each salt separately (waiting for owner approval)",
-                  "unknown": "owner review"}[rld]
-        out.append({"rld_same": rld, "te_code_match": te, "evidence": ev, "proposed_action": action,
-                    "holder_counts_if_split": " ; ".join(chg)})
-    return pd.concat([rv.reset_index(drop=True), pd.DataFrame(out, columns=COLUMNS)], axis=1)
+        res.append(" ; ".join(chg))
+    return res

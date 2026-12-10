@@ -25,7 +25,12 @@ SNAP_COLS = {
     "molecule_summary": ["molecule", "dosage_form_group", "dosage_forms_raw", "n_holders", "holders", "thin_competition"],
 }
 COLUMNS = ["signal_date", "signal_type", "entity_key", "molecule", "company", "evidence", "source_url",
-           "reviewed_by", "decision"]
+           "reviewed_by", "decision", "evidence_level"]
+# Owner decision Dec 9 (6g): Observed = the change is in the FDA data itself; Inferred = the engine concludes
+# it from a rule (a person must check).
+EVIDENCE_LEVEL = {"NEW_PACKAGE": "Observed", "SHORTAGE_STARTED_OR_ADDED": "Observed",
+                  "SHORTAGE_RESOLVED_OR_REMOVED": "Observed", "EARLY_EXIT": "Observed",
+                  "EXIT": "Inferred", "POSSIBLE_RELABEL": "Inferred", "POSSIBLE_TRANSFER": "Inferred"}
 
 
 def snapshot_tables(joined: dict) -> dict:
@@ -169,4 +174,5 @@ def detect(joined: dict, prev_tables: dict, prev_label: str, cfg: dict, today: s
 
 def _row(d, t, key, mol, company, evidence, url):
     return {"signal_date": d, "signal_type": t, "entity_key": key, "molecule": mol, "company": company,
-            "evidence": evidence, "source_url": url, "reviewed_by": "", "decision": ""}
+            "evidence": evidence, "source_url": url, "reviewed_by": "", "decision": "",
+            "evidence_level": EVIDENCE_LEVEL.get(t, "Unknown")}

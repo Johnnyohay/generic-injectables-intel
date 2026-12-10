@@ -40,8 +40,10 @@ def test_launch_potential_shortage_plus_trend():
     g, avg = insights.add(_groups(), _facts(), CFG, "2026-12-08", _entries())
     assert avg == 4.0                                                   # (1 + 9 + 2) / 3
     s = g.set_index("molecule")
-    # change 2 + gap open 2 + entry not rising 1 + below average 2 + simple 1; demand gets no extra points
-    assert s.loc["CEFOTAXIME SODIUM", "launch_potential"] == 2 + 2 + 1 + 2 + 1
+    # change 2 + gap open 2 + below average 2 + simple 1; demand gets no extra points.
+    # No generic approval in 4 years (0 and 0): no "entry not rising" point (owner decision Dec 9, 6a).
+    assert s.loc["CEFOTAXIME SODIUM", "launch_potential"] == 2 + 2 + 2 + 1
+    assert "0 pts: no generic approvals in 4 years" in s.loc["CEFOTAXIME SODIUM", "launch_potential_why"]
     assert s.loc["CEFOTAXIME SODIUM", "shortage_driver"] == "demand"
     assert s.loc["CEFOTAXIME SODIUM", "trend"] == "opening"
     # change 2 + supply leaving 1 + simple 1; a rival entered after the shortage: no gap points, entry rising
@@ -49,8 +51,8 @@ def test_launch_potential_shortage_plus_trend():
     assert s.loc["MEROPENEM", "shortage_driver"] == "supply"
     assert s.loc["MEROPENEM", "trend"] == "opening, rivals entering"
     assert "others already responded: 1 generic approval(s) since 2025-01-01, first NEWCO" in s.loc["MEROPENEM", "trend_detail"]
-    # no shortage: entry not rising 1 + below average 2; liposomal not simple
-    assert s.loc["AMPHOTERICIN B", "launch_potential"] == 1 + 2
+    # no shortage: below average 2; no approvals in 4 years gives no point (6a); liposomal not simple
+    assert s.loc["AMPHOTERICIN B", "launch_potential"] == 2
     assert s.loc["AMPHOTERICIN B", "trend"] == ""
     assert "below average 4.0" in s.loc["CEFOTAXIME SODIUM", "launch_potential_why"]
 
@@ -89,7 +91,7 @@ def test_precedent_links_shortage_to_a_later_entrant():
 def test_supply_label_challenge_and_improvement():
     s = insights.add(_groups(), _facts(), CFG, "2026-12-08")[0].set_index("molecule")
     assert s.loc["CEFOTAXIME SODIUM", "supply_label"] == "supply challenge"          # single source + unavailable
-    assert "single generic source" in s.loc["CEFOTAXIME SODIUM", "supply_detail"]
+    assert "single generic RX holder" in s.loc["CEFOTAXIME SODIUM", "supply_detail"]
     assert s.loc["MEROPENEM", "supply_label"] == "supply challenge, improving"       # discontinuing + new supplier
     assert "discontinuing: ACME (2026-12-31)" in s.loc["MEROPENEM", "supply_detail"]
     assert "new generic supplier approved 2026-10-01" in s.loc["MEROPENEM", "supply_detail"]

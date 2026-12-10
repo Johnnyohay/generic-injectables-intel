@@ -185,6 +185,7 @@ def adapt_ashp_manual(df_manual, mapping, pulled_at=None, rules=None):
     df["generic_name"] = df["generic_name"].map(N.clean_name)
     df["package_ndc_642"] = df["package_ndc"].map(N.ndc_642)
     df["status_std"] = df["status"].map(lambda v: N.category(v, cats.get("status", {})))
+    df["availability_std"] = df["status"].map(lambda v: N.category(v, cats.get("availability", {})))   # blank -> unknown
     return {"shortage_ashp": _stamp(df, "ASHP Drug Shortages (manual entry)", "https://www.ashp.org/drug-shortages", pulled_at)}
 
 

@@ -33,7 +33,7 @@ shortage_categories:
     discontinuing: ["to be discontinued", "discontinu"]
     resolved: ["resolved"]
   availability:
-    unavailable: ["unavailable", "unvailable"]    # "unvailable" = typo seen in FDA data
+    unavailable: ["unavailable", "unvailable", "not available"]    # "unvailable" = typo seen in FDA data; "not available" checked before "available"
     limited: ["limited"]
     available: ["available"]
 

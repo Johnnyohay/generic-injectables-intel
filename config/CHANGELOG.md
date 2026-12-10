@@ -4,6 +4,22 @@ Every change to `config/*.yaml` needs an entry here: date, what changed, why, an
 config hash (`python -c "from engine.config import config_files_hash as h; print(h())"`).
 A test fails when the current hash is not listed. Newest entry first.
 
+## 2026-12-09 (e): owner decisions before Dec 10 (salt split, RX holders, route fix, evidence levels, ASHP count)
+- Salt families: a salt-free family stays one drug group only when Orange Book shows the same reference
+  standard (rld_same = Y). N and unknown families are split per salt (salts kept, parts sorted); the family
+  stays in ingredient_family for display. Owner rule: no merge without evidence.
+- Holders: n_holders = known Orange Book holders only; packages with no holder go to
+  n_packages_holder_unknown (no labeler fallback). New n_holders_rx and n_holders_discn. The launch
+  potential score uses RX holders only. holder_conflict shows DISCN-in-Orange-Book holders with an active
+  NDC listing.
+- Entry not rising: 0 approvals in both 24-month windows gives no point ("no generic approvals in 4 years").
+- NDC excluded counts use all injection routes; the old "INJECT" filter is logged with suffix
+  _narrow_inject_filter (explains the Dec 4 249 and the Dec 9 251).
+- shortage_categories.availability.unavailable adds "not available" (needed for ASHP manual rows).
+  New count n_suppliers_ashp_available from ashp_manual only, with ashp_update_date_newest.
+- Evidence levels (Observed / Inferred / Unknown) on signals (evidence_level) and drug groups (evidence_*).
+- config hash: 4f049af8e357
+
 ## 2026-12-09 (d): shortage duration relabelled, real end dates, ASHP manual fields
 - molecule_summary: durations from FDA data are an UPPER BOUND (end date = FDA last update), shown per
   drug (resolved_upper_bound_years_this_drug, _records_this_drug) and pooled, with n records and n drugs.

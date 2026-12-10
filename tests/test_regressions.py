@@ -146,7 +146,9 @@ def test_vancomycin_one_dosage_form_group(tmp_path):
     ms = j["molecule_summary"]
     v = ms[ms.molecule == "VANCOMYCIN"]                      # ingredient key (Dec 9)
     assert len(v) == 1 and v.iloc[0].dosage_form_group == "powder for injection"
-    assert v.iloc[0].n_holders == 2                                     # both holders counted in one group
+    assert v.iloc[0].n_labelers == 2                                    # both labelers counted in one group
+    # no Orange Book file in this fixture: owner decision Dec 9 (6a), a labeler is never counted as a holder
+    assert v.iloc[0].n_holders == 0 and v.iloc[0].n_packages_holder_unknown == 2
     assert "INJECTION, POWDER, FOR SOLUTION" in v.iloc[0].dosage_forms_raw   # raw spellings kept
 
 

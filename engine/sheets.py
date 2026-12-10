@@ -96,8 +96,9 @@ def write_tables(sh, joined: dict, run_info: pd.DataFrame, run_metrics: pd.DataF
 
 def append_signals(sh, signals: pd.DataFrame):
     ws = _tab(sh, SIGNAL_TAB)
-    if not ws.row_values(1):
-        ws.update([list(signals.columns)], "A1")
+    head = ws.row_values(1)
+    if not head or (head == list(signals.columns)[:len(head)] and len(head) < len(signals.columns)):
+        ws.update([list(signals.columns)], "A1")     # new columns are added at the end only
     if signals.empty:
         return
     # never log the same signal twice (for example when a day is run again)

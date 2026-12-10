@@ -83,6 +83,9 @@ def add(g: pd.DataFrame, facts: pd.DataFrame, cfg: dict, today: str, entries: pd
     sup = cfg["rules"].get("supply", {})
     lp = cfg["rules"].get("launch_potential", {})
     g = g.merge(facts, on=KEYS, how="left")
+    # Owner decision Dec 9 (6b): the score counts RX holders only (Orange Book type RX); DISCN is shown apart.
+    hx = g["n_holders_rx"] if "n_holders_rx" in g else g["n_holders"]
+    g = g.assign(hrx_score=hx.fillna(0).astype(int))
     for c in ("reasons", "discontinuing", "resolved"):
         g[c] = g[c].map(lambda v: v if isinstance(v, list) else [])
     for c in ("demand_records", "unavailable"):
@@ -100,8 +103,8 @@ def add(g: pd.DataFrame, facts: pd.DataFrame, cfg: dict, today: str, entries: pd
             bad.append("shortage cause: " + c)                                     # shortage_fda.shortage_reason
         if r.unavailable:
             bad.append(f"{r.unavailable} shortage record(s) unavailable or limited")  # shortage_fda.availability
-        if r.n_holders == 1:
-            bad.append("single generic source")                                    # molecule_summary.n_holders
+        if r.hrx_score == 1:
+            bad.append("single generic RX holder")                                 # molecule_summary.n_holders_rx
         if r.resolved:
             good.append("shortage resolved " + max(r.resolved))                   # shortage_fda.status = Resolved
         if r.newest_appl_approval and r.newest_appl_approval >= new_since:
@@ -114,8 +117,8 @@ def add(g: pd.DataFrame, facts: pd.DataFrame, cfg: dict, today: str, entries: pd
     g["shortage_demand_records"] = g.demand_records
     g["shortage_causes"] = g.reasons.map(lambda v: "; ".join(v))
 
-    with_generic = g[g.n_holders >= 1]
-    avg = round(float(with_generic.n_holders.mean()), 2) if len(with_generic) else 0.0
+    with_generic = g[g.hrx_score >= 1]
+    avg = round(float(with_generic.hrx_score.mean()), 2) if len(with_generic) else 0.0
     simple = set(lp.get("simple_forms", []))
     months = int(lp.get("trend_months", 24))
     by_group = {k: e for k, e in entries.groupby(KEYS)} if entries is not None and not entries.empty else {}
@@ -147,16 +150,19 @@ def add(g: pd.DataFrame, facts: pd.DataFrame, cfg: dict, today: str, entries: pd
             why.append(f"{n} pts: supply leaving (discontinuation)")
             tr.append("supply leaving")
         # 4. Entry trend not rising: approvals last 24 months <= the 24 months before.
-        if r.n_holders >= 1:
-            if flow["last"] <= flow["prev"]:
+        #    Owner decision Dec 9 (6a): 0 and 0 gets no point ("no entry at all" is not "entry falling").
+        if r.hrx_score >= 1:
+            if flow["last"] == 0 and flow["prev"] == 0:
+                why.append(f"0 pts: no generic approvals in {2 * months // 12} years")
+            elif flow["last"] <= flow["prev"]:
                 n = lp.get("entry_not_rising", 1); pts += n
                 why.append(f"{n} pts: generic approvals not rising ({flow['last']} in {months} months, {flow['prev']} before)")
             else:
                 tr.append(f"entry rising: {flow['last']} approval(s) in {months} months, {flow['prev']} before")
-        # 5. Few rivals: generic holders below the average.
-        if 1 <= r.n_holders < avg:
+        # 5. Few rivals: RX generic holders below the average.
+        if 1 <= r.hrx_score < avg:
             n = lp.get("holders_below_average", 2); pts += n
-            why.append(f"{n} pts: {r.n_holders} holder(s), below average {avg}")
+            why.append(f"{n} pts: {r.hrx_score} RX holder(s), below average {avg}")
         # 6. Simple form.
         if r.dosage_form_group in simple:
             n = lp.get("simple_form", 1); pts += n
@@ -170,7 +176,7 @@ def add(g: pd.DataFrame, facts: pd.DataFrame, cfg: dict, today: str, entries: pd
     g["shortage_driver"], g["trend"], g["trend_detail"] = drivers, trends, tdetails
     g["shortage_first_posted"] = g.first_posted
     g["holders_average"] = avg
-    g = g.drop(columns=["demand_records", "reasons", "discontinuing", "resolved", "unavailable", "first_posted", "leaving"])
+    g = g.drop(columns=["hrx_score", "demand_records", "reasons", "discontinuing", "resolved", "unavailable", "first_posted", "leaving"])
     return g, avg
 
 

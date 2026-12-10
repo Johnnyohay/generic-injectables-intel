@@ -21,13 +21,7 @@ def _products(files) -> pd.DataFrame:
     return pd.DataFrame()
 
 
-def metrics(files, application: pd.DataFrame, today: str, months: int = 12) -> list:
-    """Generic (ANDA) injectable records in the excluded file. Injectable = the ANDA has an injection
-    route in Orange Book (same method as Dec 4). Returns (metric, value) rows for run_metrics."""
-    ex = _products(files)
-    if ex.empty or application is None or application.empty:
-        return []
-    inj = application[(application.appl_type == "A") & application.df_route.str.upper().str.contains("INJECT")]
+def _count(ex: pd.DataFrame, inj: pd.DataFrame, today: str, months: int, suffix: str) -> list:
     keys = set("A" + inj.appl_no.str.zfill(6))
     a = ex[ex.MARKETINGCATEGORYNAME.str.upper() == "ANDA"].copy()
     a["k"] = "A" + a.APPLICATIONNUMBER.str.upper().str.replace("ANDA", "", regex=False).str.zfill(6)
@@ -37,8 +31,24 @@ def metrics(files, application: pd.DataFrame, today: str, months: int = 12) -> l
     last = (end >= start) & (end <= today)
     x = g[last]
     flags = x.NDC_EXCLUDE_FLAG.value_counts().to_dict()
-    return [("excluded_anda_injectable_records", len(g)),
-            ("excluded_anda_injectable_product_codes", int(g.PRODUCTNDC.nunique())),
-            (f"excluded_anda_injectable_end_last_{months}m_records", int(last.sum())),
-            (f"excluded_anda_injectable_end_last_{months}m_product_codes", int(x.PRODUCTNDC.nunique())),
-            (f"excluded_anda_injectable_end_last_{months}m_flags", "; ".join(f"{k} {v}" for k, v in sorted(flags.items())))]
+    return [(f"excluded_anda_injectable_records{suffix}", len(g)),
+            (f"excluded_anda_injectable_product_codes{suffix}", int(g.PRODUCTNDC.nunique())),
+            (f"excluded_anda_injectable_end_last_{months}m_records{suffix}", int(last.sum())),
+            (f"excluded_anda_injectable_end_last_{months}m_product_codes{suffix}", int(x.PRODUCTNDC.nunique())),
+            (f"excluded_anda_injectable_end_last_{months}m_flags{suffix}", "; ".join(f"{k} {v}" for k, v in sorted(flags.items())))]
+
+
+def metrics(files, application: pd.DataFrame, today: str, months: int = 12) -> list:
+    """Generic (ANDA) injectable records in the excluded file. Injectable = the ANDA has an injectable route
+    in Orange Book. Owner decision Dec 9: the main counts use ALL injection routes (INJECTION, INTRAVENOUS,
+    SUBCUTANEOUS, ...). The old narrow filter (route text contains "INJECT", used for the Dec 4 "249" and the
+    Dec 9 "251") is logged next to it with the suffix _narrow_inject_filter, so old numbers stay explainable."""
+    from .salt_review import INJECTABLE_ROUTES
+    ex = _products(files)
+    if ex.empty or application is None or application.empty:
+        return []
+    anda = application[application.appl_type == "A"]
+    route = anda.df_route.fillna("").str.upper().str.split(";").str[-1].fillna("")
+    full = anda[route.str.contains(INJECTABLE_ROUTES)]
+    narrow = anda[anda.df_route.fillna("").str.upper().str.contains("INJECT")]
+    return _count(ex, full, today, months, "") + _count(ex, narrow, today, months, "_narrow_inject_filter")
