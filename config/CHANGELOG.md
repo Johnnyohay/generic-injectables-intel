@@ -4,6 +4,11 @@ Every change to `config/*.yaml` needs an entry here: date, what changed, why, an
 config hash (`python -c "from engine.config import config_files_hash as h; print(h())"`).
 A test fails when the current hash is not listed. Newest entry first.
 
+## 2026-12-09 (c): signal hold
+- rules.yaml signals.hold: true. Signals are still detected but go to signal_log_suppressed with reason
+  "held until the owner approves". Owner rule of Dec 9: hold signals until the final run is approved.
+- config hash: f41581c15d0e
+
 ## 2026-12-09 (b): ingredient key, NDC excluded file, shortage age (audit decisions 3, 4, 5)
 - rules.yaml ingredient_key.salt_words: drug groups use a salt-free ingredient key (VANCOMYCIN and
   VANCOMYCIN HYDROCHLORIDE are one group). Raw substance_names stays in product and package;

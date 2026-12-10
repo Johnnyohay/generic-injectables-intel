@@ -203,8 +203,10 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
         if rebuilt is not None:
             prev = signals.snapshot_tables(rebuilt)
     sig_all = signals.detect(joined, prev if prev_day else None, prev_day or "", cfg, today)
-    sig = sig_all.iloc[0:0] if scope_change else sig_all
-    suppressed = sig_all.assign(suppressed_reason="scope change") if scope_change else sig_all.iloc[0:0]
+    hold = bool(cfg["rules"]["signals"].get("hold"))   # owner hold: detect, but log nothing until approved
+    held = scope_change or hold
+    sig = sig_all.iloc[0:0] if held else sig_all
+    suppressed = sig_all.assign(suppressed_reason="scope change" if scope_change else "held until the owner approves") if held else sig_all.iloc[0:0]
 
     # ---- G5 reconciliation + G2 checks ----
     counts = _counts(files, adapted, srcs)

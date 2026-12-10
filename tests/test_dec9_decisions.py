@@ -49,3 +49,14 @@ def test_shortage_age_and_resolution_context_show_the_sample():
     m = insights.add_resolution(pd.DataFrame({"shortage_first_posted": ["2023-12-09", ""]}), ref, "2026-12-09")
     assert m.shortage_age_years.tolist() == [3.0, ""]
     assert "2 records, 2 drugs" in m.resolution_context[0] and m.resolution_context[1] == ""
+
+
+def test_signal_hold_is_on_until_the_owner_approves():
+    assert load()["rules"]["signals"].get("hold") is True
+
+
+def test_signal_hold_does_not_change_the_scope_hash():
+    import copy
+    from engine.config import scope_hash
+    cfg = load(); off = copy.deepcopy(cfg); off["rules"]["signals"]["hold"] = False
+    assert scope_hash(cfg) == scope_hash(off)
