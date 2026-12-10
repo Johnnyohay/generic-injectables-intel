@@ -16,7 +16,11 @@
     "changed_on": "2026-12-09"
   },
   "radar_hub": {
-    "hash": "e6f78fbb340846e0305439644f2447ee33f8054e89d9a23d678d1836b4214282",
-    "changed_on": "2026-12-09"
+    "hash": "1a27ef23e5ff0c7d6f005ffb899e02f47f051aea9df32cdd010626ebe7ccf0bf",
+    "changed_on": "2026-12-10"
+  },
+  "ndc_excluded": {
+    "hash": "f6cf2ef99495e96c792fb89af0036849a1423720e381f1ea50bec5bebbd36f33",
+    "changed_on": "2026-12-10"
   }
 }
