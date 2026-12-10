@@ -139,3 +139,14 @@ ingredient_key:
                BROMIDE, CHLORIDE, SUCCINATE, LACTATE, MALEATE, CALCIUM, MAGNESIUM, DISODIUM, MONOHYDRATE,
                DIHYDRATE, ANHYDROUS, TROMETHAMINE, BESYLATE, FUMARATE, GLUCONATE, EDISYLATE,
                METHYLSULFATE, HYCLATE, PENTAHYDRATE, TRIHYDRATE, MONOBASIC, DIBASIC, HEPTAHYDRATE, HEXAHYDRATE]
+
+# Item 1b (Dec 9): external benchmark for shortage duration, read in the PDF (page 12, text and footnote).
+duration_benchmark:
+  source: HHS/ASPE data brief "Drug Shortages"
+  published: Jan 8, 2025
+  url: https://aspe.hhs.gov/sites/default/files/documents/efa332939da2064fa2c132bb8e842bb5/Drug%20Shortages_Data%20Brief_Final_2025.01.10.pdf
+  page: 12
+  injectables_median_years: '4.60'
+  lower_95_years: '4.30'          # upper bound not estimable (footnote on p. 12)
+  data_years: 2018 to 2023
+  method: Kaplan-Meier, 9-digit NDC, end = first date marked resolved, ongoing shortages censored

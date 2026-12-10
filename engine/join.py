@@ -226,7 +226,9 @@ def build(cfg, adapted: dict, company_map: pd.DataFrame = None) -> dict:
                                 pd.Timestamp.today().strftime("%Y-%m-%d"))
         molecule = precedents.add_to_summary(molecule, prec)
         from . import insights as _ins
-        molecule = _ins.add_resolution(molecule, _ins.resolution_reference(shortage), pd.Timestamp.today().strftime("%Y-%m-%d"))
+        per, pooled = _ins.resolution_reference(shortage, by_drug=True)
+        molecule = _ins.add_resolution(molecule, pooled, pd.Timestamp.today().strftime("%Y-%m-%d"), per,
+                                       cfg["rules"].get("duration_benchmark"))
     # Review list: every ingredient key that joins more than one raw spelling (a person checks the merges).
     rv = product.groupby("ingredient_key").agg(
         raw_spellings=("substance_names", lambda x: " | ".join(sorted(set(x)))),

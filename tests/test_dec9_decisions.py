@@ -40,15 +40,41 @@ def test_excluded_file_counts_rows_and_codes(tmp_path):
     assert m["excluded_anda_injectable_end_last_12m_flags"] == "D 2"
 
 
-def test_shortage_age_and_resolution_context_show_the_sample():
-    sh = pd.DataFrame({"status_std": ["resolved", "resolved", "current"], "generic_name": ["A", "B", "C"],
-                       "initial_posting_date": ["01/01/2020", "01/01/2022", "01/01/2023"],
-                       "update_date": ["01/01/2024", "01/01/2023", "01/01/2025"]})
-    ref = insights.resolution_reference(sh)
-    assert ref == {"median_years": 2.5, "records": 2, "drugs": 2}
-    m = insights.add_resolution(pd.DataFrame({"shortage_first_posted": ["2023-12-09", ""]}), ref, "2026-12-09")
-    assert m.shortage_age_years.tolist() == [3.0, ""]
-    assert "2 records, 2 drugs" in m.resolution_context[0] and m.resolution_context[1] == ""
+def test_duration_is_an_upper_bound_per_drug_and_pooled_with_benchmark():
+    sh = pd.DataFrame({"status_std": ["resolved", "resolved", "resolved", "current"], "ingredient_key": ["A", "A", "B", "C"],
+                       "generic_name": ["a", "a", "b", "c"],
+                       "initial_posting_date": ["01/01/2020", "01/01/2021", "01/01/2022", "01/01/2023"],
+                       "update_date": ["01/01/2024", "01/01/2024", "01/01/2023", "01/01/2025"]})
+    per, pooled = insights.resolution_reference(sh, by_drug=True)
+    assert pooled == {"median_years": 3.0, "records": 3, "drugs": 2}
+    assert per["A"] == {"median_years": 3.5, "records": 2}
+    bench = load()["rules"]["duration_benchmark"]
+    m = insights.add_resolution(pd.DataFrame({"molecule": ["A", "Z", "C"], "shortage_first_posted": ["2023-12-09", "2024-12-09", ""]}),
+                                pooled, "2026-12-09", per, bench)
+    assert m.shortage_age_years.tolist() == [3.0, 2.0, ""]
+    assert m.resolved_upper_bound_records_this_drug.tolist() == [2, 0, 0]
+    t = m.resolution_context[0]
+    assert "upper bound (end date = FDA last update)" in t and "this drug 3.5 years (2 records)" in t
+    assert "all drugs 3.0 years (3 records, 2 drugs)" in t and "4.60 years" in t and "p. 12" in t
+    assert "this drug: no resolved record" in m.resolution_context[1] and m.resolution_context[2] == ""
+
+
+def test_status_change_date_is_the_first_day_seen_resolved(tmp_path):
+    from engine import status_change as S
+    row = lambda st: {"package_ndc_642": "000409-1111-10", "company_name": "X", "generic_name": "drug", "status_std": st,
+                      "update_date": "06/01/2026"}
+    prev = pd.DataFrame([row("current"), dict(row("current"), package_ndc_642="000409-2222-10")])
+    now = pd.DataFrame([row("resolved"), dict(row("current"), package_ndc_642="000409-2222-10"),
+                        dict(row("resolved"), package_ndc_642="000409-3333-10")])   # new and already resolved: not a change
+    ch = S.detect(prev, "2026-12-09", now, "2026-12-10")
+    assert ch.record_key.tolist() == ["000409-1111-10|X|drug"] and ch.status_change_date[0] == "2026-12-10"
+    store = S.append(tmp_path, ch)
+    later = S.detect(prev, "2026-12-11", now, "2026-12-12")                       # seen again later
+    store = S.append(tmp_path, later)
+    assert store.status_change_date.tolist() == ["2026-12-10"]                    # append-only: first date kept
+    out = S.attach(now, store)
+    assert out.status_change_date.tolist() == ["2026-12-10", "", ""]
+    assert out.end_date_last_update.tolist() == ["06/01/2026", "", "06/01/2026"]   # old method kept apart
 
 
 def test_signal_hold_is_on_until_the_owner_approves():
@@ -60,3 +86,22 @@ def test_signal_hold_does_not_change_the_scope_hash():
     from engine.config import scope_hash
     cfg = load(); off = copy.deepcopy(cfg); off["rules"]["signals"]["hold"] = False
     assert scope_hash(cfg) == scope_hash(off)
+
+
+def test_ashp_manual_has_the_owner_fields_and_no_code_fetches_ashp():
+    import pathlib
+    from engine import adapt, sheets
+    assert sheets.HUMAN_TABS["ashp_manual"][:8] == ["drug", "presentation", "supplier", "availability_status",
+                                                     "ashp_page_url", "ashp_update_date", "date_checked", "notes_own_words"]
+    cfg = load()
+    row = pd.DataFrame([{"drug": "Vancomycin Hydrochloride", "presentation": "1 g vial", "supplier": "X",
+                         "availability_status": "Available", "ashp_page_url": "https://www.ashp.org/x",
+                         "ashp_update_date": "2026-12-01", "date_checked": "2026-12-09",
+                         "notes_own_words": "my note", "package_ndc": ""}])
+    out = adapt.adapt_ashp_manual(row, cfg["mappings"]["shortages_ashp"], rules=cfg["rules"])["shortage_ashp"]
+    assert out.loc[0, "ashp_update_date"] == "2026-12-01" and out.loc[0, "checked_on"] == "2026-12-09"
+    assert out.loc[0, "notes_own_words"] == "my note" and out.loc[0, "company_name"] == "X"
+    for f in pathlib.Path("engine").glob("*.py"):        # the URL may appear as a label, never in a request
+        for line in f.read_text().splitlines():
+            if "ashp.org" in line:
+                assert "requests." not in line and "_get(" not in line and "fetch" not in line, (f, line)

@@ -11,7 +11,9 @@ MACHINE_TABS = ["molecule_summary", "package", "product", "application", "shorta
                 "run_info", "run_metrics", "dq_report", "reconciliation", "recall", "radar_mentions", "precedents", "ingredient_key_review"]
 HUMAN_TABS = {
     "company_map": ["clean_name", "canonical_name", "suggested_by", "status", "approved_by", "approved_on", "note"],
-    "ashp_manual": ["generic_name", "package_ndc", "company_name", "status", "ashp_url", "checked_on"],
+    # Owner decision Dec 9: ASHP is entered by hand only (no API, no scraping, no copied text).
+    "ashp_manual": ["drug", "presentation", "supplier", "availability_status", "ashp_page_url", "ashp_update_date",
+                    "date_checked", "notes_own_words", "package_ndc"],
     "verification_log": ["entity_key", "field", "value", "checked_against", "checked_by", "checked_on", "result"],
 }
 SIGNAL_TAB = "signal_log"
@@ -51,7 +53,11 @@ def _values(df: pd.DataFrame):
 def ensure_human_tabs(sh):
     for name, header in HUMAN_TABS.items():
         ws = _tab(sh, name)
-        if not ws.row_values(1):
+        current = ws.row_values(1)
+        if not current:
+            ws.update([header], "A1")
+        elif current != header and len(ws.get_all_values()) <= 1:   # header only, no data rows: safe to replace
+            ws.clear()
             ws.update([header], "A1")
 
 

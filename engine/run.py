@@ -208,6 +208,15 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
     sig = sig_all.iloc[0:0] if held else sig_all
     suppressed = sig_all.assign(suppressed_reason="scope change" if scope_change else "held until the owner approves") if held else sig_all.iloc[0:0]
 
+    # ---- real shortage end dates (Dec 9): first day a record is seen resolved, append-only store ----
+    from . import status_change
+    prev_sh = prev.get("shortage_fda") if prev_day else None
+    changes = status_change.detect(prev_sh, prev_day or "", joined["shortage_fda"], today) if prev_sh is not None else pd.DataFrame(columns=status_change.COLUMNS)
+    store_file = snap_dir / status_change.FILE
+    store = pd.read_csv(store_file, dtype=str).fillna("") if store_file.exists() else pd.DataFrame(columns=status_change.COLUMNS)
+    store = pd.concat([store, changes[~changes.record_key.isin(set(store.record_key))]], ignore_index=True)
+    joined["shortage_fda"] = status_change.attach(joined["shortage_fda"], store)
+
     # ---- G5 reconciliation + G2 checks ----
     counts = _counts(files, adapted, srcs)
     recon = dq.reconcile(today, files, srcs, adapted, joined, bool(active_areas(cfg)))
@@ -237,6 +246,7 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
     meta = {"date": today, "scope_hash": scope, "counts": counts,
             "companies_raw_names": int(joined["product"].labeler_name_raw.nunique()), "scope_change": scope_change}
     signals.save_snapshot(joined, snap_dir, today, meta)
+    status_change.append(snap_dir, changes)      # only after a run with no BLOCK
     if sheet is not None:
         # a fresh connection: the first one can be idle for many minutes during the downloads
         for attempt in range(3):

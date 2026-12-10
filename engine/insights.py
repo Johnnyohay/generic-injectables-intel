@@ -174,33 +174,55 @@ def add(g: pd.DataFrame, facts: pd.DataFrame, cfg: dict, today: str, entries: pd
     return g, avg
 
 
-def resolution_reference(shortage: pd.DataFrame) -> dict:
+def resolution_reference(shortage: pd.DataFrame, by_drug: bool = False):
     """D5 (decision Dec 9): how long FDA shortages lasted when they were resolved. No prediction.
     End date = update_date of a record with status resolved (FDA gives no separate end date: a proxy).
     Returns median years, number of records and number of distinct drugs (the sample size)."""
+    empty = {"median_years": "", "records": 0, "drugs": 0}
     if shortage is None or shortage.empty or "status_std" not in shortage:
-        return {"median_years": "", "records": 0, "drugs": 0}
+        return ({}, empty) if by_drug else empty
     r = shortage[shortage.status_std == "resolved"]
     start = pd.to_datetime(r.initial_posting_date.map(iso), errors="coerce")
     end = pd.to_datetime(r.update_date.map(iso), errors="coerce")
     yrs = ((end - start).dt.days / 365.25).dropna()
     yrs = yrs[yrs >= 0]
     if yrs.empty:
-        return {"median_years": "", "records": 0, "drugs": 0}
-    drugs = r.loc[yrs.index].get("ingredient_key", r.loc[yrs.index].generic_name).nunique()
-    return {"median_years": round(float(yrs.median()), 1), "records": int(len(yrs)), "drugs": int(drugs)}
+        return ({}, empty) if by_drug else empty
+    drug = r.loc[yrs.index].get("ingredient_key", r.loc[yrs.index].generic_name)
+    pooled = {"median_years": round(float(yrs.median()), 1), "records": int(len(yrs)), "drugs": int(drug.nunique())}
+    if not by_drug:
+        return pooled
+    per = {k: {"median_years": round(float(v.median()), 1), "records": int(len(v))} for k, v in yrs.groupby(drug)}
+    return per, pooled
 
 
-def add_resolution(m: pd.DataFrame, ref: dict, today: str) -> pd.DataFrame:
-    """shortage_age_years (today - shortage_first_posted) and resolution_context (text with the sample size)."""
+def add_resolution(m: pd.DataFrame, ref, today: str, per_drug: dict = None, benchmark: dict = None) -> pd.DataFrame:
+    """D5, relabelled Dec 9 (item 1a): durations from FDA data are an UPPER BOUND (end date = FDA last
+    update), shown per drug and pooled, always with n records and n drugs, next to an external benchmark."""
     m = m.copy()
+    per_drug = per_drug or {}
     first = m.get("shortage_first_posted", pd.Series("", index=m.index)).fillna("")
     age = [round((pd.Timestamp(today) - pd.Timestamp(f)).days / 365.25, 1) if f else "" for f in first]
     m["shortage_age_years"] = age
-    if ref.get("records"):
-        base = (f"resolved FDA shortages lasted a median of {ref['median_years']} years "
-                f"({ref['records']} records, {ref['drugs']} drugs; end date = FDA update date, a proxy)")
-        m["resolution_context"] = [f"on the FDA list {a} years; {base}" if a != "" else "" for a in age]
-    else:
-        m["resolution_context"] = ""
+    d = [per_drug.get(k, {}) for k in m.molecule]
+    m["resolved_upper_bound_years_this_drug"] = [x.get("median_years", "") for x in d]
+    m["resolved_upper_bound_records_this_drug"] = [x.get("records", 0) for x in d]
+    bench = ""
+    if benchmark:
+        bench = (f"benchmark: median shortage duration of injectables {benchmark['injectables_median_years']} years "
+                 f"(95% lower bound {benchmark['lower_95_years']}; {benchmark['source']}, {benchmark['published']}, "
+                 f"p. {benchmark['page']}, FDA data {benchmark['data_years']})")
+    m["duration_benchmark"] = bench
+    pooled = (f"all drugs {ref['median_years']} years ({ref['records']} records, {ref['drugs']} drugs)"
+              if ref.get("records") else "all drugs: no resolved record")
+    texts = []
+    for a, x in zip(age, d):
+        if a == "":
+            texts.append("")
+            continue
+        this = (f"this drug {x['median_years']} years ({x['records']} records)" if x.get("records")
+                else "this drug: no resolved record")
+        texts.append(f"on the FDA list {a} years. Resolved FDA shortages, upper bound (end date = FDA last update): "
+                     f"{this}; {pooled}" + (f". {bench[0].upper() + bench[1:]}" if bench else ""))
+    m["resolution_context"] = texts
     return m

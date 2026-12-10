@@ -148,7 +148,8 @@ sources:
     max_calls_per_run: 2000
 
   shortages_ashp:
-    description: ASHP shortages. No public bulk API, so the team enters rows by hand
+    description: ASHP shortages, entered by hand in the ashp_manual tab. Owner decision Dec 9, no ASHP API
+      (licensed, paid), no scraping, no copied text. Notes are written in our own words.
     approved_by_case: true
     enabled: true
     kind: sheet_tab           # read from the Google Sheet tab named below

@@ -4,6 +4,20 @@ Every change to `config/*.yaml` needs an entry here: date, what changed, why, an
 config hash (`python -c "from engine.config import config_files_hash as h; print(h())"`).
 A test fails when the current hash is not listed. Newest entry first.
 
+## 2026-12-09 (d): shortage duration relabelled, real end dates, ASHP manual fields
+- molecule_summary: durations from FDA data are an UPPER BOUND (end date = FDA last update), shown per
+  drug (resolved_upper_bound_years_this_drug, _records_this_drug) and pooled, with n records and n drugs.
+- rules.yaml duration_benchmark: HHS/ASPE data brief "Drug Shortages", Jan 8, 2025, p. 12: median
+  shortage duration of injectables 4.60 years (95% lower bound 4.30), FDA data 2018 to 2023. Read in the PDF.
+- New append-only file data/snapshots/shortage_status_changes.csv: first day a record is seen resolved
+  (status_change_date). shortage_fda gets status_change_date and end_date_last_update (old method), both kept.
+  Backfill over the stored snapshots Dec 3 to Dec 10 found 0 changes (resolved stayed at 59).
+- mappings.yaml shortages_ashp and the ashp_manual tab: drug, presentation, supplier, availability_status,
+  ashp_page_url, ashp_update_date, date_checked, notes_own_words, package_ndc (optional link).
+  sources.yaml: owner decision, no ASHP API, no scraping, no copied text. Mapping change = one G1 scope
+  change (signals are held anyway).
+- config hash: 58f2d0a28c0c
+
 ## 2026-12-09 (c): signal hold
 - rules.yaml signals.hold: true. Signals are still detected but go to signal_log_suppressed with reason
   "held until the owner approves". Owner rule of Dec 9: hold signals until the final run is approved.

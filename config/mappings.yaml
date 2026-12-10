@@ -63,14 +63,17 @@ orange_book:
     ob_type: Type
     applicant_full_name: Applicant_Full_Name
 
-shortages_ashp:
+shortages_ashp:          # ashp_manual tab, entered by hand (owner decision Dec 9). engine field: tab column
   shortage:
-    generic_name: generic_name
-    package_ndc: package_ndc
-    company_name: company_name
-    status: status
-    ashp_url: ashp_url
-    checked_on: checked_on
+    generic_name: drug
+    presentation: presentation
+    company_name: supplier
+    status: availability_status
+    ashp_url: ashp_page_url
+    ashp_update_date: ashp_update_date
+    checked_on: date_checked
+    notes_own_words: notes_own_words
+    package_ndc: package_ndc   # optional: links the row to our package; without it the row matches by drug name
 
 drugs_at_fda:
   submission:           # Submissions.txt
