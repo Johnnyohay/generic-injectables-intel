@@ -105,3 +105,25 @@ def test_ashp_manual_has_the_owner_fields_and_no_code_fetches_ashp():
         for line in f.read_text().splitlines():
             if "ashp.org" in line:
                 assert "requests." not in line and "_get(" not in line and "fetch" not in line, (f, line)
+
+
+def test_salt_review_reads_orange_book_and_changes_no_count():
+    from engine import salt_review as SR
+    rv = pd.DataFrame({"ingredient_key": ["ZINC", "VANCOMYCIN", "X"],
+                       "raw_spellings": ["ZINC CHLORIDE | ZINC SULFATE", "VANCOMYCIN | VANCOMYCIN HYDROCHLORIDE", "X | X SODIUM"],
+                       "n_spellings": [2, 2, 2], "n_product_records": [3, 2, 2]})
+    product = pd.DataFrame({"substance_names": ["ZINC CHLORIDE", "ZINC SULFATE", "VANCOMYCIN", "VANCOMYCIN HYDROCHLORIDE", "X", "X SODIUM"],
+                            "appl_key": ["A1", "A2", "A3", "A4", "A5", ""]})
+    app = pd.DataFrame({"appl_key": ["A1", "N1", "A2", "N2", "A3", "A4", "N3", "A5"],
+                        "ingredient": ["ZINC CHLORIDE", "ZINC CHLORIDE", "ZINC SULFATE", "ZINC SULFATE"] + ["VANCOMYCIN HYDROCHLORIDE"] * 3 + ["X"],
+                        "df_route": ["SOLUTION;INTRAVENOUS"] * 4 + ["INJECTABLE;INJECTION"] * 3 + ["SOLUTION;INTRAVENOUS"],
+                        "te_code": ["AP", "", "AP", "", "AP", "AP", "", "AP"],
+                        "rs": ["No", "Yes", "No", "Yes", "No", "No", "Yes", "Yes"]})
+    pv = pd.DataFrame({"ingredient_key": ["ZINC"] * 3, "substance_names": ["ZINC CHLORIDE", "ZINC SULFATE", "ZINC SULFATE"],
+                       "dosage_form_group": ["solution for injection"] * 3, "holder_company": ["H1", "H2", "H3"],
+                       "company": ["c"] * 3, "market": ["generic"] * 3})
+    out = SR.check(rv, product, app, pv).set_index("ingredient_key")
+    assert out.loc["ZINC", ["rld_same", "te_code_match"]].tolist() == ["N", "N"]
+    assert out.loc["ZINC", "holder_counts_if_split"] == "solution for injection: merged 3 -> ZINC CHLORIDE 1, ZINC SULFATE 2"
+    assert out.loc["VANCOMYCIN", ["rld_same", "te_code_match"]].tolist() == ["Y", "Y"]   # newer route words count
+    assert out.loc["X", "rld_same"] == "unknown" and out.loc["X", "proposed_action"] == "owner review"

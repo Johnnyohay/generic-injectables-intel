@@ -234,6 +234,8 @@ def build(cfg, adapted: dict, company_map: pd.DataFrame = None) -> dict:
         raw_spellings=("substance_names", lambda x: " | ".join(sorted(set(x)))),
         n_spellings=("substance_names", "nunique"), n_product_records=("product_id", "nunique")).reset_index()
     rv = rv[rv.n_spellings > 1].sort_values("n_product_records", ascending=False)
+    from . import salt_review   # Dec 9 item 2: Orange Book check, review only, counts unchanged
+    rv = salt_review.check(rv, product, application, package_view)
     return {
         "ingredient_key_review": rv,
         "precedents": prec,
