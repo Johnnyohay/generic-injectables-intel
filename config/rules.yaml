@@ -22,7 +22,7 @@ signals:
   thin_competition_max_holders: 3   # PLACEHOLDER. Agree the number with the
                                     # Opportunity Prioritization role.
   shortage_statuses: [current]      # fixed status values (below) that count as "in shortage"
-  hold: true                        # Dec 9 owner rule: log no signals until the owner approves the final run
+  hold: false                       # Dec 9: owner approved the final run; signals are logged again
 
 # Fixed categories for free-text shortage fields. The raw text is always kept.
 # Text is compared in lower case; the first category whose pattern is contained

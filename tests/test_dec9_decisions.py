@@ -79,8 +79,8 @@ def test_status_change_date_is_the_first_day_seen_resolved(tmp_path):
     assert out.end_date_last_update.tolist() == ["06/01/2026", "", "06/01/2026"]   # old method kept apart
 
 
-def test_signal_hold_is_on_until_the_owner_approves():
-    assert load()["rules"]["signals"].get("hold") is True
+def test_signal_hold_is_off_after_owner_approval():
+    assert load()["rules"]["signals"].get("hold") is False   # owner approved the final run on Dec 9
 
 
 def test_signal_hold_does_not_change_the_scope_hash():

@@ -4,6 +4,10 @@ Every change to `config/*.yaml` needs an entry here: date, what changed, why, an
 config hash (`python -c "from engine.config import config_files_hash as h; print(h())"`).
 A test fails when the current hash is not listed. Newest entry first.
 
+## 2026-12-09 (g): signal hold off
+- rules.yaml signals.hold: false. The owner approved the final run. Not part of the scope hash, so no scope change.
+- config hash: 0e048e6a7cf0
+
 ## 2026-12-09 (f): DEA schedule (display only), RX holders for thin competition and earlier cases
 - mappings.yaml ndc.product.dea_schedule (optional field, WARN not BLOCK). Shown, never scored. Observed.
 - thin_competition and precedent holder matching use n_holders_rx, like the score (owner decision Dec 9).
