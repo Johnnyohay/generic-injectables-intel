@@ -6,6 +6,7 @@
 # To rename a field or follow a source format change, edit only this file.
 
 ndc:
+  _optional: [dea_schedule]   # only scheduled drugs have it: WARN, not BLOCK, when no record has it
   product:
     product_id: product_id   # FDA record ID (product code + label document). No regulatory meaning.
     product_ndc: product_ndc
@@ -22,6 +23,7 @@ ndc:
     spl_set_id: openfda.spl_set_id
     marketing_start_date: marketing_start_date
     listing_expiration_date: listing_expiration_date
+    dea_schedule: dea_schedule   # Dec 9 (6i): display only, never scored. Blank = not scheduled or not given.
   package:              # read from each product's "packaging" list
     package_ndc: package_ndc
     description: description

@@ -30,7 +30,8 @@ COLUMNS = ["signal_date", "signal_type", "entity_key", "molecule", "company", "e
 # it from a rule (a person must check).
 EVIDENCE_LEVEL = {"NEW_PACKAGE": "Observed", "SHORTAGE_STARTED_OR_ADDED": "Observed",
                   "SHORTAGE_RESOLVED_OR_REMOVED": "Observed", "EARLY_EXIT": "Observed",
-                  "EXIT": "Inferred", "POSSIBLE_RELABEL": "Inferred", "POSSIBLE_TRANSFER": "Inferred"}
+                  "EXIT": "Inferred", "POSSIBLE_RELABEL": "Inferred", "POSSIBLE_TRANSFER": "Inferred",
+                  "THIN_COMPETITION": "Inferred"}
 
 
 def snapshot_tables(joined: dict) -> dict:
@@ -168,7 +169,7 @@ def detect(joined: dict, prev_tables: dict, prev_label: str, cfg: dict, today: s
         thr = cfg["rules"]["signals"]["thin_competition_max_holders"]
         for _, r in thin_now.iterrows():
             rows.append(_row(today, "THIN_COMPETITION", r.molecule + " | " + r.dosage_form_group, r.molecule, r.holders,
-                             f"{r.n_holders} holder(s) <= threshold {thr}", "computed from package table"))
+                             f"{r.get('n_holders_rx', r.n_holders)} RX holder(s) <= threshold {thr}", "computed from package table"))
     return pd.DataFrame(rows, columns=COLUMNS)
 
 

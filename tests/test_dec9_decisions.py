@@ -129,3 +129,18 @@ def test_salt_review_reads_orange_book():
     assert out.loc["ZINC", "holder_counts_if_split"] == "solution for injection: merged 3 -> ZINC CHLORIDE 1, ZINC SULFATE 2"
     assert out.loc["VANCOMYCIN", ["rld_same", "te_code_match"]].tolist() == ["Y", "Y"]   # newer route words count
     assert out.loc["X", "rld_same"] == "unknown" and out.loc["X", "proposed_action"].startswith("split")
+
+
+def test_word_order_never_creates_or_splits_a_group():
+    from engine import normalize as N
+    salt = load()["rules"]["ingredient_key"]["salt_words"]
+    a = "CALCIUM CHLORIDE; MAGNESIUM CHLORIDE; POTASSIUM CHLORIDE; SODIUM CHLORIDE"
+    b = "POTASSIUM CHLORIDE; SODIUM CHLORIDE; CALCIUM CHLORIDE; MAGNESIUM CHLORIDE"
+    assert N.ingredient_key(a, salt) == N.ingredient_key(b, salt)
+    assert N.ingredient_key(a, []) == N.ingredient_key(b, [])          # the salt-kept key of a split family too
+
+
+def test_thin_competition_counts_rx_holders_only():
+    import inspect
+    from engine import join
+    assert "g.n_holders_rx >= 1) & (g.n_holders_rx <= thin)" in inspect.getsource(join.molecule_summary)

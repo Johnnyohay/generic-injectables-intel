@@ -174,7 +174,7 @@ def build(cfg, adapted: dict, company_map: pd.DataFrame = None) -> dict:
              "dosage_form", "dosage_form_group", "route", "marketing_category", "labeler_name", "company", "appl_key",
              "application_holder", "holder_company", "holder_found_in_orange_book", "ob_type", "therapeutic_area",
              "therapeutic_classes", "appl_approval_date", "appl_sponsor", "recalls_recent",
-             "spl_set_id", "evidence_url"]
+             "spl_set_id", "evidence_url", "dea_schedule"]
     package = package[package.product_id.isin(product.product_id)]
     package_view = package.merge(product[[c for c in pcols if c in product.columns]], on="product_id", how="left")
     mk = cfg["rules"].get("market_by_category", {"ANDA": "generic"})
@@ -297,6 +297,8 @@ def molecule_summary(cfg, pv, shortage, links, ashp, ashp_links, statuses):
         dosage_forms_raw=("dosage_form", lambda s: "; ".join(sorted(set(s)))),
         molecule_spellings=("substance_names", lambda s: " | ".join(sorted(set(s)))),
         ingredient_family=("ingredient_family" if "ingredient_family" in p else "substance_names", "first"),
+        dea_schedule=("dea_schedule" if "dea_schedule" in p else "substance_names",
+                      (lambda s: "; ".join(sorted({x for x in s.fillna("") if x}))) if "dea_schedule" in p else (lambda s: "")),
         therapeutic_area=("therapeutic_area", "first"),
         n_packages=("package_ndc_642", "nunique"),
         n_products=("product_ndc_642", "nunique"),
@@ -374,7 +376,8 @@ def molecule_summary(cfg, pv, shortage, links, ashp, ashp_links, statuses):
     g["ashp_update_date_newest"] = g.ashp_update_date_newest.fillna("")
     g["on_fda_list"] = g.fda_shortage_records > 0
     g["on_ashp_list"] = g.ashp_shortage_records > 0
-    g["thin_competition"] = (g.n_holders >= 1) & (g.n_holders <= thin)   # brand-only groups have no generic market
+    # Owner decision Dec 9: thin competition counts RX holders only, like the score.
+    g["thin_competition"] = (g.n_holders_rx >= 1) & (g.n_holders_rx <= thin)   # brand-only groups have no generic market
     g["signal_strength"] = g.apply(_strength, axis=1)
     from . import insights
     today = pd.Timestamp.today().strftime("%Y-%m-%d")

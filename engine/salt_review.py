@@ -71,9 +71,11 @@ def holder_counts(rv: pd.DataFrame, package_view: pd.DataFrame, family_col: str 
     """Generic holders per dosage form group: whole family vs each salt spelling alone."""
     pv = package_view[package_view.get("market", pd.Series("generic", index=package_view.index)) == "generic"]
     holder = lambda d: d.holder_company.fillna("").where(d.holder_company.fillna("") != "", "LABELER:" + d.company.fillna(""))
+    srt = lambda s: "; ".join(sorted(x.strip() for x in str(s).split(";") if x.strip()))   # word order never splits
+    pv = pv.assign(substance_names=pv.substance_names.map(srt))
     res = []
     for r in rv.itertuples():
-        sp = [s.strip() for s in r.raw_spellings.split(" | ")]
+        sp = sorted({srt(s) for s in r.raw_spellings.split(" | ")})
         g = pv[pv[family_col] == r.ingredient_key]
         chg = []
         for f, d in g.groupby("dosage_form_group"):

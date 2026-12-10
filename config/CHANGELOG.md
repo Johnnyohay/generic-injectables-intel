@@ -4,6 +4,12 @@ Every change to `config/*.yaml` needs an entry here: date, what changed, why, an
 config hash (`python -c "from engine.config import config_files_hash as h; print(h())"`).
 A test fails when the current hash is not listed. Newest entry first.
 
+## 2026-12-09 (f): DEA schedule (display only), RX holders for thin competition and earlier cases
+- mappings.yaml ndc.product.dea_schedule (optional field, WARN not BLOCK). Shown, never scored. Observed.
+- thin_competition and precedent holder matching use n_holders_rx, like the score (owner decision Dec 9).
+- Word order of multi-ingredient names never creates or splits a group (key parts are sorted; test added).
+- config hash: 3f77197170b8
+
 ## 2026-12-09 (e): owner decisions before Dec 10 (salt split, RX holders, route fix, evidence levels, ASHP count)
 - Salt families: a salt-free family stays one drug group only when Orange Book shows the same reference
   standard (rld_same = Y). N and unknown families are split per salt (salts kept, parts sorted); the family

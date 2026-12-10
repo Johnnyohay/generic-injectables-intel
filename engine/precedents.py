@@ -80,7 +80,7 @@ def build(molecule: pd.DataFrame, shortage: pd.DataFrame, links: pd.DataFrame, p
             continue
         f = after.iloc[0]
         row = m.loc[(h.molecule, h.dosage_form_group)] if (h.molecule, h.dosage_form_group) in m.index else None
-        n_now = int(row.n_holders) if row is not None else 0
+        n_now = int(getattr(row, "n_holders_rx", row.n_holders)) if row is not None else 0   # RX holders (owner decision Dec 9)
         cases.append({"molecule": h.molecule, "dosage_form_group": h.dosage_form_group, "first_posted": h.first_posted,
                       "causes": h.causes, "status_now": h.status_now, "entrant": f.holder, "appl_key": f.appl_key,
                       "approval": f.approval_date, "years": _years(h.first_posted, f.approval_date),
@@ -109,8 +109,9 @@ def build(molecule: pd.DataFrame, shortage: pd.DataFrame, links: pd.DataFrame, p
                 pts += w.get("same_class", 2); on.append("class: " + ", ".join(sorted(sc)))
             if c["dosage_form_group"] == t.dosage_form_group:
                 pts += w.get("same_form", 1); on.append("form: " + t.dosage_form_group)
-            if abs(int(t.n_holders) - c["holders_before"]) <= int(rules.get("holders_within", 1)):
-                pts += w.get("similar_holders", 1); on.append(f"holders: {t.n_holders} now vs {c['holders_before']} before entry")
+            t_h = int(getattr(t, "n_holders_rx", t.n_holders))
+            if abs(t_h - c["holders_before"]) <= int(rules.get("holders_within", 1)):
+                pts += w.get("similar_holders", 1); on.append(f"RX holders: {t_h} now vs {c['holders_before']} before entry")
             if t_years is not None and abs(t_years - c["years"]) <= float(rules.get("years_within", 1.5)):
                 pts += w.get("similar_duration", 1); on.append(f"time: {t_years} yrs in shortage vs entry after {c['years']} yrs")
             if pts >= int(rules.get("min_points", 3)):
