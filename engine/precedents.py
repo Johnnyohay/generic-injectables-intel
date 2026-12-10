@@ -42,7 +42,7 @@ def shortage_history(shortage: pd.DataFrame, links: pd.DataFrame, pv: pd.DataFra
         if c not in sh:
             sh[c] = ""
     x = links[["shortage_row", "package_ndc_642"]].merge(sh.drop(columns=["package_ndc_642"], errors="ignore"), on="shortage_row").merge(
-        pv.assign(molecule=pv.substance_names)[["package_ndc_642"] + KEYS].drop_duplicates(), on="package_ndc_642")
+        pv.assign(molecule=pv.ingredient_key if "ingredient_key" in pv else pv.substance_names)[["package_ndc_642"] + KEYS].drop_duplicates(), on="package_ndc_642")
     out = []
     for k, g in x.groupby(KEYS):
         g = g.drop_duplicates("shortage_row")

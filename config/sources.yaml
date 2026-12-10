@@ -112,6 +112,19 @@ sources:
     url_verified: true       # checked 2026-12-08: zip of 12 tab-separated files, dated 2026-12-07
     evidence_url_template: https://www.accessdata.fda.gov/scripts/cder/daf/index.cfm?event=overview.process&ApplNo={appl_no}
 
+  ndc_excluded:
+    description: FDA NDC excluded file (Products_excluded.txt, Packages_excluded.txt), product records taken
+      out of the NDC Directory with flag and end-marketing date. RAW ONLY (decision Dec 9), archived every
+      day and never joined. Gives a reproducible count of recent generic injectable exits (rows, a floor).
+    approved_by_case: false   # FDA data, not on the case source list: context and audit only
+    enabled: true
+    kind: zip_file
+    role: raw_only_excluded
+    url: https://www.accessdata.fda.gov/cder/ndc_excluded.zip
+    member: Products_excluded.txt   # used for the file date (freshness check)
+    expected_update_days: 3
+    url_verified: true        # checked 2026-12-09: 31.8 MB zip, 4 files dated 2026-12-09
+
   dailymed_packaging:
     description: DailyMed packaging descriptions per SPL set ID (verification evidence)
     approved_by_case: true

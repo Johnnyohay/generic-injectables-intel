@@ -159,3 +159,16 @@ def has_word(text: str, words) -> str:
         if re.search(r"(?<![A-Z])" + re.escape(w.upper()) + r"(?![A-Z])", t):
             return w
     return ""
+
+
+def ingredient_key(substance_names, salt_words) -> str:
+    """Salt-free ingredient key for drug groups (decision Dec 9), next to the raw text.
+    'VANCOMYCIN HYDROCHLORIDE' -> 'VANCOMYCIN'. A part that is only salt words
+    ('SODIUM CHLORIDE', 'MAGNESIUM SULFATE') stays as it is. Parts are sorted and de-duplicated."""
+    salt = {w.upper() for w in salt_words or []}
+    out = set()
+    for part in split_multi(substance_names):
+        words = re.findall(r"[A-Z0-9\-]+", part.upper())
+        kept = [w for w in words if w not in salt]
+        out.add(" ".join(kept) if kept else " ".join(words))
+    return "; ".join(sorted(x for x in out if x))

@@ -4,6 +4,20 @@ Every change to `config/*.yaml` needs an entry here: date, what changed, why, an
 config hash (`python -c "from engine.config import config_files_hash as h; print(h())"`).
 A test fails when the current hash is not listed. Newest entry first.
 
+## 2026-12-09 (b): ingredient key, NDC excluded file, shortage age (audit decisions 3, 4, 5)
+- rules.yaml ingredient_key.salt_words: drug groups use a salt-free ingredient key (VANCOMYCIN and
+  VANCOMYCIN HYDROCHLORIDE are one group). Raw substance_names stays in product and package;
+  molecule_summary.molecule_spellings lists the raw spellings; new tab ingredient_key_review lists every
+  merge for a person to check. Esters (DECANOATE) are not salts. Full Dec 9 data: 774 -> 712 drug groups.
+  SCOPE CHANGE: G1 applies once (previous day rebuilt, signals held).
+- sources.yaml ndc_excluded (role raw_only_excluded): FDA NDC excluded zip, archived daily in the raw
+  layer, never joined. run_metrics gets excluded_anda_injectable_* counts (rows and product codes).
+  Full Dec 9 data: 251 ANDA injectable records ended in the last 12 months, all flag D.
+- rules.yaml scope_exclude_sources: + ndc_excluded (it does not decide which rows exist).
+- molecule_summary: shortage_age_years and resolution_context (median length of resolved FDA shortages,
+  with its sample size; FDA update date used as the end date, a proxy). No prediction.
+- config hash: 60bccbe8294b
+
 ## 2026-12-09: shortage + trend score, precedents (connect the dots)
 - rules.yaml launch_potential (Jonathan, Dec 9): a shortage is not where the market goes next; it says
   a need or a flow is changing. A demand shortage can mean the ship has sailed (others already

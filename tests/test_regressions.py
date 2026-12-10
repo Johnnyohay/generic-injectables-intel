@@ -58,7 +58,7 @@ def test_sodium_chloride_shortage_never_flags_other_products(tmp_path):
     assert pv.loc["000338-5555-10", "fda_shortage_records"] == 0
     ms = j["molecule_summary"].set_index("molecule")
     assert not ms.loc["SODIUM CHLORIDE", "on_fda_list"]
-    assert ms.loc["DEXTROSE MONOHYDRATE; SODIUM CHLORIDE", "on_fda_list"]
+    assert ms.loc["DEXTROSE; SODIUM CHLORIDE", "on_fda_list"]     # ingredient key (Dec 9): salt words removed
 
 
 def test_northstar_furosemide_repeat_inside_one_record_is_one_row(tmp_path):
@@ -144,7 +144,7 @@ def test_vancomycin_one_dosage_form_group(tmp_path):
                     form="INJECTION, POWDER, FOR SOLUTION", ingredients=["VANCOMYCIN HYDROCHLORIDE"])
     j, _ = _groups_run(tmp_path, [a, b], {})
     ms = j["molecule_summary"]
-    v = ms[ms.molecule == "VANCOMYCIN HYDROCHLORIDE"]
+    v = ms[ms.molecule == "VANCOMYCIN"]                      # ingredient key (Dec 9)
     assert len(v) == 1 and v.iloc[0].dosage_form_group == "powder for injection"
     assert v.iloc[0].n_holders == 2                                     # both holders counted in one group
     assert "INJECTION, POWDER, FOR SOLUTION" in v.iloc[0].dosage_forms_raw   # raw spellings kept
@@ -164,7 +164,7 @@ def test_cefotaxime_bare_injection_resolved_from_label_title(tmp_path):
                                                         "leu": "LEUCOVORIN CALCIUM INJECTION, USP Rx only",
                                                         "unk": "Heparin Lock Flush Solution"})
     ms = j["molecule_summary"]
-    assert list(ms[ms.molecule == "CEFOTAXIME SODIUM"].dosage_form_group) == ["powder for injection"]
+    assert list(ms[ms.molecule == "CEFOTAXIME"].dosage_form_group) == ["powder for injection"]
     p = j["product"].set_index("product_ndc")
     assert p.loc["63323-631", "dosage_form_group"] == "solution for injection"
     assert p.loc["0409-2222", "dosage_form_group"] == "unspecified"   # title does not settle it

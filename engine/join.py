@@ -155,8 +155,11 @@ def build(cfg, adapted: dict, company_map: pd.DataFrame = None) -> dict:
         n = recall_link.groupby("product_id").recall_number.nunique()
         product["recalls_recent"] = product.product_id.map(n).fillna(0).astype(int)
 
+    # Drug group key (decision Dec 9): salt-free ingredient key next to the raw substance_names.
+    salt = cfg["rules"].get("ingredient_key", {}).get("salt_words", [])
+    product["ingredient_key"] = product["substance_names"].fillna("").map(lambda s: N.ingredient_key(s, salt))
     # PACKAGE VIEW: primary table, one row per package code, product fields attached by record
-    pcols = ["product_id", "product_ndc", "generic_name", "brand_name", "substance_names", "strengths",
+    pcols = ["product_id", "product_ndc", "generic_name", "brand_name", "substance_names", "ingredient_key", "strengths",
              "dosage_form", "dosage_form_group", "route", "marketing_category", "labeler_name", "company", "appl_key",
              "application_holder", "holder_company", "holder_found_in_orange_book", "therapeutic_area",
              "therapeutic_classes", "appl_approval_date", "appl_sponsor", "recalls_recent",
@@ -170,6 +173,8 @@ def build(cfg, adapted: dict, company_map: pd.DataFrame = None) -> dict:
     # shortage join (FDA, then ASHP)
     statuses = {s.lower() for s in cfg["rules"]["signals"].get("shortage_statuses", ["current"])}
     shortage, links = match_shortages(shortage, package_view)
+    if shortage is not None and not shortage.empty and "substance_names" in shortage:
+        shortage["ingredient_key"] = shortage["substance_names"].fillna("").map(lambda s: N.ingredient_key(s, salt))
     if shortage is not None and not shortage.empty:
         shortage["therapeutic_classes"] = classes.tag_shortages(cfg, shortage)
     if not links.empty:
@@ -205,14 +210,14 @@ def build(cfg, adapted: dict, company_map: pd.DataFrame = None) -> dict:
     if not molecule.empty:   # recalls per drug group: unique recall reports, not package rows
         molecule["recalls_recent"] = 0
         if not recall_link.empty:
-            g = package_view.assign(molecule=package_view.substance_names)[["product_id", "molecule", "dosage_form_group"]].drop_duplicates()
+            g = package_view.assign(molecule=package_view.ingredient_key)[["product_id", "molecule", "dosage_form_group"]].drop_duplicates()
             n = recall_link.merge(g, on="product_id").groupby(["molecule", "dosage_form_group"]).recall_number.nunique().rename("n").reset_index()
             molecule = molecule.drop(columns="recalls_recent").merge(n, on=["molecule", "dosage_form_group"], how="left")
             molecule["recalls_recent"] = molecule.pop("n").fillna(0).astype(int)
     prec = pd.DataFrame()
     if not molecule.empty:   # Dec 9: earlier cases of shortage -> new generic entrant -> outcome
         from . import precedents
-        p = package_view.assign(molecule=package_view.substance_names)
+        p = package_view.assign(molecule=package_view.ingredient_key)
         p["holder_or_labeler"] = p["holder_company"].where(p["holder_company"].fillna("") != "", "LABELER:" + p["company"].fillna(""))
         if "market" not in p:
             p["market"] = "generic"
@@ -220,7 +225,15 @@ def build(cfg, adapted: dict, company_map: pd.DataFrame = None) -> dict:
         prec = precedents.build(molecule, shortage, links, package_view, generic_entries(p), cfg,
                                 pd.Timestamp.today().strftime("%Y-%m-%d"))
         molecule = precedents.add_to_summary(molecule, prec)
+        from . import insights as _ins
+        molecule = _ins.add_resolution(molecule, _ins.resolution_reference(shortage), pd.Timestamp.today().strftime("%Y-%m-%d"))
+    # Review list: every ingredient key that joins more than one raw spelling (a person checks the merges).
+    rv = product.groupby("ingredient_key").agg(
+        raw_spellings=("substance_names", lambda x: " | ".join(sorted(set(x)))),
+        n_spellings=("substance_names", "nunique"), n_product_records=("product_id", "nunique")).reset_index()
+    rv = rv[rv.n_spellings > 1].sort_values("n_product_records", ascending=False)
     return {
+        "ingredient_key_review": rv,
         "precedents": prec,
         "package": package_view,
         "product": product,
@@ -239,7 +252,7 @@ def molecule_summary(cfg, pv, shortage, links, ashp, ashp_links, statuses):
     if pv.empty:
         return pd.DataFrame()
     thin = cfg["rules"]["signals"]["thin_competition_max_holders"]
-    p = pv.assign(molecule=pv["substance_names"])
+    p = pv.assign(molecule=pv["ingredient_key"] if "ingredient_key" in pv else pv["substance_names"])
     if "dosage_form_group" not in p:
         p["dosage_form_group"] = p["dosage_form"]
     holder = p["holder_company"].where(p["holder_company"].fillna("") != "", "LABELER:" + p["company"].fillna(""))
@@ -254,6 +267,7 @@ def molecule_summary(cfg, pv, shortage, links, ashp, ashp_links, statuses):
         p["market"] = "generic"
     g = p.groupby(keys).agg(
         dosage_forms_raw=("dosage_form", lambda s: "; ".join(sorted(set(s)))),
+        molecule_spellings=("substance_names", lambda s: " | ".join(sorted(set(s)))),
         therapeutic_area=("therapeutic_area", "first"),
         n_packages=("package_ndc_642", "nunique"),
         n_products=("product_ndc_642", "nunique"),

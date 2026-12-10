@@ -13,7 +13,7 @@ therapeutic_areas:
 
 # Sources that only ADD columns and never decide which rows exist (guardrail G1): they are left
 # out of the scope hash, so adding or changing one is not a scope change.
-scope_exclude_sources: [drugs_at_fda, recalls_openfda, radar_hub]
+scope_exclude_sources: [drugs_at_fda, recalls_openfda, radar_hub, ndc_excluded]
 
 approvals:
   recent_months: 24      # "new entrant" window for ANDA approvals in molecule_summary
@@ -128,3 +128,13 @@ precedents:
     same_form: 1                   # same dosage_form_group
     similar_holders: 1
     similar_duration: 1
+
+# Decision Dec 9: drug groups use a salt-free ingredient key (raw substance_names is kept next to it,
+# and molecule_summary.molecule_spellings lists every raw spelling). A part made only of these words
+# (for example SODIUM CHLORIDE) is kept as it is. Every merge is listed in the ingredient_key_review tab.
+# Esters are not salts (DECANOATE: haloperidol decanoate is a depot, haloperidol lactate is not): not listed.
+ingredient_key:
+  salt_words: [HYDROCHLORIDE, HCL, SODIUM, POTASSIUM, SULFATE, PHOSPHATE, ACETATE, CITRATE, MESYLATE, TARTRATE,
+               BROMIDE, CHLORIDE, SUCCINATE, LACTATE, MALEATE, CALCIUM, MAGNESIUM, DISODIUM, MONOHYDRATE,
+               DIHYDRATE, ANHYDROUS, TROMETHAMINE, BESYLATE, FUMARATE, GLUCONATE, EDISYLATE,
+               METHYLSULFATE, HYCLATE, PENTAHYDRATE, TRIHYDRATE, MONOBASIC, DIBASIC, HEPTAHYDRATE, HEXAHYDRATE]

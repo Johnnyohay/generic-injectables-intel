@@ -40,7 +40,7 @@ def shortage_facts(shortage: pd.DataFrame, links: pd.DataFrame, pv: pd.DataFrame
             sh[c] = ""
     sh = sh.fillna("")
     x = links[["shortage_row", "package_ndc_642"]].merge(sh.drop(columns=["package_ndc_642"], errors="ignore"), on="shortage_row").merge(
-        pv.assign(molecule=pv.substance_names)[["package_ndc_642"] + KEYS].drop_duplicates(), on="package_ndc_642")
+        pv.assign(molecule=pv.ingredient_key if "ingredient_key" in pv else pv.substance_names)[["package_ndc_642"] + KEYS].drop_duplicates(), on="package_ndc_642")
     x["cause"] = x.shortage_reason.map(lambda r: reasons.get(r, r.lower()) if r else "")
     since = _months_ago(today or date.today().isoformat(), leaving_months)
     out = []
@@ -172,3 +172,35 @@ def add(g: pd.DataFrame, facts: pd.DataFrame, cfg: dict, today: str, entries: pd
     g["holders_average"] = avg
     g = g.drop(columns=["demand_records", "reasons", "discontinuing", "resolved", "unavailable", "first_posted", "leaving"])
     return g, avg
+
+
+def resolution_reference(shortage: pd.DataFrame) -> dict:
+    """D5 (decision Dec 9): how long FDA shortages lasted when they were resolved. No prediction.
+    End date = update_date of a record with status resolved (FDA gives no separate end date: a proxy).
+    Returns median years, number of records and number of distinct drugs (the sample size)."""
+    if shortage is None or shortage.empty or "status_std" not in shortage:
+        return {"median_years": "", "records": 0, "drugs": 0}
+    r = shortage[shortage.status_std == "resolved"]
+    start = pd.to_datetime(r.initial_posting_date.map(iso), errors="coerce")
+    end = pd.to_datetime(r.update_date.map(iso), errors="coerce")
+    yrs = ((end - start).dt.days / 365.25).dropna()
+    yrs = yrs[yrs >= 0]
+    if yrs.empty:
+        return {"median_years": "", "records": 0, "drugs": 0}
+    drugs = r.loc[yrs.index].get("ingredient_key", r.loc[yrs.index].generic_name).nunique()
+    return {"median_years": round(float(yrs.median()), 1), "records": int(len(yrs)), "drugs": int(drugs)}
+
+
+def add_resolution(m: pd.DataFrame, ref: dict, today: str) -> pd.DataFrame:
+    """shortage_age_years (today - shortage_first_posted) and resolution_context (text with the sample size)."""
+    m = m.copy()
+    first = m.get("shortage_first_posted", pd.Series("", index=m.index)).fillna("")
+    age = [round((pd.Timestamp(today) - pd.Timestamp(f)).days / 365.25, 1) if f else "" for f in first]
+    m["shortage_age_years"] = age
+    if ref.get("records"):
+        base = (f"resolved FDA shortages lasted a median of {ref['median_years']} years "
+                f"({ref['records']} records, {ref['drugs']} drugs; end date = FDA update date, a proxy)")
+        m["resolution_context"] = [f"on the FDA list {a} years; {base}" if a != "" else "" for a in age]
+    else:
+        m["resolution_context"] = ""
+    return m

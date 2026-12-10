@@ -216,6 +216,11 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
     report = pd.DataFrame(report, columns=dq.COLUMNS)
 
     metrics = run_metrics(today, adapted, joined, sig, company_map, scope_change, suppressed, compare_note)
+    xsrc = next((k for k, v in srcs.items() if v.get("role") == "raw_only_excluded"), None)
+    if xsrc and files.get(xsrc):
+        from . import excluded
+        extra = excluded.metrics(files[xsrc], adapted.get("application"), today)
+        metrics = pd.concat([metrics, pd.DataFrame([{"run_date": today, "metric": k, "value": v} for k, v in extra])], ignore_index=True)
     run_info = pd.DataFrame(
         [{"run_date": today, "source": s, "status": st, "files": n, "change": c} for s, st, n, c in log]
         + [{"run_date": today, "source": "areas_active", "status": ", ".join(a["name"] for a in active_areas(cfg)) or "none (all generic injectables)", "files": "", "change": ""},
