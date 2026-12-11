@@ -73,6 +73,11 @@ def read_company_map(sh) -> pd.DataFrame:
     return pd.DataFrame(recs).astype(str) if recs else pd.DataFrame(columns=HUMAN_TABS["company_map"])
 
 
+def read_tab(sh, name) -> pd.DataFrame:
+    recs = _tab(sh, name).get_all_values()
+    return pd.DataFrame(recs[1:], columns=recs[0]) if recs else pd.DataFrame()
+
+
 def append_company_suggestions(sh, rows: pd.DataFrame):
     """AI suggestions are appended with status = pending. Existing rows are never changed."""
     if rows is None or rows.empty:

@@ -3,4 +3,5 @@ pyyaml>=6.0
 requests>=2.31
 gspread>=6.0
 google-auth>=2.20
+google-cloud-bigquery>=3.20
 pytest>=8.0

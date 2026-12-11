@@ -28,6 +28,7 @@ jobs:
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           SHEET_ID: ${{ secrets.SHEET_ID }}
+          BQ_DATASET: intel                 # BigQuery copy of every table (engine/bq.py)
           OPENFDA_API_KEY: ${{ secrets.OPENFDA_API_KEY }}     # optional
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }} # optional, only if ai.enabled
           GH_TOKEN: ${{ github.token }}     # G1: restore the previous day's raw from release raw-archive
@@ -55,6 +56,9 @@ jobs:
           git add data/snapshots data/state.json data/label_titles.json
           git diff --cached --quiet || git commit -m "Daily snapshot $(date -u +%F)"
           git pull --rebase -q && git push
+      - name: Fail if the BigQuery copy failed (the Sheet and the snapshot are already saved)
+        run: |
+          if [ -f data/bq_failed ]; then cat data/bq_failed; exit 1; fi
       - name: Tell the owner when the run fails (one open issue at a time)
         if: failure()
         env:

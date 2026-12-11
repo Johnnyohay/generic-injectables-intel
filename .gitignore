@@ -13,3 +13,4 @@ CLAUDE.local.md
 *.pdf
 *.docx
 data/state.json.local
+data/bq_failed

@@ -260,12 +260,31 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
                 if attempt == 2 or not isinstance(e, (requests.exceptions.ConnectionError, ConnectionError)):
                     raise
                 time.sleep(10 * (attempt + 1))
+    _write_bq(data_dir, today, joined, report, recon, run_info, metrics, sig,
+              {"ashp_manual": ashp_df, "company_map": company_map,
+               "verification_log": sheets.read_tab(sheet, "verification_log") if sheet is not None else None})
     state_file.parent.mkdir(parents=True, exist_ok=True)
     state_file.write_text(json.dumps(state, indent=2))
     print(run_info.to_string(index=False))
     print(metrics.to_string(index=False))
     print(report[report.status != "PASS"].to_string(index=False) if (report.status != "PASS").any() else "dq_report: all PASS")
     return joined, sig
+
+
+def _write_bq(data_dir: Path, today: str, joined, report, recon, run_info, metrics, sig, human: dict):
+    """BigQuery copy (only when BQ_DATASET is set). A failure does not stop the run: the Sheet and the
+    snapshot are already written. It leaves data/bq_failed, and the workflow fails after the commit."""
+    from . import bq
+    marker = data_dir / "bq_failed"
+    marker.unlink(missing_ok=True)
+    if not bq.enabled():
+        return
+    try:
+        bq.write_run(today, joined, report, recon, run_info, metrics, sig, human)
+        print("BigQuery: written")
+    except Exception as e:                       # noqa: BLE001 (reported, then the workflow fails)
+        marker.write_text(f"{today}: {type(e).__name__}: {e}\n")
+        print(f"::error::BigQuery write failed: {type(e).__name__}: {e}")
 
 
 def _stop(data_dir: Path, today: str, report: pd.DataFrame, recon: pd.DataFrame):
