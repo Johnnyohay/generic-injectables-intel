@@ -4,6 +4,13 @@ Every change to `config/*.yaml` needs an entry here: date, what changed, why, an
 config hash (`python -c "from engine.config import config_files_hash as h; print(h())"`).
 A test fails when the current hash is not listed. Newest entry first.
 
+## 2026-12-12: AI analyst (owner request)
+- rules.yaml analyst: enabled, provider xai (Grok), model grok-4, key XAI_API_KEY. Skipped when the key is not set.
+- countries.json: ISO3 country list (Natural Earth 110m plus 14 small countries). The AI country tags are checked against it.
+- Tags radar stories with country and theme (radar_geo) and writes checked insights (ai_insights). Context only:
+  no change to rows, joins, ranking or signals. Not part of the scope hash, so no scope change.
+- config hash: 83c2e166d326
+
 ## 2026-12-09 (g): signal hold off
 - rules.yaml signals.hold: false. The owner approved the final run. Not part of the scope hash, so no scope change.
 - config hash: 0e048e6a7cf0

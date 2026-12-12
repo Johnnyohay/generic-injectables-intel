@@ -31,6 +31,7 @@ jobs:
           BQ_DATASET: intel                 # BigQuery copy of every table (engine/bq.py)
           OPENFDA_API_KEY: ${{ secrets.OPENFDA_API_KEY }}     # optional
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }} # optional, only if ai.enabled
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}             # AI analyst (rules.yaml analyst), skipped if not set
           GH_TOKEN: ${{ github.token }}     # G1: restore the previous day's raw from release raw-archive
         # A source can be down for a few minutes: try 3 times, 5 minutes apart. A BLOCK repeats and fails.
         run: |

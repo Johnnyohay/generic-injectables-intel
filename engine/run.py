@@ -191,6 +191,16 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
         joined["molecule_summary"] = radar.combine(ms)
         joined["radar_mentions"] = mentions
 
+    # AI analyst (owner request Dec 12): radar stories -> country + theme, and checked insights.
+    # Context only: it never changes the ranking or the signals. Off unless rules.yaml analyst.enabled.
+    from . import analyst
+    stories = radar.load(files[rsrc[0]]) if rsrc and files.get(rsrc[0]) else []
+    try:
+        analyst_metrics = analyst.run_step(cfg, joined, stories, data_dir / "snapshots", today)
+    except Exception as e:  # noqa: BLE001 (the AI step must never stop the daily run)
+        print(f"::warning::AI analyst step failed: {type(e).__name__}: {e}")
+        analyst_metrics = {"analyst_enabled": 0, "analyst_failed": 1}
+
     # ---- G1: scope change -> rebuild previous day with current config, suppress signals ----
     scope = scope_hash(cfg)
     prev_day = signals.previous_day(snap_dir, today)
@@ -227,6 +237,7 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
     report = pd.DataFrame(report, columns=dq.COLUMNS)
 
     metrics = run_metrics(today, adapted, joined, sig, company_map, scope_change, suppressed, compare_note)
+    metrics = pd.concat([metrics, pd.DataFrame([{"run_date": today, "metric": k, "value": v} for k, v in analyst_metrics.items()])], ignore_index=True)
     xsrc = next((k for k, v in srcs.items() if v.get("role") == "raw_only_excluded"), None)
     if xsrc and files.get(xsrc):
         from . import excluded

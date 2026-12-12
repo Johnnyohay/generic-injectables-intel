@@ -79,6 +79,18 @@ ai:
   model: claude-sonnet-5-5
   api_key_env: ANTHROPIC_API_KEY
 
+# Dec 12 (owner request): AI analyst in the daily run (engine/analyst.py).
+# 1. Tags each radar news story with a country (ISO3, checked against config/countries.json) and a theme.
+# 2. Writes 3 to 6 insights from the engine's own tables. Code checks every number and drug name
+#    against the data; an insight that fails is dropped. Output: ai_insights and radar_geo tabs,
+#    ai_written = TRUE, verified = FALSE. It never changes the ranking or the signals.
+# Needs the API key below as a GitHub secret. Without the key the step is skipped.
+analyst:
+  enabled: true
+  provider: xai                  # xai (Grok) or anthropic
+  model: grok-4
+  api_key_env: XAI_API_KEY
+
 # Dec 8: generic vs non-generic. Marketing category (NDC) -> market.
 market_by_category:
   ANDA: generic

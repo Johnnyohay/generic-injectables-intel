@@ -28,7 +28,7 @@ import pandas as pd
 
 from . import sheets
 
-HISTORY = ["molecule_summary", "package", "shortage_fda", "product"]
+HISTORY = ["molecule_summary", "package", "shortage_fda", "product", "ai_insights"]
 SIGNAL_KEY = ["signal_date", "signal_type", "entity_key"]
 RENEW_DAYS = 59
 

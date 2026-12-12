@@ -1,0 +1,318 @@
+"""AI analyst (owner request Dec 12): reads the day's data and writes two tables.
+
+1. radar_geo: each radar news story tagged with the country where the event happens and a theme,
+   so the dashboard can show a world map. The radar feed has no country field; the model reads the
+   title and the text. Tags are kept in data/snapshots/radar_geo.csv, so a story is tagged once.
+2. ai_insights: 3 to 6 short insights from a fact pack built from the engine's own tables.
+   Every number and every drug group in an insight is checked against the fact pack by code.
+   An insight that fails the check is dropped and counted in run_metrics.
+
+Rules:
+- Context only. It never changes the scope, the joins, the ranking (launch_potential) or the signals.
+- Output is marked ai_written = TRUE, verified = FALSE. A person checks it.
+- Off unless config rules.yaml -> analyst.enabled is true AND the API key is set.
+- Provider: xai (Grok, OpenAI-style API) or anthropic. Set in rules.yaml -> analyst.
+"""
+import json
+import os
+import re
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+GEO_COLUMNS = ["story_id", "story_date", "story_title", "story_url", "source_name", "story_type", "radar_sectors",
+               "country_iso3", "country_name", "theme", "relevance", "why_it_matters", "provider", "model", "tagged_on"]
+INSIGHT_COLUMNS = ["run_date", "rank", "category", "headline", "detail", "so_what", "drug_groups", "figures",
+                   "check", "ai_written", "verified", "provider", "model"]
+THEMES = ["shortage", "supply and manufacturing", "recall and quality", "approval and regulation",
+          "pricing and policy", "antimicrobial resistance", "clinical and research", "market and deals", "other"]
+CATEGORIES = ["opportunity", "supply risk", "competition", "change since last run", "world news", "data caution"]
+GEO_FILE = "radar_geo.csv"
+GLOBAL = "WLD"
+
+
+# ---------------------------------------------------------------- model call
+
+def _settings(cfg: dict) -> dict:
+    a = dict(cfg["rules"].get("analyst", {}) or {})
+    a.setdefault("provider", "xai")
+    a.setdefault("model", "grok-4")
+    a.setdefault("api_key_env", "XAI_API_KEY" if a["provider"] == "xai" else "ANTHROPIC_API_KEY")
+    return a
+
+
+def enabled(cfg: dict) -> bool:
+    a = _settings(cfg)
+    return bool(a.get("enabled")) and bool(os.environ.get(a["api_key_env"]))
+
+
+def ask(cfg: dict, system: str, user: str, max_tokens: int = 4000) -> str:
+    """One model call. Returns the reply text. Raises on an HTTP error."""
+    a = _settings(cfg)
+    key = os.environ[a["api_key_env"]]
+    if a["provider"] == "xai":
+        r = requests.post(a.get("url", "https://api.x.ai/v1/chat/completions"),
+                          headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                          json={"model": a["model"], "temperature": 0.2, "max_tokens": max_tokens,
+                                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]},
+                          timeout=180)
+        r.raise_for_status()
+        return r.json()["choices"][0]["message"]["content"]
+    if a["provider"] == "anthropic":
+        r = requests.post("https://api.anthropic.com/v1/messages",
+                          headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+                          json={"model": a["model"], "max_tokens": max_tokens, "system": system,
+                                "messages": [{"role": "user", "content": user}]},
+                          timeout=180)
+        r.raise_for_status()
+        body = r.json()
+        return next(b["text"] for b in body.get("content", []) if b.get("type") == "text")
+    raise ValueError(f"unknown analyst provider {a['provider']}")
+
+
+def parse_json(text: str):
+    """The first JSON object or list in the reply (models can wrap it in a code fence)."""
+    text = re.sub(r"^```(json)?|```$", "", text.strip(), flags=re.M)
+    starts = [i for i in (text.find("{"), text.find("[")) if i >= 0]
+    if not starts:
+        raise ValueError("no JSON in reply")
+    s = min(starts)
+    e = max(text.rfind("}"), text.rfind("]"))
+    return json.loads(text[s:e + 1])
+
+
+# ---------------------------------------------------------------- 1. radar stories -> country + theme
+
+GEO_SYSTEM = (
+    "You tag pharmaceutical news stories. For each story, give the country where the event happens "
+    "(ISO 3166-1 alpha-3 code, for example USA, IND, NGA, GBR). Use WLD when the story is global or about "
+    "many countries, and an empty string when the text does not say. Do not guess from the source name alone. "
+    "Pick one theme from this list: " + ", ".join(THEMES) + ". "
+    "relevance: 2 = directly about injectable or hospital drugs, their supply, shortages, quality or approvals; "
+    "1 = pharma context (policy, pricing, resistance trends); 0 = not about medicines. "
+    "why: one short plain sentence on why it matters for a generic injectable supplier, using only the story text. "
+    "Return JSON only: {\"tags\": [{\"id\": ..., \"country\": ..., \"theme\": ..., \"relevance\": 0, \"why\": ...}]}"
+)
+
+
+def tag_stories(cfg: dict, stories: list, known: pd.DataFrame, countries: dict, today: str) -> pd.DataFrame:
+    """Tags only the stories not in `known`. countries: {ISO3: name} for the check."""
+    a = _settings(cfg)
+    done = set(known.story_id) if known is not None and not known.empty else set()
+    todo = [s for s in stories if s.get("id") and s["id"] not in done]
+    rows = []
+    for i in range(0, len(todo), 40):
+        batch = todo[i:i + 40]
+        payload = [{"id": s["id"], "title": s.get("title", ""), "text": str(s.get("body", ""))[:400],
+                    "source": (s.get("src") or {}).get("t", ""), "orgs": s.get("orgs") or s.get("companies") or []}
+                   for s in batch]
+        try:
+            tags = parse_json(ask(cfg, GEO_SYSTEM, json.dumps(payload, ensure_ascii=False))).get("tags", [])
+        except Exception as e:  # noqa: BLE001 (one failed batch must not stop the run)
+            print(f"analyst: radar tagging batch failed: {type(e).__name__}: {e}")
+            continue
+        by_id = {t.get("id"): t for t in tags if isinstance(t, dict)}
+        for s in batch:
+            t = by_id.get(s["id"])
+            if not t:
+                continue
+            iso = str(t.get("country", "")).upper().strip()
+            iso = iso if iso == GLOBAL or iso in countries else ""
+            theme = t.get("theme") if t.get("theme") in THEMES else "other"
+            try:
+                rel = max(0, min(2, int(t.get("relevance", 0))))
+            except (TypeError, ValueError):
+                rel = 0
+            rows.append({"story_id": s["id"], "story_date": s.get("d", ""), "story_title": s.get("title", ""),
+                         "story_url": (s.get("src") or {}).get("u", ""), "source_name": (s.get("src") or {}).get("t", ""),
+                         "story_type": s.get("type", ""), "radar_sectors": ", ".join(s.get("sectors") or []),
+                         "country_iso3": iso, "country_name": "Global" if iso == GLOBAL else countries.get(iso, ""),
+                         "theme": theme, "relevance": rel, "why_it_matters": _clean(t.get("why", "")),
+                         "provider": a["provider"], "model": a["model"], "tagged_on": today})
+    new = pd.DataFrame(rows, columns=GEO_COLUMNS)
+    allrows = pd.concat([known, new], ignore_index=True) if known is not None and not known.empty else new
+    return allrows.drop_duplicates("story_id", keep="last")
+
+
+# ---------------------------------------------------------------- 2. fact pack -> insights
+
+def _n(s, default=0):
+    try:
+        return int(float(s))
+    except (TypeError, ValueError):
+        return default
+
+
+def fact_pack(joined: dict, prev_ms, geo: pd.DataFrame, today: str, prev_day: str = "") -> dict:
+    """The only facts the model may use. Small enough for one call."""
+    ms = joined["molecule_summary"].copy()
+    ms["lp"] = ms.get("launch_potential", pd.Series(0, index=ms.index)).map(_n)
+    sh = joined.get("shortage_fda", pd.DataFrame())
+    cnt = lambda col: {str(k): int(v) for k, v in ms[col].fillna("").astype(str).str.split(":").str[0]
+                       .str.split(",").str[0].str.strip().replace("", "none").value_counts().head(8).items()} if col in ms else {}
+    top = ms.sort_values(["lp", "molecule"], ascending=[False, True]).head(25)
+    keep = ["molecule", "dosage_form_group", "therapeutic_classes", "launch_potential", "n_holders_rx", "market_type",
+            "on_fda_list", "shortage_first_posted", "shortage_driver", "supply_label", "trend", "radar_label"]
+    facts = {
+        "run_date": today,
+        "totals": {
+            "drug_groups": len(ms),
+            "on_fda_shortage_list": int(ms.get("on_fda_list", pd.Series(dtype=bool)).astype(str).str.upper().eq("TRUE").sum()),
+            "thin_competition": int(ms.get("thin_competition", pd.Series(dtype=bool)).astype(str).str.upper().eq("TRUE").sum()),
+            "launch_potential_7_or_more": int((ms.lp >= 7).sum()),
+            "fda_shortage_records": len(sh),
+            "fda_shortage_current": int((sh.get("status_std", pd.Series(dtype=str)) == "current").sum()),
+            "fda_shortage_discontinuing": int((sh.get("status_std", pd.Series(dtype=str)) == "discontinuing").sum()),
+        },
+        "trend_counts": cnt("trend"),
+        "supply_label_counts": cnt("supply_label"),
+        "shortage_driver_counts": cnt("shortage_driver"),
+        "market_type_counts": cnt("market_type"),
+        "top_25_by_launch_potential": [{k: str(r.get(k, "")) for k in keep if k in top} for _, r in top.iterrows()],
+    }
+    if "status_std" in sh and "company_name" in sh:
+        d = sh[sh.status_std == "discontinuing"]
+        facts["companies_discontinuing_most_records"] = {str(k): int(v) for k, v in d.company_name.value_counts().head(8).items()}
+    pm = prev_ms
+    if pm is not None and not pm.empty and "launch_potential" in pm:
+        a = ms.set_index(["molecule", "dosage_form_group"])
+        b = pm.set_index(["molecule", "dosage_form_group"])
+        both = a.index.intersection(b.index)
+        moved = []
+        for k in both:
+            x, y = _n(a.at[k, "launch_potential"]), _n(b.at[k, "launch_potential"])
+            if x != y:
+                moved.append({"molecule": k[0], "dosage_form_group": k[1], "before": y, "now": x})
+        facts["changes_since"] = prev_day
+        facts["launch_potential_changes"] = sorted(moved, key=lambda m: -abs(m["now"] - m["before"]))[:12]
+        facts["new_drug_groups"] = len(a.index.difference(b.index))
+        facts["dropped_drug_groups"] = len(b.index.difference(a.index))
+    if geo is not None and not geo.empty:
+        g = geo[geo.relevance.map(_n) >= 1]
+        facts["world_news_last_30_days"] = {
+            "stories_pharma_relevant": len(g),
+            "by_country": {str(k): int(v) for k, v in g[g.country_name != ""].country_name.value_counts().head(12).items()},
+            "by_theme": {str(k): int(v) for k, v in g.theme.value_counts().items()},
+            "examples": [{"country": r.country_name, "theme": r.theme, "title": r.story_title[:140], "date": r.story_date}
+                         for r in g.sort_values("story_date", ascending=False).head(15).itertuples()],
+        }
+    rm = joined.get("radar_mentions")
+    if rm is not None and not rm.empty:
+        facts["drug_groups_in_the_news"] = [{"molecule": r.molecule, "label": r.label, "title": str(r.story_title)[:140]}
+                                            for r in rm.itertuples()][:10]
+    return facts
+
+
+INSIGHT_SYSTEM = (
+    "You are a market analyst for a company that wants to launch a generic injectable drug in the US hospital market. "
+    "You get a fact pack from a data engine built on public FDA sources plus world pharma news. "
+    "Write 3 to 6 insights that tell the bottom line: where the openings are, what risk is rising, what changed, "
+    "and what the world news means for supply. Each insight must connect at least two facts; do not restate one number. "
+    "Strict rules: use ONLY numbers and drug names that appear in the fact pack, written exactly as given. "
+    "No outside knowledge, no prices, no forecasts, no company advice beyond what the facts support. "
+    "Plain short sentences. No em dashes. "
+    "category: one of " + ", ".join(CATEGORIES) + ". "
+    "drug_groups: the molecule names you mention, exactly as in the fact pack (empty list if none). "
+    "Return JSON only: {\"insights\": [{\"category\": ..., \"headline\": ... (max 14 words), "
+    "\"detail\": ... (max 50 words), \"so_what\": ... (max 25 words), \"drug_groups\": [...]}]}"
+)
+
+NUM = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?%?")
+
+
+def _numbers(text: str) -> set:
+    return {m.replace(",", "").rstrip("%") for m in NUM.findall(text or "")}
+
+
+def check(ins: dict, facts: dict, molecules: set) -> str:
+    """'' when the insight passes; else the reason it is dropped."""
+    pack = json.dumps(facts, ensure_ascii=False)
+    allowed = _numbers(pack)
+    text = " ".join(str(ins.get(k, "")) for k in ("headline", "detail", "so_what"))
+    for n in _numbers(text):
+        if n not in allowed and not (len(n) == 4 and n.startswith("20")):   # years are fine
+            return f"number {n} is not in the data"
+    for m in ins.get("drug_groups") or []:
+        if str(m).upper() not in molecules:
+            return f"drug group {m} is not in the data"
+    if not ins.get("headline"):
+        return "no headline"
+    return ""
+
+
+def write_insights(cfg: dict, facts: dict, molecules: set, today: str) -> tuple:
+    """Returns (insights table, number dropped)."""
+    a = _settings(cfg)
+    try:
+        got = parse_json(ask(cfg, INSIGHT_SYSTEM, json.dumps(facts, ensure_ascii=False), 3000)).get("insights", [])
+    except Exception as e:  # noqa: BLE001
+        print(f"analyst: insights failed: {type(e).__name__}: {e}")
+        return pd.DataFrame(columns=INSIGHT_COLUMNS), 0
+    rows, dropped = [], 0
+    for ins in got[:6]:
+        if not isinstance(ins, dict):
+            continue
+        why = check(ins, facts, molecules)
+        if why:
+            dropped += 1
+            print(f"analyst: dropped insight ({why}): {ins.get('headline', '')}")
+            continue
+        rows.append({"run_date": today, "rank": len(rows) + 1,
+                     "category": ins.get("category") if ins.get("category") in CATEGORIES else "opportunity",
+                     "headline": _clean(ins.get("headline")), "detail": _clean(ins.get("detail")),
+                     "so_what": _clean(ins.get("so_what")),
+                     "drug_groups": ", ".join(str(m).upper() for m in ins.get("drug_groups") or []),
+                     "figures": ", ".join(sorted(_numbers(" ".join(str(ins.get(k, "")) for k in ("headline", "detail", "so_what"))))),
+                     "check": "numbers and drug names found in the data", "ai_written": True, "verified": False,
+                     "provider": a["provider"], "model": a["model"]})
+    return pd.DataFrame(rows, columns=INSIGHT_COLUMNS), dropped
+
+
+def _clean(s) -> str:
+    return re.sub("\\s*[\u2014\u2013]\\s*", ", ", str(s or "")).strip()
+
+
+# ---------------------------------------------------------------- run step
+
+def countries() -> dict:
+    """ISO3 -> name, from config/countries.json (the same list the dashboard map draws)."""
+    f = Path(__file__).resolve().parent.parent / "config" / "countries.json"
+    return json.loads(f.read_text()) if f.exists() else {}
+
+
+TRACK = ["molecule", "dosage_form_group", "launch_potential", "trend", "on_fda_list"]
+
+
+def _previous_points(snap_dir: Path, today: str):
+    """The last earlier day's points file (data/snapshots/points_<day>.csv), for 'what changed'."""
+    days = sorted(f.stem.split("_", 1)[1].replace(".csv", "") for f in snap_dir.glob("points_*.csv.gz"))
+    days = [d for d in days if d < today]
+    if not days:
+        return None, ""
+    return pd.read_csv(snap_dir / f"points_{days[-1]}.csv.gz", dtype=str).fillna(""), days[-1]
+
+
+def run_step(cfg: dict, joined: dict, stories: list, snap_dir: Path, today: str) -> dict:
+    """Adds radar_geo and ai_insights to joined. Returns metrics {name: value}.
+    Always saves the day's points file (small), so changes can be found once the step is on."""
+    ms = joined["molecule_summary"]
+    snap_dir.mkdir(parents=True, exist_ok=True)
+    prev_ms, prev_day = _previous_points(snap_dir, today)
+    ms[[c for c in TRACK if c in ms]].to_csv(snap_dir / f"points_{today}.csv.gz", index=False)
+    if not enabled(cfg):
+        return {"analyst_enabled": 0}
+    f = snap_dir / GEO_FILE
+    known = pd.read_csv(f, dtype=str).fillna("") if f.exists() else pd.DataFrame(columns=GEO_COLUMNS)
+    geo = tag_stories(cfg, stories or [], known, countries(), today) if stories else known
+    geo.to_csv(f, index=False)
+    live_ids = {s.get("id") for s in stories or []}
+    geo_now = geo[geo.story_id.isin(live_ids)] if live_ids else geo
+    facts = fact_pack(joined, prev_ms, geo_now, today, prev_day)
+    molecules = set(joined["molecule_summary"].molecule.astype(str).str.upper())
+    ins, dropped = write_insights(cfg, facts, molecules, today)
+    joined["radar_geo"] = geo_now.reset_index(drop=True)
+    joined["ai_insights"] = ins
+    return {"analyst_enabled": 1, "radar_stories_tagged": len(geo_now),
+            "radar_stories_with_country": int((geo_now.country_iso3 != "").sum()),
+            "ai_insights_kept": len(ins), "ai_insights_dropped": dropped}

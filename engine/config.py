@@ -26,13 +26,13 @@ def active_areas(cfg: dict) -> list:
 
 def scope_hash(cfg: dict) -> str:
     """Hash of everything that decides which rows exist and how they link (guardrail G1):
-    sources, mappings, dosage form groups and rules, except the ai section."""
+    sources, mappings, dosage form groups and rules, except the ai and analyst sections."""
     import hashlib
     import json
     skip = set(cfg["rules"].get("scope_exclude_sources") or [])
     # Scores and labels read the rows; they do not decide which rows exist or how they link (Dec 9).
     rules = {k: v for k, v in cfg["rules"].items()
-             if k not in ("ai", "approvals", "scope_exclude_sources", "launch_potential", "precedents", "supply",
+             if k not in ("ai", "analyst", "approvals", "scope_exclude_sources", "launch_potential", "precedents", "supply",
                           "duration_benchmark")}
     if isinstance(rules.get("signals"), dict):   # the owner hold decides what is logged, not which rows exist
         rules["signals"] = {k: v for k, v in rules["signals"].items() if k != "hold"}
