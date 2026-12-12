@@ -1,26 +1,26 @@
 {
   "ndc": {
-    "hash": "46cec613aed19741ea325f099aeadd3693495892bff7400d14dc65d158f58488",
-    "changed_on": "2026-12-09"
+    "hash": "c94068994ad309b53b89baf82253bff36e19d32505233fd0e53b1d5da6a7f0a5",
+    "changed_on": "2026-12-12"
   },
   "shortages_fda": {
-    "hash": "9d0390d7374a812f30835f2a7b19eaac2460810a3d3ae56b3b42b8fb899e67e6",
-    "changed_on": "2026-12-09"
+    "hash": "d43023d8d86337fa45d6a9d3690393d820c12ce32d49ed3228fdf00056ecae96",
+    "changed_on": "2026-12-12"
   },
   "orange_book": {
     "hash": "d4dbc9d85df4fbd78c5e448f130a55b05054f529d2054a46df10735437792241",
     "changed_on": "2026-12-04"
   },
   "drugs_at_fda": {
-    "hash": "f5b7ea2116603cc48f8ecb43cf9aa535033437787f637000c3ae6859e388d3ea",
-    "changed_on": "2026-12-09"
+    "hash": "1a21a97dd442d4172cf8225f3a34af42d7eff7cb86564dac9ed65043d93432ad",
+    "changed_on": "2026-12-12"
   },
   "radar_hub": {
-    "hash": "2a28d0b69f6bfad9e2d18544114c659ddf7ecef48c9b13543a0cd2c2f3ccc7bb",
-    "changed_on": "2026-12-11"
+    "hash": "1512da7dc646e40e3ec702385a595c74552c0a162229d7335ee49f898684cc84",
+    "changed_on": "2026-12-12"
   },
   "ndc_excluded": {
-    "hash": "19cf4c3bffe2fae332005ecf8513c7c9408fef69e7d812b73cd90b02adadb4ce",
-    "changed_on": "2026-12-11"
+    "hash": "60f0e503c21beb96247b582d8657e78316b26d2d7b759319e28f7109d7c0fc9e",
+    "changed_on": "2026-12-12"
   }
 }
