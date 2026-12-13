@@ -84,12 +84,15 @@ ai:
 # 2. Writes 3 to 6 insights from the engine's own tables. Code checks every number and drug name
 #    against the data; an insight that fails is dropped. Output: ai_insights and radar_geo tabs,
 #    ai_written = TRUE, verified = FALSE. It never changes the ranking or the signals.
-# Needs the API key below as a GitHub secret. Without the key the step is skipped.
+# Free: GitHub Models with the workflow's own token (permission models: read). No account, key or cost.
+# Free-tier limits are per day and per request; on a 429 the next fallback model is tried.
+# Without the token (for example a local run) the step is skipped.
 analyst:
   enabled: true
-  provider: xai                  # xai (Grok) or anthropic
-  model: grok-4
-  api_key_env: XAI_API_KEY
+  provider: github               # github (free), xai (Grok, paid) or anthropic (paid)
+  model: openai/gpt-4.1
+  fallback_models: [openai/gpt-4.1-mini]
+  api_key_env: GITHUB_MODELS_TOKEN
 
 # Dec 8: generic vs non-generic. Marketing category (NDC) -> market.
 market_by_category:

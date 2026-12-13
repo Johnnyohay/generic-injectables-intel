@@ -11,7 +11,8 @@ Rules:
 - Context only. It never changes the scope, the joins, the ranking (launch_potential) or the signals.
 - Output is marked ai_written = TRUE, verified = FALSE. A person checks it.
 - Off unless config rules.yaml -> analyst.enabled is true AND the API key is set.
-- Provider: xai (Grok, OpenAI-style API) or anthropic. Set in rules.yaml -> analyst.
+- Provider (rules.yaml -> analyst): github (GitHub Models, free; the workflow's own token with
+  permission models: read, no account or key to buy), xai (Grok, paid) or anthropic (paid).
 """
 import json
 import os
@@ -36,9 +37,9 @@ GLOBAL = "WLD"
 
 def _settings(cfg: dict) -> dict:
     a = dict(cfg["rules"].get("analyst", {}) or {})
-    a.setdefault("provider", "xai")
-    a.setdefault("model", "grok-4")
-    a.setdefault("api_key_env", "XAI_API_KEY" if a["provider"] == "xai" else "ANTHROPIC_API_KEY")
+    a.setdefault("provider", "github")
+    a.setdefault("model", "openai/gpt-4.1")
+    a.setdefault("api_key_env", {"github": "GITHUB_MODELS_TOKEN", "xai": "XAI_API_KEY"}.get(a["provider"], "ANTHROPIC_API_KEY"))
     return a
 
 
@@ -47,18 +48,28 @@ def enabled(cfg: dict) -> bool:
     return bool(a.get("enabled")) and bool(os.environ.get(a["api_key_env"]))
 
 
-def ask(cfg: dict, system: str, user: str, max_tokens: int = 4000) -> str:
-    """One model call. Returns the reply text. Raises on an HTTP error."""
+URLS = {"github": "https://models.github.ai/inference/chat/completions", "xai": "https://api.x.ai/v1/chat/completions"}
+
+
+def ask(cfg: dict, system: str, user: str, max_tokens: int = 3000) -> str:
+    """One model call. Returns the reply text. Raises on an HTTP error.
+    GitHub Models free tier: when the first model is busy or out of its daily quota (HTTP 429)
+    or the request is too large for it, the next model in analyst.fallback_models is tried."""
     a = _settings(cfg)
+    if a["provider"] == "github":
+        last = None
+        for model in [a["model"]] + list(a.get("fallback_models") or []):
+            try:
+                return _openai_style(URLS["github"], os.environ[a["api_key_env"]], model, system, user, max_tokens)
+            except requests.HTTPError as e:
+                last = e
+                if e.response is None or e.response.status_code not in (413, 429, 503):
+                    raise
+                print(f"analyst: {model} returned {e.response.status_code}, trying the next model")
+        raise last
     key = os.environ[a["api_key_env"]]
     if a["provider"] == "xai":
-        r = requests.post(a.get("url", "https://api.x.ai/v1/chat/completions"),
-                          headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-                          json={"model": a["model"], "temperature": 0.2, "max_tokens": max_tokens,
-                                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]},
-                          timeout=180)
-        r.raise_for_status()
-        return r.json()["choices"][0]["message"]["content"]
+        return _openai_style(a.get("url", URLS["xai"]), key, a["model"], system, user, max_tokens)
     if a["provider"] == "anthropic":
         r = requests.post("https://api.anthropic.com/v1/messages",
                           headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
@@ -69,6 +80,15 @@ def ask(cfg: dict, system: str, user: str, max_tokens: int = 4000) -> str:
         body = r.json()
         return next(b["text"] for b in body.get("content", []) if b.get("type") == "text")
     raise ValueError(f"unknown analyst provider {a['provider']}")
+
+
+def _openai_style(url: str, key: str, model: str, system: str, user: str, max_tokens: int) -> str:
+    r = requests.post(url, headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                      json={"model": model, "temperature": 0.2, "max_tokens": max_tokens,
+                            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]},
+                      timeout=180)
+    r.raise_for_status()
+    return r.json()["choices"][0]["message"]["content"]
 
 
 def parse_json(text: str):
@@ -102,8 +122,8 @@ def tag_stories(cfg: dict, stories: list, known: pd.DataFrame, countries: dict, 
     done = set(known.story_id) if known is not None and not known.empty else set()
     todo = [s for s in stories if s.get("id") and s["id"] not in done]
     rows = []
-    for i in range(0, len(todo), 40):
-        batch = todo[i:i + 40]
+    for i in range(0, len(todo), 25):          # small batches fit the free tier's request size
+        batch = todo[i:i + 25]
         payload = [{"id": s["id"], "title": s.get("title", ""), "text": str(s.get("body", ""))[:400],
                     "source": (s.get("src") or {}).get("t", ""), "orgs": s.get("orgs") or s.get("companies") or []}
                    for s in batch]

@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write              # to commit the daily snapshot (the engine's memory)
   issues: write                # to open an issue when the daily run fails
+  models: read                 # AI analyst: GitHub Models, free tier (rules.yaml analyst)
 
 concurrency:
   group: daily-run
@@ -31,7 +32,7 @@ jobs:
           BQ_DATASET: intel                 # BigQuery copy of every table (engine/bq.py)
           OPENFDA_API_KEY: ${{ secrets.OPENFDA_API_KEY }}     # optional
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }} # optional, only if ai.enabled
-          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}             # AI analyst (rules.yaml analyst), skipped if not set
+          GITHUB_MODELS_TOKEN: ${{ github.token }}            # AI analyst on GitHub Models (free), needs models: read
           GH_TOKEN: ${{ github.token }}     # G1: restore the previous day's raw from release raw-archive
         # A source can be down for a few minutes: try 3 times, 5 minutes apart. A BLOCK repeats and fails.
         run: |

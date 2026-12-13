@@ -4,6 +4,11 @@ Every change to `config/*.yaml` needs an entry here: date, what changed, why, an
 config hash (`python -c "from engine.config import config_files_hash as h; print(h())"`).
 A test fails when the current hash is not listed. Newest entry first.
 
+## 2026-12-13: AI analyst on GitHub Models (free)
+- rules.yaml analyst: provider github, model openai/gpt-4.1, fallback openai/gpt-4.1-mini, token GITHUB_MODELS_TOKEN
+  (the workflow's own token, permission models: read). Owner decision: free only, no paid key. Not in the scope hash.
+- config hash: 8f869efc3a4d
+
 ## 2026-12-12: AI analyst (owner request)
 - rules.yaml analyst: enabled, provider xai (Grok), model grok-4, key XAI_API_KEY. Skipped when the key is not set.
 - countries.json: ISO3 country list (Natural Earth 110m plus 14 small countries). The AI country tags are checked against it.
