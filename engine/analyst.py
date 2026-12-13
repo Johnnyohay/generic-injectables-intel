@@ -267,8 +267,10 @@ def bottom_line(ms: pd.DataFrame) -> list:
     real = on & gap_open & holders.between(1, 3)
     top5 = ms.sort_values(["lp", "molecule"], ascending=[False, True]).head(5)
     out = [
-        f"{int(on.sum())} of {len(ms)} drug groups are on the FDA shortage list.",
-        f"{int(real.sum())} drug groups are on the list, have the gap still open (no new generic approval since the shortage was posted) and only 1 to 3 active generic holders.",
+        f"REAL OPENINGS: {int(real.sum())} drug groups. Each one is on the FDA shortage list, has the gap still open "
+        f"(no new generic approval since the shortage was posted) and has only 1 to 3 active generic holders.",
+        f"ON THE SHORTAGE LIST: {int(on.sum())} of {len(ms)} drug groups. Only {int(real.sum())} of these {int(on.sum())} are real openings; "
+        f"the other {int(on.sum() - real.sum())} have more holders, rivals entering or the gap closing.",
         f"{int((ms.lp >= 7).sum())} drug groups score 7 or more of 9 points.",
         f"{int((on & trend.str.contains('rivals entering')).sum())} drug groups on the list already have rivals entering.",
         "The top 5 by points: " + "; ".join(f"{r.molecule} ({r.dosage_form_group}) {r.lp} points" for r in top5.itertuples()) + ".",
@@ -288,8 +290,17 @@ INSIGHT_SYSTEM = (
     "Write every number as digits (write 23, never twenty-three). "
     "No outside knowledge, no prices, no forecasts, no company advice beyond what the facts support. "
     "Never claim a cause, a demand change or a raw material effect that the facts do not state. "
+    "Do not forecast: no 'expected', 'likely', 'suggests', 'will', 'soon'. Say what the data shows today. "
     "When you compare two numbers, the direction must match them (a smaller number is not growth). "
     "Use the category 'change since last run' only when the fact pack has launch_potential_changes. "
+    "The headline states the finding with a number or a drug name, for example "
+    "'HYDROXOCOBALAMIN: 8 points, 1 holder, gap open since 2024'. "
+    "so_what tells the launch team what to do next with these facts: which drug to study first, which company's "
+    "exits to watch, or which data to check. It must not predict delays, prices, demand or shelves. "
+    "Example of a good insight: {\"category\": \"opportunity\", \"headline\": \"19 shortage drugs have the gap open and 1 to 3 holders\", "
+    "\"detail\": \"19 drug groups are on the FDA list, no new generic was approved since the shortage was posted, and only 1 to 3 "
+    "companies hold an active approval. HYDROXOCOBALAMIN leads with 8 points.\", \"so_what\": \"Start the shortlist with these 19; "
+    "HYDROXOCOBALAMIN first.\", \"drug_groups\": [\"HYDROXOCOBALAMIN\"]}. Use the real numbers from the fact pack, not the example's. "
     "Plain short sentences. No em dashes. "
     "category: one of " + ", ".join(CATEGORIES) + ". "
     "drug_groups: the molecule names you mention, exactly as in the fact pack (empty list if none). "
