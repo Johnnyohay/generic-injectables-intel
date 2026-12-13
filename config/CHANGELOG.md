@@ -4,6 +4,12 @@ Every change to `config/*.yaml` needs an entry here: date, what changed, why, an
 config hash (`python -c "from engine.config import config_files_hash as h; print(h())"`).
 A test fails when the current hash is not listed. Newest entry first.
 
+## 2026-12-13 (b): AI analyst on the Groq free plan
+- GitHub Models answered with plain text "OK" in the first real run: GitHub retired it in July 2026 (reported, not
+  checked on a GitHub page). rules.yaml analyst: provider groq, model openai/gpt-oss-120b, fallback openai/gpt-oss-20b,
+  key GROQ_API_KEY. Gemini free tier is the documented backup. Not in the scope hash.
+- config hash: cd57baa53779
+
 ## 2026-12-13: AI analyst on GitHub Models (free)
 - rules.yaml analyst: provider github, model openai/gpt-4.1, fallback openai/gpt-4.1-mini, token GITHUB_MODELS_TOKEN
   (the workflow's own token, permission models: read). Owner decision: free only, no paid key. Not in the scope hash.

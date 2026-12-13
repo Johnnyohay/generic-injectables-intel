@@ -5,7 +5,7 @@ import pandas as pd
 
 from engine import analyst
 
-CFG = {"rules": {"analyst": {"enabled": True, "provider": "xai", "model": "test", "api_key_env": "TEST_KEY"}}}
+CFG = {"rules": {"analyst": {"enabled": True, "provider": "groq", "model": "test", "api_key_env": "TEST_KEY"}}}
 
 
 def _joined():
@@ -72,3 +72,20 @@ def test_off_without_key(tmp_path, monkeypatch):
     j = _joined()
     assert analyst.run_step(CFG, j, [], tmp_path, "2026-12-12") == {"analyst_enabled": 0}
     assert "ai_insights" not in j
+
+
+def test_free_tier_falls_back_to_the_next_model_on_429(monkeypatch):
+    import requests
+    monkeypatch.setenv("TEST_KEY", "x")
+    cfg = {"rules": {"analyst": dict(CFG["rules"]["analyst"], model="big", fallback_models=["small"])}}
+    tried = []
+
+    def fake(url, key, model, system, user, max_tokens):
+        tried.append(model)
+        if model == "big":
+            r = requests.Response(); r.status_code = 429
+            raise requests.HTTPError(response=r)
+        return "reply"
+    monkeypatch.setattr(analyst, "_openai_style", fake)
+    assert analyst.ask(cfg, "s", "u") == "reply" and tried == ["big", "small"]
+    assert analyst.USED["model"] == "small"

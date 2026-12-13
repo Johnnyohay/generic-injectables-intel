@@ -11,8 +11,8 @@ Rules:
 - Context only. It never changes the scope, the joins, the ranking (launch_potential) or the signals.
 - Output is marked ai_written = TRUE, verified = FALSE. A person checks it.
 - Off unless config rules.yaml -> analyst.enabled is true AND the API key is set.
-- Provider (rules.yaml -> analyst): github (GitHub Models, free; the workflow's own token with
-  permission models: read, no account or key to buy), xai (Grok, paid) or anthropic (paid).
+- Provider (rules.yaml -> analyst): groq or gemini (free tiers, a free key, no card),
+  xai (Grok, paid) or anthropic (paid).
 """
 import json
 import os
@@ -35,11 +35,20 @@ GLOBAL = "WLD"
 
 # ---------------------------------------------------------------- model call
 
+# OpenAI-style chat endpoints. github: GitHub Models, retired by GitHub in July 2026 (kept for the record).
+URLS = {"groq": "https://api.groq.com/openai/v1/chat/completions",
+        "gemini": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        "xai": "https://api.x.ai/v1/chat/completions",
+        "github": "https://models.github.ai/inference/chat/completions"}
+KEY_ENV = {"groq": "GROQ_API_KEY", "gemini": "GEMINI_API_KEY", "xai": "XAI_API_KEY",
+           "github": "GITHUB_MODELS_TOKEN", "anthropic": "ANTHROPIC_API_KEY"}
+
+
 def _settings(cfg: dict) -> dict:
     a = dict(cfg["rules"].get("analyst", {}) or {})
-    a.setdefault("provider", "github")
-    a.setdefault("model", "openai/gpt-4.1")
-    a.setdefault("api_key_env", {"github": "GITHUB_MODELS_TOKEN", "xai": "XAI_API_KEY"}.get(a["provider"], "ANTHROPIC_API_KEY"))
+    a.setdefault("provider", "groq")
+    a.setdefault("model", "openai/gpt-oss-120b")
+    a.setdefault("api_key_env", KEY_ENV.get(a["provider"], "ANALYST_API_KEY"))
     return a
 
 
@@ -48,28 +57,15 @@ def enabled(cfg: dict) -> bool:
     return bool(a.get("enabled")) and bool(os.environ.get(a["api_key_env"]))
 
 
-URLS = {"github": "https://models.github.ai/inference/chat/completions", "xai": "https://api.x.ai/v1/chat/completions"}
+USED = {}   # the model that answered last (a fallback model can answer)
 
 
 def ask(cfg: dict, system: str, user: str, max_tokens: int = 3000) -> str:
     """One model call. Returns the reply text. Raises on an HTTP error.
-    GitHub Models free tier: when the first model is busy or out of its daily quota (HTTP 429)
-    or the request is too large for it, the next model in analyst.fallback_models is tried."""
+    Free tiers: when a model is busy or out of its daily quota (HTTP 429), or the request is too
+    large for it (413), the next model in analyst.fallback_models is tried."""
     a = _settings(cfg)
-    if a["provider"] == "github":
-        last = None
-        for model in [a["model"]] + list(a.get("fallback_models") or []):
-            try:
-                return _openai_style(URLS["github"], os.environ[a["api_key_env"]], model, system, user, max_tokens)
-            except requests.HTTPError as e:
-                last = e
-                if e.response is None or e.response.status_code not in (413, 429, 503):
-                    raise
-                print(f"analyst: {model} returned {e.response.status_code}, trying the next model")
-        raise last
     key = os.environ[a["api_key_env"]]
-    if a["provider"] == "xai":
-        return _openai_style(a.get("url", URLS["xai"]), key, a["model"], system, user, max_tokens)
     if a["provider"] == "anthropic":
         r = requests.post("https://api.anthropic.com/v1/messages",
                           headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
@@ -77,9 +73,21 @@ def ask(cfg: dict, system: str, user: str, max_tokens: int = 3000) -> str:
                                 "messages": [{"role": "user", "content": user}]},
                           timeout=180)
         r.raise_for_status()
-        body = r.json()
-        return next(b["text"] for b in body.get("content", []) if b.get("type") == "text")
-    raise ValueError(f"unknown analyst provider {a['provider']}")
+        USED["model"] = a["model"]
+        return next(b["text"] for b in r.json().get("content", []) if b.get("type") == "text")
+    url = a.get("url") or URLS[a["provider"]]
+    last = None
+    for model in [a["model"]] + list(a.get("fallback_models") or []):
+        try:
+            out = _openai_style(url, key, model, system, user, max_tokens)
+            USED["model"] = model
+            return out
+        except requests.HTTPError as e:
+            last = e
+            if e.response is None or e.response.status_code not in (413, 429, 503):
+                raise
+            print(f"analyst: {model} returned {e.response.status_code}, trying the next model")
+    raise last
 
 
 def _openai_style(url: str, key: str, model: str, system: str, user: str, max_tokens: int) -> str:
@@ -88,7 +96,10 @@ def _openai_style(url: str, key: str, model: str, system: str, user: str, max_to
                             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]},
                       timeout=180)
     r.raise_for_status()
-    return r.json()["choices"][0]["message"]["content"]
+    try:
+        return r.json()["choices"][0]["message"]["content"]
+    except ValueError:
+        raise ValueError(f"{url} answered without JSON: {r.text[:80]!r}") from None
 
 
 def parse_json(text: str):
@@ -149,7 +160,7 @@ def tag_stories(cfg: dict, stories: list, known: pd.DataFrame, countries: dict, 
                          "story_type": s.get("type", ""), "radar_sectors": ", ".join(s.get("sectors") or []),
                          "country_iso3": iso, "country_name": "Global" if iso == GLOBAL else countries.get(iso, ""),
                          "theme": theme, "relevance": rel, "why_it_matters": _clean(t.get("why", "")),
-                         "provider": a["provider"], "model": a["model"], "tagged_on": today})
+                         "provider": a["provider"], "model": USED.get("model", a["model"]), "tagged_on": today})
     new = pd.DataFrame(rows, columns=GEO_COLUMNS)
     allrows = pd.concat([known, new], ignore_index=True) if known is not None and not known.empty else new
     return allrows.drop_duplicates("story_id", keep="last")
@@ -285,7 +296,7 @@ def write_insights(cfg: dict, facts: dict, molecules: set, today: str) -> tuple:
                      "drug_groups": ", ".join(str(m).upper() for m in ins.get("drug_groups") or []),
                      "figures": ", ".join(sorted(_numbers(" ".join(str(ins.get(k, "")) for k in ("headline", "detail", "so_what"))))),
                      "check": "numbers and drug names found in the data", "ai_written": True, "verified": False,
-                     "provider": a["provider"], "model": a["model"]})
+                     "provider": a["provider"], "model": USED.get("model", a["model"])})
     return pd.DataFrame(rows, columns=INSIGHT_COLUMNS), dropped
 
 
