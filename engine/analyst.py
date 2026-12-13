@@ -11,8 +11,8 @@ Rules:
 - Context only. It never changes the scope, the joins, the ranking (launch_potential) or the signals.
 - Output is marked ai_written = TRUE, verified = FALSE. A person checks it.
 - Off unless config rules.yaml -> analyst.enabled is true AND the API key is set.
-- Provider (rules.yaml -> analyst): groq or gemini (free tiers, a free key, no card),
-  xai (Grok, paid) or anthropic (paid).
+- Provider (rules.yaml -> analyst): ollama (an open model run inside the daily GitHub run: free,
+  no account, no key), groq or gemini (free tiers, need a free key), xai or anthropic (paid).
 """
 import json
 import os
@@ -40,7 +40,7 @@ URLS = {"groq": "https://api.groq.com/openai/v1/chat/completions",
         "gemini": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
         "xai": "https://api.x.ai/v1/chat/completions",
         "github": "https://models.github.ai/inference/chat/completions"}
-KEY_ENV = {"groq": "GROQ_API_KEY", "gemini": "GEMINI_API_KEY", "xai": "XAI_API_KEY",
+KEY_ENV = {"ollama": "OLLAMA_READY", "groq": "GROQ_API_KEY", "gemini": "GEMINI_API_KEY", "xai": "XAI_API_KEY",
            "github": "GITHUB_MODELS_TOKEN", "anthropic": "ANTHROPIC_API_KEY"}
 
 
@@ -66,6 +66,8 @@ def ask(cfg: dict, system: str, user: str, max_tokens: int = 3000) -> str:
     large for it (413), the next model in analyst.fallback_models is tried."""
     a = _settings(cfg)
     key = os.environ[a["api_key_env"]]
+    if a["provider"] == "ollama":
+        return _ollama(a, system, user, max_tokens)
     if a["provider"] == "anthropic":
         r = requests.post("https://api.anthropic.com/v1/messages",
                           headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
@@ -88,6 +90,20 @@ def ask(cfg: dict, system: str, user: str, max_tokens: int = 3000) -> str:
                 raise
             print(f"analyst: {model} returned {e.response.status_code}, trying the next model")
     raise last
+
+
+def _ollama(a: dict, system: str, user: str, max_tokens: int) -> str:
+    """A local open model served by Ollama (free, no account, no key). In the daily run the workflow
+    starts it and sets OLLAMA_READY=1. JSON output, no thinking step, a context large enough for the fact pack."""
+    r = requests.post(a.get("url", "http://localhost:11434/api/chat"),
+                      json={"model": a["model"], "stream": False, "think": False,
+                            **({"format": "json"} if a.get("json_mode") else {}),   # some versions refuse it (501)
+                            "options": {"temperature": 0.2, "num_ctx": int(a.get("num_ctx", 12288)), "num_predict": max_tokens},
+                            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]},
+                      timeout=int(a.get("timeout_seconds", 1200)))
+    r.raise_for_status()
+    USED["model"] = a["model"]
+    return r.json()["message"]["content"]
 
 
 def _openai_style(url: str, key: str, model: str, system: str, user: str, max_tokens: int) -> str:
@@ -133,8 +149,13 @@ def tag_stories(cfg: dict, stories: list, known: pd.DataFrame, countries: dict, 
     done = set(known.story_id) if known is not None and not known.empty else set()
     todo = [s for s in stories if s.get("id") and s["id"] not in done]
     rows = []
-    for i in range(0, len(todo), 25):          # small batches fit the free tier's request size
-        batch = todo[i:i + 25]
+    import time
+    t0, budget, size = time.time(), int(a.get("tagging_seconds_max", 1500)), int(a.get("tagging_batch", 15))
+    for i in range(0, len(todo), size):         # small batches: short prompts, short replies
+        if time.time() - t0 > budget:
+            print(f"analyst: tagging time budget used; {len(todo) - i} stories wait for the next run")
+            break
+        batch = todo[i:i + size]
         payload = [{"id": s["id"], "title": s.get("title", ""), "text": str(s.get("body", ""))[:400],
                     "source": (s.get("src") or {}).get("t", ""), "orgs": s.get("orgs") or s.get("companies") or []}
                    for s in batch]
@@ -202,6 +223,7 @@ def fact_pack(joined: dict, prev_ms, geo: pd.DataFrame, today: str, prev_day: st
         "market_type_counts": cnt("market_type"),
         "top_25_by_launch_potential": [{k: str(r.get(k, "")) for k in keep if k in top} for _, r in top.iterrows()],
     }
+    facts["bottom_line_facts"] = bottom_line(ms)
     if "status_std" in sh and "company_name" in sh:
         d = sh[sh.status_std == "discontinuing"]
         facts["companies_discontinuing_most_records"] = {str(k): int(v) for k, v in d.company_name.value_counts().head(8).items()}
@@ -235,13 +257,39 @@ def fact_pack(joined: dict, prev_ms, geo: pd.DataFrame, today: str, prev_day: st
     return facts
 
 
+def bottom_line(ms: pd.DataFrame) -> list:
+    """Key facts worked out by code, as sentences, so the model does no arithmetic."""
+    yes = lambda c: ms.get(c, pd.Series("", index=ms.index)).astype(str).str.upper().eq("TRUE")
+    holders = ms.get("n_holders_rx", pd.Series("", index=ms.index)).map(lambda v: _n(v, -1))
+    trend = ms.get("trend", pd.Series("", index=ms.index)).astype(str)
+    on = yes("on_fda_list")
+    gap_open = trend.str.startswith("opening") & ~trend.str.contains("rivals entering")
+    real = on & gap_open & holders.between(1, 3)
+    top5 = ms.sort_values(["lp", "molecule"], ascending=[False, True]).head(5)
+    out = [
+        f"{int(on.sum())} of {len(ms)} drug groups are on the FDA shortage list.",
+        f"{int(real.sum())} drug groups are on the list, have the gap still open (no new generic approval since the shortage was posted) and only 1 to 3 active generic holders.",
+        f"{int((ms.lp >= 7).sum())} drug groups score 7 or more of 9 points.",
+        f"{int((on & trend.str.contains('rivals entering')).sum())} drug groups on the list already have rivals entering.",
+        "The top 5 by points: " + "; ".join(f"{r.molecule} ({r.dosage_form_group}) {r.lp} points" for r in top5.itertuples()) + ".",
+    ]
+    if real.any():
+        out.append("Real openings: " + "; ".join(sorted(ms[real].molecule.astype(str))[:12]) + ".")
+    return out
+
+
 INSIGHT_SYSTEM = (
     "You are a market analyst for a company that wants to launch a generic injectable drug in the US hospital market. "
     "You get a fact pack from a data engine built on public FDA sources plus world pharma news. "
     "Write 3 to 6 insights that tell the bottom line: where the openings are, what risk is rising, what changed, "
     "and what the world news means for supply. Each insight must connect at least two facts; do not restate one number. "
+    "Start from bottom_line_facts: they are the key facts, already worked out. "
     "Strict rules: use ONLY numbers and drug names that appear in the fact pack, written exactly as given. "
+    "Write every number as digits (write 23, never twenty-three). "
     "No outside knowledge, no prices, no forecasts, no company advice beyond what the facts support. "
+    "Never claim a cause, a demand change or a raw material effect that the facts do not state. "
+    "When you compare two numbers, the direction must match them (a smaller number is not growth). "
+    "Use the category 'change since last run' only when the fact pack has launch_potential_changes. "
     "Plain short sentences. No em dashes. "
     "category: one of " + ", ".join(CATEGORIES) + ". "
     "drug_groups: the molecule names you mention, exactly as in the fact pack (empty list if none). "
@@ -256,11 +304,33 @@ def _numbers(text: str) -> set:
     return {m.replace(",", "").rstrip("%") for m in NUM.findall(text or "")}
 
 
+WORDS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen "
+                                       "fourteen fifteen sixteen seventeen eighteen nineteen".split())}
+TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
+WORD_NUM = re.compile(r"\b(" + "|".join(TENS) + r")(?:[- ](" + "|".join(list(WORDS)[1:10]) + r"))?\b|\b(" + "|".join(list(WORDS)[2:]) + r")\b", re.I)
+
+
+def _word_numbers(text: str) -> set:
+    """Numbers written as words (two to ninety-nine), so they are checked too. 'one' is skipped: it is mostly a pronoun."""
+    out = set()
+    for m in WORD_NUM.finditer(text or ""):
+        if m.group(3):
+            out.add(str(WORDS[m.group(3).lower()]))
+        else:
+            out.add(str(TENS[m.group(1).lower()] + (WORDS[m.group(2).lower()] if m.group(2) else 0)))
+    return out
+
+
 def check(ins: dict, facts: dict, molecules: set) -> str:
     """'' when the insight passes; else the reason it is dropped."""
     pack = json.dumps(facts, ensure_ascii=False)
     allowed = _numbers(pack)
     text = " ".join(str(ins.get(k, "")) for k in ("headline", "detail", "so_what"))
+    if ins.get("category") == "change since last run" and not facts.get("launch_potential_changes"):
+        return "a change insight with no change in the data"
+    for n in _word_numbers(text):
+        if n not in allowed:
+            return f"number {n} (in words) is not in the data"
     for n in _numbers(text):
         if n not in allowed and not (len(n) == 4 and n.startswith("20")):   # years are fine
             return f"number {n} is not in the data"
@@ -272,31 +342,47 @@ def check(ins: dict, facts: dict, molecules: set) -> str:
     return ""
 
 
+def _ask_insights(cfg, facts, feedback=""):
+    user = json.dumps(facts, ensure_ascii=False)
+    if feedback:
+        user += "\n\nYour last answer had insights that failed the check:\n" + feedback + \
+                "\nWrite the insights again. Numbers as digits, copied from the fact pack."
+    got = parse_json(ask(cfg, INSIGHT_SYSTEM, user, 3000))
+    return got.get("insights", []) if isinstance(got, dict) else got
+
+
 def write_insights(cfg: dict, facts: dict, molecules: set, today: str) -> tuple:
-    """Returns (insights table, number dropped)."""
+    """Returns (insights table, number dropped). When fewer than 3 pass, one more try with the reasons."""
     a = _settings(cfg)
-    try:
-        got = parse_json(ask(cfg, INSIGHT_SYSTEM, json.dumps(facts, ensure_ascii=False), 3000)).get("insights", [])
-    except Exception as e:  # noqa: BLE001
-        print(f"analyst: insights failed: {type(e).__name__}: {e}")
-        return pd.DataFrame(columns=INSIGHT_COLUMNS), 0
-    rows, dropped = [], 0
-    for ins in got[:6]:
-        if not isinstance(ins, dict):
-            continue
-        why = check(ins, facts, molecules)
-        if why:
-            dropped += 1
-            print(f"analyst: dropped insight ({why}): {ins.get('headline', '')}")
-            continue
-        rows.append({"run_date": today, "rank": len(rows) + 1,
-                     "category": ins.get("category") if ins.get("category") in CATEGORIES else "opportunity",
-                     "headline": _clean(ins.get("headline")), "detail": _clean(ins.get("detail")),
-                     "so_what": _clean(ins.get("so_what")),
-                     "drug_groups": ", ".join(str(m).upper() for m in ins.get("drug_groups") or []),
-                     "figures": ", ".join(sorted(_numbers(" ".join(str(ins.get(k, "")) for k in ("headline", "detail", "so_what"))))),
-                     "check": "numbers and drug names found in the data", "ai_written": True, "verified": False,
-                     "provider": a["provider"], "model": USED.get("model", a["model"])})
+    kept, dropped, feedback = [], 0, ""
+    for attempt in range(2):
+        try:
+            got = _ask_insights(cfg, facts, feedback)
+        except Exception as e:  # noqa: BLE001
+            print(f"analyst: insights failed: {type(e).__name__}: {e}")
+            break
+        fails = []
+        for ins in got[:6]:
+            if not isinstance(ins, dict):
+                continue
+            why = check(ins, facts, molecules)
+            if why:
+                dropped += 1
+                fails.append(f"- {ins.get('headline', '')}: {why}")
+                print(f"analyst: dropped insight ({why}): {ins.get('headline', '')}")
+            elif all(ins.get("headline") != k.get("headline") for k in kept):
+                kept.append(ins)
+        if len(kept) >= 3 or not fails:
+            break
+        feedback = "\n".join(fails)
+    rows = [{"run_date": today, "rank": i + 1,
+             "category": ins.get("category") if ins.get("category") in CATEGORIES else "opportunity",
+             "headline": _clean(ins.get("headline")), "detail": _clean(ins.get("detail")),
+             "so_what": _clean(ins.get("so_what")),
+             "drug_groups": ", ".join(str(m).upper() for m in ins.get("drug_groups") or []),
+             "figures": ", ".join(sorted(_numbers(" ".join(str(ins.get(k, "")) for k in ("headline", "detail", "so_what"))))),
+             "check": "numbers and drug names found in the data", "ai_written": True, "verified": False,
+             "provider": a["provider"], "model": USED.get("model", a["model"])} for i, ins in enumerate(kept[:6])]
     return pd.DataFrame(rows, columns=INSIGHT_COLUMNS), dropped
 
 

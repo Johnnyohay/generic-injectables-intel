@@ -58,7 +58,7 @@ def test_run_step_tags_stories_keeps_good_insights_drops_bad(tmp_path, monkeypat
     assert geo.at["s1", "country_iso3"] == "NGA" and geo.at["s1", "why_it_matters"] == "x, y"
     assert geo.at["s2", "country_iso3"] == "" and geo.at["s2", "theme"] == "other" and geo.at["s2", "relevance"] == 2
     assert list(j["ai_insights"].headline) == ["HYDROXOCOBALAMIN: 1 holder, 9 points"]
-    assert m["ai_insights_kept"] == 1 and m["ai_insights_dropped"] == 1
+    assert m["ai_insights_kept"] == 1 and m["ai_insights_dropped"] == 2   # fewer than 3 kept: one retry
     assert (tmp_path / "radar_geo.csv").exists() and (tmp_path / "points_2026-12-12.csv.gz").exists()
     # the next day: stories already tagged are not sent again
     calls = []
@@ -89,3 +89,12 @@ def test_free_tier_falls_back_to_the_next_model_on_429(monkeypatch):
     monkeypatch.setattr(analyst, "_openai_style", fake)
     assert analyst.ask(cfg, "s", "u") == "reply" and tried == ["big", "small"]
     assert analyst.USED["model"] == "small"
+
+
+def test_check_catches_numbers_in_words_and_changes_with_no_previous_day():
+    facts = analyst.fact_pack(_joined(), None, None, "2026-12-12")
+    mols = {"HYDROXOCOBALAMIN", "CEFAZOLIN"}
+    base = {"headline": "x", "detail": "", "so_what": "", "drug_groups": [], "category": "opportunity"}
+    assert "twenty" in analyst.check(dict(base, detail="Twenty-three stories"), facts, mols) or "23" in analyst.check(dict(base, detail="Twenty-three stories"), facts, mols)
+    assert analyst.check(dict(base, detail="two groups"), facts, mols) == ""          # 2 is in the data
+    assert "no change" in analyst.check(dict(base, category="change since last run"), facts, mols)
