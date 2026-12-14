@@ -97,9 +97,18 @@ def _renew(c, table: str):
     try:
         t.expires = None                       # with billing on: keep forever
         c.update_table(t, ["expires"])
-    except Exception:                          # sandbox: at most 60 days, renewed on every write
-        t.expires = dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=RENEW_DAYS)
-        c.update_table(t, ["expires"])
+    except Exception:                          # sandbox: under 60 days, renewed on every write
+        # Dec 14: the sandbox refused 59 days and took 58 (its limit is not exactly now + 60 days),
+        # so step down until it is accepted.
+        last = None
+        for days in (RENEW_DAYS, 55, 50, 45):
+            try:
+                t.expires = dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=days)
+                c.update_table(t, ["expires"])
+                return
+            except Exception as e:             # noqa: BLE001
+                last = e
+        raise last
 
 
 def _exists(c, table: str) -> bool:

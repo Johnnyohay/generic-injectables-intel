@@ -96,9 +96,9 @@ analyst:
   model: qwen3.5:4b
   api_key_env: OLLAMA_READY
   num_ctx: 12288                 # tokens the model reads at once (the fact pack is about 3,000)
-  timeout_seconds: 600           # one call
+  timeout_seconds: 1500          # one call (the runner has no GPU; Dec 14 an insights call took over 600)
   tagging_batch: 15              # news stories per call
-  tagging_seconds_max: 900       # the rest of the stories wait for the next day's run
+  tagging_seconds_max: 600       # the rest of the stories wait for the next day's run
 
 # Dec 8: generic vs non-generic. Marketing category (NDC) -> market.
 market_by_category:

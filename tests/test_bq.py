@@ -30,3 +30,28 @@ def test_run_marker_cleared_when_off(tmp_path, monkeypatch):
     (tmp_path / "bq_failed").write_text("old")
     run._write_bq(tmp_path, "2026-12-11", {}, None, None, None, None, None, {})
     assert not (tmp_path / "bq_failed").exists()
+
+
+def test_renew_steps_down_when_the_sandbox_refuses(monkeypatch):
+    from engine import bq
+
+    class T:
+        expires = None
+
+    class C:
+        def __init__(self):
+            self.tried = []
+
+        def get_table(self, name):
+            return T()
+
+        def update_table(self, t, fields):
+            if t.expires is None:
+                raise Exception("billing")
+            days = round((t.expires - bq.dt.datetime.now(bq.dt.timezone.utc)).total_seconds() / 86400)
+            self.tried.append(days)
+            if days > 55:
+                raise Exception("Table expiration time must be less than 60 days while in sandbox mode.")
+    c = C()
+    bq._renew(c, "p.intel.x")
+    assert c.tried == [bq.RENEW_DAYS, 55]

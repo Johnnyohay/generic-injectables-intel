@@ -203,7 +203,7 @@ def fact_pack(joined: dict, prev_ms, geo: pd.DataFrame, today: str, prev_day: st
     sh = joined.get("shortage_fda", pd.DataFrame())
     cnt = lambda col: {str(k): int(v) for k, v in ms[col].fillna("").astype(str).str.split(":").str[0]
                        .str.split(",").str[0].str.strip().replace("", "none").value_counts().head(8).items()} if col in ms else {}
-    top = ms.sort_values(["lp", "molecule"], ascending=[False, True]).head(25)
+    top = ms.sort_values(["lp", "molecule"], ascending=[False, True]).head(15)
     keep = ["molecule", "dosage_form_group", "therapeutic_classes", "launch_potential", "n_holders_rx", "market_type",
             "on_fda_list", "shortage_first_posted", "shortage_driver", "supply_label", "trend", "radar_label"]
     facts = {
@@ -221,7 +221,7 @@ def fact_pack(joined: dict, prev_ms, geo: pd.DataFrame, today: str, prev_day: st
         "supply_label_counts": cnt("supply_label"),
         "shortage_driver_counts": cnt("shortage_driver"),
         "market_type_counts": cnt("market_type"),
-        "top_25_by_launch_potential": [{k: str(r.get(k, "")) for k in keep if k in top} for _, r in top.iterrows()],
+        "top_15_by_launch_potential": [{k: str(r.get(k, "")) for k in keep if k in top} for _, r in top.iterrows()],
     }
     facts["bottom_line_facts"] = bottom_line(ms)
     if "status_std" in sh and "company_name" in sh:

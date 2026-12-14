@@ -4,6 +4,12 @@ Every change to `config/*.yaml` needs an entry here: date, what changed, why, an
 config hash (`python -c "from engine.config import config_files_hash as h; print(h())"`).
 A test fails when the current hash is not listed. Newest entry first.
 
+## 2026-12-14: AI analyst timings after the first scheduled run
+- The Dec 14 run: the insights call timed out at 600 s on the CPU runner, and BigQuery refused a 59-day table expiry.
+  rules.yaml analyst timeout_seconds 1500, tagging_seconds_max 600. Fact pack: top 15 drug groups (was 25).
+  BigQuery expiry steps down 59, 55, 50, 45 days. Job timeout 80 minutes.
+- config hash: c60b03f1a41f
+
 ## 2026-12-13 (c): AI analyst on a free local model (no account, no key)
 - Owner decision: free, and no sign-up for the owner. rules.yaml analyst: provider ollama, model qwen3.5:4b, run
   inside the daily GitHub run (Docker). Code-built bottom_line_facts, numbers in words are checked, a change insight
