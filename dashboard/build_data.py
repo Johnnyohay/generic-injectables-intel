@@ -75,6 +75,49 @@ def rows_or_empty(bq, tab):
         return []
 
 
+CHG_COLS = ["molecule", "dosage_form_group", "launch_potential", "n_holders_rx", "on_fda_list", "trend", "supply_detail", "snapshot_date"]
+
+
+def changes(bq):
+    """Rule (owner, Dec 14): every export carries 'since the last run': the latest day against the day before,
+    from history_molecule_summary. Only days with points are compared."""
+    tab = bq.get_table(f"{bq.project}.{DATASET}.history_molecule_summary")
+    fields = [f for f in tab.schema if f.name in CHG_COLS]
+    by_day = {}
+    for r in bq.list_rows(tab, selected_fields=fields):
+        d = {k: _text(v) for k, v in r.items()}
+        if d.get("launch_potential") != "":
+            by_day.setdefault(d["snapshot_date"], {})[(d["molecule"], d["dosage_form_group"])] = d
+    days = sorted(by_day)
+    if len(days) < 2:
+        return {"day": days[-1] if days else "", "prev": "", "items": []}
+    a, b = by_day[days[-1]], by_day[days[-2]]
+    n = lambda v: int(float(v)) if re.fullmatch(r"-?\d+(\.\d+)?", str(v or "")) else 0
+    yes = lambda v: str(v).upper() == "TRUE"
+    items = []
+    add = lambda kind, k, text: items.append({"kind": kind, "molecule": k[0], "form": k[1], "text": text})
+    for k in sorted(set(a) | set(b)):
+        x, y = a.get(k), b.get(k)
+        if x and not y:
+            add("new group", k, "new drug group"); continue
+        if y and not x:
+            add("group gone", k, "no longer in the data"); continue
+        if yes(x["on_fda_list"]) and not yes(y["on_fda_list"]):
+            add("new shortage", k, "added to the FDA shortage list")
+        if yes(y["on_fda_list"]) and not yes(x["on_fda_list"]):
+            add("shortage ended", k, "off the FDA shortage list")
+        if n(x["n_holders_rx"]) > n(y["n_holders_rx"]):
+            add("new rival", k, f"RX holders {n(y['n_holders_rx'])} to {n(x['n_holders_rx'])}")
+        if n(x["n_holders_rx"]) < n(y["n_holders_rx"]):
+            add("rival left", k, f"RX holders {n(y['n_holders_rx'])} to {n(x['n_holders_rx'])}")
+        if "discontinuing:" in x.get("supply_detail", "") and "discontinuing:" not in y.get("supply_detail", ""):
+            add("company leaving", k, "a company started to discontinue")
+        if n(x["launch_potential"]) != n(y["launch_potential"]):
+            add("points up" if n(x["launch_potential"]) > n(y["launch_potential"]) else "points down", k,
+                f"{n(y['launch_potential'])} to {n(x['launch_potential'])} points")
+    return {"day": days[-1], "prev": days[-2], "items": items}
+
+
 def pack(recs, cols):
     cols = [c for c in cols if recs and c in recs[0]] if recs else cols
     return {"cols": cols, "rows": [[r.get(c, "") for c in cols] for r in recs]}
@@ -97,6 +140,28 @@ def main():
         g["drug_groups"] = "; ".join(sorted(x for x in linked.get(g["story_id"], ()) if x))
     # the AI text goes on a public page: drop a row with a banned name instead of stopping the export
     ins = [r for r in ins if not BANNED.search(json.dumps(r))]
+    # owner rule (Dec 14): drug names in plain case on the dashboard
+    vocab = {w for g in groups for w in re.findall(r"[A-Z][A-Z\-]{3,}", g.get("molecule", "").upper())}
+    fix = lambda t: re.sub(r"\b[A-Z][A-Z\-]{3,}\b", lambda m: m.group(0).capitalize() if m.group(0) in vocab else m.group(0), t or "")
+    for r in ins:
+        for k in ("headline", "detail", "so_what"):
+            r[k] = fix(r.get(k))
+    # owner rules (Dec 14), also checked here so an older AI table follows them: an insight must not repeat a
+    # total the dashboard shows (unless its headline names a drug), and so_what must not be general advice
+    T = lambda g: str(g.get("on_fda_list")).upper() == "TRUE"
+    num = lambda v: int(float(v)) if re.fullmatch(r"-?\d+(\.\d+)?", str(v or "")) else 0
+    real = [g for g in groups if T(g) and g.get("trend") == "opening" and 1 <= num(g.get("n_holders_rx")) <= 3]
+    shown = {str(len(real)), str(sum(T(g) for g in groups)), str(sum(num(g.get("launch_potential")) >= 7 for g in groups))}
+    generic = re.compile(r"\b(monitor|keep an eye|stay alert|check quality history|watch the market)\b", re.I)
+    named = lambda t: any(w in (t or "").upper() for w in vocab)
+    keep = []
+    for r in ins:
+        nums = set(re.findall(r"\d+", r.get("headline", "")))
+        if (nums & shown and not named(r.get("headline"))) or generic.search(r.get("so_what", "")):
+            print("export: insight left out by the owner rules:", r.get("headline"))
+            continue
+        keep.append(r)
+    ins = keep
     geo = [r for r in geo if not BANNED.search(json.dumps(r))]
 
     key_of = {p["package_ndc_642"]: (p.get("ingredient_key") or p.get("generic_name"), p["dosage_form_group"]) for p in pkgs}
@@ -129,6 +194,7 @@ def main():
         "insights.json": pack(ins, INS_COLS),
         "radar.json": pack(geo, GEO_COLS),
         "meta.json": meta,
+        "changes.json": changes(sh),
     }
     OUT.mkdir(exist_ok=True)
     for name, obj in out.items():

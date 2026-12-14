@@ -250,7 +250,7 @@ def test_class_tags_keep_all_records(tmp_path):
                        form="INJECTION, POWDER, LYOPHILIZED, FOR SOLUTION")
     vanc["pharm_class"] = ["Glycopeptide Antibacterial [EPC]", "Glycopeptides [CS]"]
     mid = _ndc_record("0641-6060", "Midazolam Hydrochloride", "Hikma Pharmaceuticals USA Inc.", "ANDA075243", "x")
-    other = _ndc_record("0409-1234", "Sodium Bicarbonate", "Hospira, Inc.", "ANDA075244", "x")
+    other = _ndc_record("0409-1234", "Exampleine", "Hospira, Inc.", "ANDA075244", "x")   # no class word, no listed substance
     other["pharm_class"] = []
     j, _ = _groups_run(tmp_path, [vanc, mid, other], {})
     p = j["product"].set_index("product_ndc").therapeutic_classes

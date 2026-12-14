@@ -156,6 +156,13 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
 .pie .lg b{font-weight:600}
 .spider svg{width:100%;height:auto;display:block;max-height:300px}
 .spider text{font-size:10.5px}
+.chg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.chg>div{background:var(--card2);border-radius:14px;padding:12px 14px}
+.chg b{display:block;font-size:22px;line-height:1.1}
+.chg .k{font-size:12.5px;color:var(--mute);margin-bottom:6px;display:block}
+.chg button{display:block;border:0;background:none;padding:2px 0;color:var(--ink);font:12.5px inherit;text-align:left;cursor:pointer}
+.chg button:hover{text-decoration:underline}
+.chg em{font-style:normal;color:var(--mute)}
 .ask-b{margin-left:auto;border:0;border-radius:999px;background:var(--acc);color:#fff;font:600 13px/1 inherit;padding:10px 16px;cursor:pointer}
 .ask{position:fixed;right:16px;bottom:16px;top:16px;width:min(420px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.18);display:flex;flex-direction:column;z-index:50}
 .ask[hidden]{display:none}
@@ -223,7 +230,7 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
 
   <main id="app" hidden>
     <section class="grid view" id="v-overview">
-      <button class="card tile dark c3" data-t="lp7" aria-pressed="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V9m6 10V5m6 14v-7m4 7H2"/></svg></span><span><b id="k-top">0</b><span>Shortlist</span><small>score 7 or more of 9 points</small></span></button>
+      <button class="card tile dark c3" data-t="lp7" aria-pressed="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V9m6 10V5m6 14v-7m4 7H2"/></svg></span><span><b id="k-top">0</b><span>Shortlist</span><small id="k-top-s">score 7 or more of 9 points</small></span></button>
       <button class="card tile c3" data-t="short" aria-pressed="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 7v6m0 4v.5"/><circle cx="12" cy="12" r="10"/></svg></span><span><b id="k-short">0</b><span>On the FDA shortage list</span><small id="k-short-s"></small></span></button>
       <button class="card tile c3" data-t="leave" aria-pressed="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/></svg></span><span><b id="k-leave">0</b><span>Have a company leaving</span><small id="k-leave-s"></small></span></button>
       <article class="card story c3">
@@ -232,6 +239,13 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
         <p class="q" id="st-sub" style="margin-bottom:12px"></p>
         <div class="meter" id="st-meter"></div>
         <div class="legend" id="st-leg"></div>
+        <p class="note" id="st-rel" style="margin:10px 0 0;font-size:12px"></p>
+      </article>
+
+      <article class="card c12">
+        <div class="hd"><h2>Since the last run</h2><span class="aib" id="chg-d"></span></div>
+        <p class="q" id="chg-q"></p>
+        <div class="chg" id="chg"></div>
       </article>
 
       <article class="card c7">
@@ -503,11 +517,24 @@ function header() {
   document.querySelectorAll('[data-t]').forEach((b) => b.setAttribute('aria-pressed', String(S.t.has(b.dataset.t))));
   const on = VIEW.filter(TOG.short), open = on.filter(TOG.open);
   $('#k-top').textContent = fmt(VIEW.filter(TOG.lp7).length);
+  $('#k-top-s').textContent = `score 7 or more of 9; ${fmt(VIEW.filter((r) => TOG.lp7(r) && isReal(r)).length)} are real openings`;
   $('#k-short').textContent = fmt(on.length);
   $('#k-short-s').textContent = `${fmt(open.length)} with the gap still open`;
   const lrec = D.shortages.filter((s) => s.status_std === 'discontinuing' && IDS.has(s.gid));
   $('#k-leave').textContent = fmt(VIEW.filter(TOG.leave).length);
   $('#k-leave-s').textContent = `${fmt(lrec.length)} discontinuation records at FDA`;
+}
+const isReal = (r) => yes(r.on_fda_list) && r.trend === 'opening' && num(r.n_holders_rx) >= 1 && num(r.n_holders_rx) <= 3;
+const KINDS = [['new shortage', 'Added to the FDA shortage list'], ['shortage ended', 'Off the FDA shortage list'], ['new rival', 'New rival (more RX holders)'], ['rival left', 'A rival left (fewer RX holders)'], ['company leaving', 'A company started to leave'], ['points up', 'Points up'], ['points down', 'Points down'], ['new group', 'New drug group'], ['group gone', 'Drug group gone']];
+function changes() {
+  const C = D.changes || {items: []}, it = (C.items || []).filter((x) => IDS.has(x.molecule + '|' + x.form));
+  $('#chg-d').textContent = C.prev ? `${C.prev} to ${C.day}` : 'first run';
+  if (!C.prev) { $('#chg-q').textContent = 'Only one run with points so far. Changes show from the next run.'; $('#chg').innerHTML = ''; return; }
+  const by = KINDS.map(([k, l]) => [k, l, it.filter((x) => x.kind === k)]).filter((x) => x[2].length);
+  const real = it.filter((x) => { const r = D.groups.find((g) => g.id === x.molecule + '|' + x.form); return r && isReal(r); });
+  $('#chg-q').innerHTML = !it.length ? `No change in this filter since ${esc(C.prev)}: same shortage list, holders, exits and points.` :
+    `<span class="ans">${it.length} change${it.length === 1 ? '' : 's'}</span> since ${esc(C.prev)}. ${real.length ? `${real.length} touch a real opening.` : 'None touches a real opening.'} Click a drug for its detail.`;
+  $('#chg').innerHTML = by.map(([k, l, xs]) => `<div><span class="k">${esc(l)}</span><b>${xs.length}</b>${xs.slice(0, 4).map((x) => `<button data-g="${esc(x.molecule + '|' + x.form)}">${esc(shortName(x.molecule))} <em>${esc(x.text)}</em></button>`).join('')}${xs.length > 4 ? `<em>+ ${xs.length - 4} more</em>` : ''}</div>`).join('');
 }
 function story() {
   const on = VIEW.filter(TOG.short), open = on.filter((r) => r.trend === 'opening'), rivals = on.filter((r) => r.trend === 'opening, rivals entering');
@@ -520,6 +547,8 @@ function story() {
   const lead = VIEW.slice().sort(ord)[0];
   $('#st-big').textContent = `${fmt(room.length)} real opening${room.length === 1 ? '' : 's'}`;
   $('#st-sub').innerHTML = `${fmt(on.length)} drug groups are short. In <span class="ans">${fmt(open.length)}</span> nobody has answered with a new generic, and <span class="ans">${fmt(room.length)}</span> of those have only 1 to 3 active holders.${lead ? ` Top of the list: <span class="ans">${esc(shortName(lead.molecule))}</span>, ${lead.lp} of 9.` : ''}`;
+  const zone = room.filter(TOG.room).length, sl = VIEW.filter(TOG.lp7), slr = sl.filter(isReal).length;
+  $('#st-rel').innerHTML = `How the counts fit: <b>${fmt(room.length)}</b> real openings is the main number. <b>${fmt(zone)}</b> of them are short 2 years or more (the "Room to enter" zone on the map). The <b>${fmt(sl.length)}</b> on the shortlist score 7 or more points; <b>${fmt(slr)}</b> of those are real openings.`;
   const seg = [[room.length, 'hatch', '', 'Open, 1 to 3 holders'], [open.length - room.length, '', 'var(--acc)', 'Open, other'], [rivals.length, '', 'var(--accl)', 'Rivals entering'], [on.length - open.length - rivals.length, '', 'var(--gray)', 'Closing']];
   $('#st-meter').innerHTML = seg.map(([n, c, bg, l]) => n ? `<i class="${c}" style="flex:${n};${bg ? 'background:' + bg : ''}" data-tip="${esc(l)}: ${n} of ${on.length} groups on the list"></i>` : '').join('');
   $('#st-leg').innerHTML = seg.map(([n, c, bg, l]) => `<span><i class="${c}" style="${bg ? 'background:' + bg : ''}"></i>${esc(l)} ${n}</span>`).join('');
@@ -846,7 +875,7 @@ document.addEventListener('click', (e) => {
 
 function render() {
   compute(); header();
-  if (S.view === 'overview') { story(); insights(); worldMini(); map(); gap(); shortlist(); leaving(); crowding(); }
+  if (S.view === 'overview') { story(); changes(); insights(); worldMini(); map(); gap(); shortlist(); leaving(); crowding(); }
   if (S.view === 'world') world();
   if (S.view === 'opps') opps();
   if (S.view === 'short') shortages();
@@ -960,15 +989,15 @@ function loadSignals() {
 
 /* ---------- Ask the analyst (Claude via the viewer's own sign-in; data tools run in this page) ---------- */
 const gapOpen = (r) => r.parts.some((x) => x.p && x.p.k === 'gap');
-const realOpening = (r) => yes(r.on_fda_list) && gapOpen(r) && num(r.n_holders_rx) >= 1 && num(r.n_holders_rx) <= 3;
+const realOpening = (r) => isReal(r);
 const brief = (r) => ({drug: tc(r.molecule), form: r.dosage_form_group, points: r.lp, classes: r.classes.join(', '), on_fda_shortage_list: yes(r.on_fda_list), real_opening: realOpening(r), rx_holders: num(r.n_holders_rx), trend: r.trend || '', market: r.market_type});
 const findGroup = (name, form) => { const q = String(name || '').toUpperCase().trim(); const hits = D.groups.filter((r) => r.hay.includes(q) && (!form || r.dosage_form_group.includes(String(form).toLowerCase()))); return hits.sort(ord); };
 const TOOLS = [
-  {name: 'summary', description: 'Totals for the whole dataset: run date, drug groups, on the FDA shortage list, real openings, groups scoring 7+, top 10 by points, counts by class, the AI insights of the day, data dates.', inputSchema: {type: 'object', properties: {}},
+  {name: 'summary', description: 'Totals for the whole dataset and what changed since the last run: run date, drug groups, on the FDA shortage list, real openings, groups scoring 7+, top 10 by points, counts by class, the AI insights of the day, data dates.', inputSchema: {type: 'object', properties: {}},
     execute: () => { const g = D.groups, cls = {}; g.forEach((r) => r.classes.forEach((c) => { cls[c] = (cls[c] || 0) + 1; }));
       return {run_date: D.meta.run_date, data_dates: D.meta.data_dates, drug_groups: g.length, on_fda_shortage_list: g.filter((r) => yes(r.on_fda_list)).length, real_openings: g.filter(realOpening).length, score_7_or_more: g.filter((r) => r.lp >= 7).length,
         product_codes_left_market_12m: D.meta.exits_12m, top_10: g.slice().sort(ord).slice(0, 10).map(brief), groups_by_class: cls,
-        ai_insights: D.insights.map((x) => ({headline: x.headline, detail: x.detail, so_what: x.so_what}))}; }},
+        ai_insights: D.insights.map((x) => ({headline: x.headline, detail: x.detail, so_what: x.so_what})), changes_since_last_run: D.changes}; }},
   {name: 'find_groups', description: 'Search and rank drug groups (molecule + dosage form). All filters optional. Returns at most limit rows, sorted by launch potential points.', inputSchema: {type: 'object', properties: {
     text: {type: 'string', description: 'part of a drug, brand or holder name'}, therapeutic_class: {type: 'string'}, form: {type: 'string', description: 'dosage form group, e.g. solution for injection'},
     on_fda_shortage_list: {type: 'boolean'}, real_opening: {type: 'boolean'}, min_points: {type: 'number'}, max_rx_holders: {type: 'number'}, trend: {type: 'string', enum: ['opening', 'closing', 'opening, rivals entering']}, limit: {type: 'number'}}},
@@ -1047,8 +1076,8 @@ async function ask(q, sample) {
 }).catch(() => {});
 
 const opt = (p) => getJSON(p).catch(() => null);
-Promise.all([getJSON('data/meta.json'), getJSON('data/groups.json'), getJSON('data/precedents.json'), getJSON('data/shortages.json'), opt('data/insights.json'), opt('data/radar.json'), opt('data/world.json')]).then(([meta, g, pr, sh, ins, rad, wld]) => {
-  D.meta = meta;
+Promise.all([getJSON('data/meta.json'), getJSON('data/groups.json'), getJSON('data/precedents.json'), getJSON('data/shortages.json'), opt('data/insights.json'), opt('data/radar.json'), opt('data/world.json'), opt('data/changes.json')]).then(([meta, g, pr, sh, ins, rad, wld, chg]) => {
+  D.meta = meta; D.changes = chg;
   D.insights = ins ? unpack(ins) : []; D.radar = rad ? unpack(rad) : []; D.world = wld;
   D.groups = unpack(g).map((r) => ({...r, id: r.molecule + '|' + r.dosage_form_group, lp: num(r.launch_potential), parts: parts(r.launch_potential_why),
     classes: String(r.therapeutic_classes || '').split(';').map((x) => x.trim()).filter((x) => x && x !== 'Unclassified'),

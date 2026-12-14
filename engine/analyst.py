@@ -228,6 +228,8 @@ def fact_pack(joined: dict, prev_ms, geo: pd.DataFrame, today: str, prev_day: st
             "fda_shortage_discontinuing": int((sh.get("status_std", pd.Series(dtype=str)) == "discontinuing").sum()),
         },
         "bottom_line_facts": bottom_line(ms),
+        # Owner rule (Dec 14, all runs): the dashboard already shows these totals; an insight must not repeat them.
+        "dashboard_already_shows": shown_totals(ms),
         "top_8_by_points": [
             f"{short(r.molecule)} | {r.dosage_form_group} | {r.lp} points | {getattr(r, 'n_holders_rx', '')} RX holders | "
             f"on FDA list: {'yes' if str(getattr(r, 'on_fda_list', '')).upper() == 'TRUE' else 'no'} | "
@@ -248,6 +250,8 @@ def fact_pack(joined: dict, prev_ms, geo: pd.DataFrame, today: str, prev_day: st
             x, y = _n(a.at[k, "launch_potential"]), _n(b.at[k, "launch_potential"])
             if x != y:
                 moved.append((abs(x - y), f"{short(k[0])} ({k[1]}): {y} to {x} points"))
+            if "n_holders_rx" in b and _n(a.at[k, "n_holders_rx"]) != _n(b.at[k, "n_holders_rx"]):
+                moved.append((0.5, f"{short(k[0])} ({k[1]}): RX holders {_n(b.at[k, 'n_holders_rx'])} to {_n(a.at[k, 'n_holders_rx'])}"))
         facts["changes_since"] = prev_day
         facts["launch_potential_changes"] = [t for _, t in sorted(moved, reverse=True)[:8]]
         facts["new_drug_groups"] = len(a.index.difference(b.index))
@@ -265,6 +269,20 @@ def fact_pack(joined: dict, prev_ms, geo: pd.DataFrame, today: str, prev_day: st
     if rm is not None and not rm.empty:
         facts["drug_groups_in_the_news"] = [f"{short(r.molecule)}: {r.label}: {str(r.story_title)[:90]}" for r in rm.itertuples()][:5]
     return facts
+
+
+def _real(ms: pd.DataFrame):
+    yes = lambda c: ms.get(c, pd.Series("", index=ms.index)).astype(str).str.upper().eq("TRUE")
+    holders = ms.get("n_holders_rx", pd.Series("", index=ms.index)).map(lambda v: _n(v, -1))
+    trend = ms.get("trend", pd.Series("", index=ms.index)).astype(str)
+    on = yes("on_fda_list")
+    return on, on & trend.str.startswith("opening") & ~trend.str.contains("rivals entering") & holders.between(1, 3)
+
+
+def shown_totals(ms: pd.DataFrame) -> dict:
+    on, real = _real(ms)
+    lp = ms.get("lp", ms.get("launch_potential", pd.Series(0, index=ms.index)).map(_n))
+    return {"real_openings": int(real.sum()), "on_fda_shortage_list": int(on.sum()), "score_7_or_more": int((lp >= 7).sum())}
 
 
 def bottom_line(ms: pd.DataFrame) -> list:
@@ -295,31 +313,43 @@ def bottom_line(ms: pd.DataFrame) -> list:
 INSIGHT_SYSTEM = (
     "You are a market analyst for a company that wants to launch a generic injectable drug in the US hospital market. "
     "You get a fact pack from a data engine built on public FDA sources plus world pharma news. "
-    "Write 3 to 6 insights that tell the bottom line: where the openings are, what risk is rising, what changed, "
-    "and what the world news means for supply. Each insight must connect at least two facts; do not restate one number. "
-    "Start from bottom_line_facts: they are the key facts, already worked out. "
-    "Strict rules: use ONLY numbers and drug names that appear in the fact pack, written exactly as given. "
+    "Write 3 to 6 insights a launch team cannot see at a glance on the dashboard: which named drugs to study first and why, "
+    "which supply risk is rising, which rivals moved, what changed since the last run, what the news means for supply. "
+    "Each insight must connect at least two facts and name at least one drug or company. "
+    "The dashboard already shows the totals in dashboard_already_shows (real openings, drug groups on the shortage list, "
+    "groups scoring 7 or more). Do NOT write an insight about those totals and do not put those numbers in a headline. "
+    "Use bottom_line_facts only as background to pick the drugs. "
+    "Strict rules: use ONLY numbers and drug names that appear in the fact pack. "
+    "Write drug names in plain case (Hydroxocobalamin, not HYDROXOCOBALAMIN). "
     "Write every number as digits (write 23, never twenty-three). "
     "No outside knowledge, no prices, no forecasts, no company advice beyond what the facts support. "
     "Never claim a cause, a demand change or a raw material effect that the facts do not state. "
     "Do not forecast: no 'expected', 'likely', 'suggests', 'will', 'soon'. Say what the data shows today. "
     "When you compare two numbers, the direction must match them (a smaller number is not growth). "
     "Use the category 'change since last run' only when the fact pack has launch_potential_changes. "
-    "Write drug names as they appear in the fact pack (short forms like 'ALANINE + 18 more' are fine). "
-    "The headline states the finding with a number or a drug name, for example "
-    "'HYDROXOCOBALAMIN: 8 points, 1 holder, gap open since 2024'. "
-    "so_what tells the launch team what to do next with these facts: which drug to study first, which company's "
-    "exits to watch, or which data to check. It must not predict delays, prices, demand or shelves. "
-    "Example of a good insight: {\"category\": \"opportunity\", \"headline\": \"19 shortage drugs have the gap open and 1 to 3 holders\", "
-    "\"detail\": \"19 drug groups are on the FDA list, no new generic was approved since the shortage was posted, and only 1 to 3 "
-    "companies hold an active approval. HYDROXOCOBALAMIN leads with 8 points.\", \"so_what\": \"Start the shortlist with these 19; "
-    "HYDROXOCOBALAMIN first.\", \"drug_groups\": [\"HYDROXOCOBALAMIN\"]}. Use the real numbers from the fact pack, not the example's. "
+    "Short forms like 'Alanine + 18 more' are fine. "
+    "The headline states the finding with a drug name, for example 'Hydroxocobalamin: 1 holder, gap open since 2024, Teva leaving'. "
+    "so_what is one specific next step for the launch team: it names the drug or company and the action "
+    "(for example 'Pull the Hydroxocobalamin labels and the Teva exit date first'). "
+    "Never a general advice like 'monitor the market' or 'check quality history'. It must not predict delays, prices, demand or shelves. "
     "Plain short sentences. No em dashes. "
     "category: one of " + ", ".join(CATEGORIES) + ". "
-    "drug_groups: the molecule names you mention, exactly as in the fact pack (empty list if none). "
+    "drug_groups: the molecule names you mention, as in the fact pack (empty list if none). "
     "Return JSON only: {\"insights\": [{\"category\": ..., \"headline\": ... (max 14 words), "
     "\"detail\": ... (max 50 words), \"so_what\": ... (max 25 words), \"drug_groups\": [...]}]}"
 )
+
+GENERIC = re.compile(r"\b(monitor|keep an eye|stay alert|check quality history|consider the market|watch the market)\b", re.I)
+
+
+def _vocab(molecules: set) -> set:
+    return {w for m in molecules for w in re.findall(r"[A-Z][A-Z\-]{3,}", m.upper())}
+
+
+def plain(text: str, vocab: set) -> str:
+    """Owner rule (Dec 14): drug names in plain case on the dashboard (HYDROXOCOBALAMIN -> Hydroxocobalamin)."""
+    return re.sub(r"\b[A-Z][A-Z\-]{3,}\b", lambda m: m.group(0).capitalize() if m.group(0) in vocab else m.group(0), str(text or ""))
+
 
 NUM = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?%?")
 
@@ -372,6 +402,16 @@ def check(ins: dict, facts: dict, molecules: set) -> str:
             return f"drug group {m} is not in the data"
     if not ins.get("headline"):
         return "no headline"
+    # Owner rules (Dec 14, all runs): no repeat of the dashboard totals; a specific so_what.
+    shown = {str(v) for v in (facts.get("dashboard_already_shows") or {}).values()}
+    words = _vocab(molecules)
+    head = str(ins.get("headline", ""))
+    if _numbers(head) & shown and not any(w in head.upper() for w in words):
+        return "repeats a total the dashboard already shows"
+    so = str(ins.get("so_what", ""))
+    named = any(w in so.upper() for w in words) or bool(re.search(r"\b[A-Z][a-z]+ (Inc|Pharma|Pharmaceuticals|Kabi|Hikma|Pfizer|Teva)\b|Pfizer|Teva|Hikma|Fresenius|Sagent|Hospira", so))
+    if GENERIC.search(so) or not (named or _numbers(so)):
+        return "so_what is not specific (name the drug or company and the action)"
     return ""
 
 
@@ -410,8 +450,8 @@ def write_insights(cfg: dict, facts: dict, molecules: set, today: str) -> tuple:
         feedback = "\n".join(fails)
     rows = [{"run_date": today, "rank": i + 1,
              "category": ins.get("category") if ins.get("category") in CATEGORIES else "opportunity",
-             "headline": _clean(ins.get("headline")), "detail": _clean(ins.get("detail")),
-             "so_what": _clean(ins.get("so_what")),
+             "headline": plain(_clean(ins.get("headline")), _vocab(molecules)), "detail": plain(_clean(ins.get("detail")), _vocab(molecules)),
+             "so_what": plain(_clean(ins.get("so_what")), _vocab(molecules)),
              "drug_groups": "; ".join(dict.fromkeys(resolve(m, molecules) for m in ins.get("drug_groups") or [])),
              "figures": ", ".join(sorted(_numbers(" ".join(str(ins.get(k, "")) for k in ("headline", "detail", "so_what"))))),
              "check": "numbers and drug names found in the data", "ai_written": True, "verified": False,
@@ -431,7 +471,7 @@ def countries() -> dict:
     return json.loads(f.read_text()) if f.exists() else {}
 
 
-TRACK = ["molecule", "dosage_form_group", "launch_potential", "trend", "on_fda_list"]
+TRACK = ["molecule", "dosage_form_group", "launch_potential", "trend", "on_fda_list", "n_holders_rx"]
 
 
 def _previous_points(snap_dir: Path, today: str):

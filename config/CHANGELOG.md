@@ -4,6 +4,16 @@ Every change to `config/*.yaml` needs an entry here: date, what changed, why, an
 config hash (`python -c "from engine.config import config_files_hash as h; print(h())"`).
 A test fails when the current hash is not listed. Newest entry first.
 
+## 2026-12-14 (c): owner rules for every run: more drug classes, specific AI insights
+- therapeutic_classes.yaml: 7 more classes (Hematology and anticoagulation, Nutrition fluids and electrolytes,
+  Endocrine and metabolism, Neurology and psychiatry, Gastrointestinal and antiemetics, Medical imaging, Antidotes and
+  reversal agents); anticoagulant words moved from Cardiovascular to Hematology; vasopressors and inotropes added to
+  Cardiovascular. On the Dec 14 data: unclassified products 4,447 to 1,082 of 8,233. Tags only, not in the scope hash.
+- AI analyst (code, engine/analyst.py): an insight must not repeat the totals the dashboard shows (real openings,
+  on the list, score 7 or more) unless its headline names a drug; so_what must name a drug or company and an action,
+  general advice is dropped; drug names in plain case; RX holder changes go into the change facts.
+- config hash: da2a6b065890
+
 ## 2026-12-14 (b): data run and AI run split; sources downloaded only when changed (owner decisions)
 - The daily data run no longer runs the AI. The AI analyst has its own workflow (analyst.yml) that starts when the
   data run succeeds and reads its tables from BigQuery.

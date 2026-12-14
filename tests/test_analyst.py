@@ -22,7 +22,7 @@ def _joined():
 def test_check_rejects_numbers_and_drugs_not_in_the_data():
     facts = analyst.fact_pack(_joined(), None, None, "2026-12-12")
     mols = {"HYDROXOCOBALAMIN", "CEFAZOLIN"}
-    ok = {"headline": "HYDROXOCOBALAMIN has 1 holder and 9 points", "detail": "", "so_what": "", "drug_groups": ["Hydroxocobalamin"]}
+    ok = {"headline": "HYDROXOCOBALAMIN has 1 holder and 9 points", "detail": "", "so_what": "Study Hydroxocobalamin first", "drug_groups": ["Hydroxocobalamin"]}
     assert analyst.check(ok, facts, mols) == ""
     assert "number 37" in analyst.check(dict(ok, detail="37 groups"), facts, mols)
     assert "drug group" in analyst.check(dict(ok, drug_groups=["ASPIRIN"]), facts, mols)
@@ -46,7 +46,7 @@ def test_run_step_tags_stories_keeps_good_insights_drops_bad(tmp_path, monkeypat
             return json.dumps({"tags": [{"id": ids[0], "country": "NGA", "theme": "antimicrobial resistance", "relevance": 1, "why": "x — y"},
                                         {"id": ids[1], "country": "XXX", "theme": "nonsense", "relevance": 9, "why": ""}]})
         return "```json\n" + json.dumps({"insights": [
-            {"category": "opportunity", "headline": "HYDROXOCOBALAMIN: 1 holder, 9 points", "detail": "d", "so_what": "s", "drug_groups": ["HYDROXOCOBALAMIN"]},
+            {"category": "opportunity", "headline": "HYDROXOCOBALAMIN: 1 holder, 9 points", "detail": "d", "so_what": "Pull the Hydroxocobalamin labels", "drug_groups": ["HYDROXOCOBALAMIN"]},
             {"category": "opportunity", "headline": "55 groups are open", "detail": "", "so_what": "", "drug_groups": []},
         ]}) + "\n```"
     monkeypatch.setattr(analyst, "ask", fake)
@@ -57,7 +57,7 @@ def test_run_step_tags_stories_keeps_good_insights_drops_bad(tmp_path, monkeypat
     geo = j["radar_geo"].set_index("story_id")
     assert geo.at["s1", "country_iso3"] == "NGA" and geo.at["s1", "why_it_matters"] == "x, y"
     assert geo.at["s2", "country_iso3"] == "" and geo.at["s2", "theme"] == "other" and geo.at["s2", "relevance"] == 2
-    assert list(j["ai_insights"].headline) == ["HYDROXOCOBALAMIN: 1 holder, 9 points"]
+    assert list(j["ai_insights"].headline) == ["Hydroxocobalamin: 1 holder, 9 points"]   # plain case
     assert m["ai_insights_kept"] == 1 and m["ai_insights_dropped"] == 2   # fewer than 3 kept: one retry
     assert (tmp_path / "radar_geo.csv").exists() and (tmp_path / "points_2026-12-12.csv.gz").exists()
     # the next day: stories already tagged are not sent again
@@ -94,7 +94,7 @@ def test_free_tier_falls_back_to_the_next_model_on_429(monkeypatch):
 def test_check_catches_numbers_in_words_and_changes_with_no_previous_day():
     facts = analyst.fact_pack(_joined(), None, None, "2026-12-12")
     mols = {"HYDROXOCOBALAMIN", "CEFAZOLIN"}
-    base = {"headline": "x", "detail": "", "so_what": "", "drug_groups": [], "category": "opportunity"}
+    base = {"headline": "x", "detail": "", "so_what": "Study Hydroxocobalamin first", "drug_groups": [], "category": "opportunity"}
     assert "twenty" in analyst.check(dict(base, detail="Twenty-three stories"), facts, mols) or "23" in analyst.check(dict(base, detail="Twenty-three stories"), facts, mols)
     assert analyst.check(dict(base, detail="two groups"), facts, mols) == ""          # 2 is in the data
     assert "no change" in analyst.check(dict(base, category="change since last run"), facts, mols)
@@ -106,3 +106,16 @@ def test_short_names_resolve_to_the_full_drug_group():
     assert analyst.resolve("Alanine + 2 more", mols) == "ALANINE; ARGININE; GLYCINE"
     assert analyst.resolve("hydroxocobalamin", mols) == "HYDROXOCOBALAMIN"
     assert analyst.resolve("ASPIRIN", mols) == ""
+
+
+def test_owner_rules_no_repeat_of_totals_and_a_specific_so_what():
+    facts = {"dashboard_already_shows": {"real_openings": 19, "on_fda_shortage_list": 63, "score_7_or_more": 17},
+             "x": "19 63 17 4"}
+    mols = {"HYDROXOCOBALAMIN"}
+    ins = {"category": "opportunity", "headline": "19 real openings", "detail": "", "so_what": "Study Hydroxocobalamin first", "drug_groups": []}
+    assert "repeats" in analyst.check(ins, facts, mols)
+    ins["headline"] = "Hydroxocobalamin: 4 holders"
+    assert analyst.check(ins, facts, mols) == ""
+    assert "not specific" in analyst.check(dict(ins, so_what="Monitor the market closely"), facts, mols)
+    assert "not specific" in analyst.check(dict(ins, so_what="Act fast"), facts, mols)
+    assert analyst.plain("HYDROXOCOBALAMIN leads; FDA list", analyst._vocab(mols)) == "Hydroxocobalamin leads; FDA list"

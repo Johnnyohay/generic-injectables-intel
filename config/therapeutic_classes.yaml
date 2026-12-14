@@ -21,7 +21,7 @@ classes:
     pharm_class_keywords: [Alkylating Drug, Antimetabolite, Kinase Inhibitor, Topoisomerase Inhibitor,
                            Vinca Alkaloid, Platinum-based Drug, Anthracycline Topoisomerase Inhibitor,
                            Microtubule Inhibitor, Proteasome Inhibitor, Hypomethylating Agent,
-                           Nucleoside Metabolic Inhibitor, Antineoplastic]
+                           Nucleoside Metabolic Inhibitor, Antineoplastic, Folate Analog Metabolic Inhibitor]
     substances: []
     shortage_categories: [Oncology]
   - name: Anesthesia and analgesia
@@ -34,7 +34,50 @@ classes:
   - name: Cardiovascular
     pharm_class_keywords: [Antiarrhythmic, beta-Adrenergic Blocker, Calcium Channel Blocker,
                            Vasodilator, Vasopressor, Catecholamine, alpha-Adrenergic Agonist,
-                           Cardiac Glycoside, Loop Diuretic, Anticoagulant, Factor Xa Inhibitor,
-                           Direct Thrombin Inhibitor]
+                           Cardiac Glycoside, Loop Diuretic, alpha-1 Adrenergic Agonist,
+                           beta-Adrenergic Agonist, Phosphodiesterase 3 Inhibitor, Adenosine Receptor Agonist]
     substances: []
-    shortage_categories: [Cardiovascular, Hematology]
+    shortage_categories: [Cardiovascular]
+  # Dec 14 (owner rule: no large "Unclassified" group): 7 more classes from the FDA pharmacologic class.
+  - name: Hematology and anticoagulation
+    pharm_class_keywords: [Anticoagulant, Anti-coagulant, Factor Xa Inhibitor, Direct Thrombin Inhibitor, Heparin,
+                           Low Molecular Weight Heparin, Unfractionated Heparin, Blood Coagulation Factor,
+                           Antifibrinolytic Agent, Platelet Aggregation Inhibitor, Factor VIII Activator,
+                           Vitamin K, Warfarin Reversal Agent, Parenteral Iron Replacement, Vasopressin Analog]
+    substances: []
+    shortage_categories: [Hematology]
+  - name: Nutrition, fluids and electrolytes
+    pharm_class_keywords: [Amino Acid, Potassium Salt, Phosphate Binder, Osmotic Laxative, Calculi Dissolution Agent,
+                           Vitamin B12, Vitamin B 12, Copper Absorption Inhibitor, Lipid Emulsion, Vitamin C, Vitamin D,
+                           Trace Element]
+    substances: [DEXTROSE, DEXTROSE MONOHYDRATE, SODIUM CHLORIDE, WATER, MAGNESIUM SULFATE, CALCIUM GLUCONATE,
+                 SODIUM BICARBONATE, SODIUM ACETATE, SODIUM PHOSPHATE, POTASSIUM CHLORIDE, ZINC SULFATE, SELENIOUS ACID,
+                 CUPRIC CHLORIDE, MANGANESE CHLORIDE, THIAMINE HYDROCHLORIDE, ASCORBIC ACID, FOLIC ACID, PYRIDOXINE HYDROCHLORIDE]
+    shortage_categories: [Total Parenteral Nutrition, Renal]
+  - name: Endocrine and metabolism
+    pharm_class_keywords: [Corticosteroid, Androgen, Somatostatin Analog, GLP-1 Receptor Agonist,
+                           Glucose-dependent Insulinotropic Polypeptide Receptor Agonist, l-Thyroxine, Progestin,
+                           Estrogen, Estrogen Receptor Antagonist, Insulin, Bisphosphonate, Prostaglandin Analog]
+    substances: []
+    shortage_categories: [Endocrinology/Metabolism]
+  - name: Neurology and psychiatry
+    pharm_class_keywords: [Typical Antipsychotic, Atypical Antipsychotic, Phenothiazine, Anti-epileptic Agent,
+                           Serotonin-1b and Serotonin-1d Receptor Agonist, Barbiturate]
+    substances: []
+    shortage_categories: [Psychiatry, Neurology]
+  - name: Gastrointestinal and antiemetics
+    pharm_class_keywords: [Serotonin-3 Receptor Antagonist, Proton Pump Inhibitor, Histamine-2 Receptor Antagonist,
+                           Substance P/Neurokinin-1 Receptor Antagonist, Dopamine-2 Receptor Antagonist,
+                           Histamine-1 Receptor Antagonist]
+    substances: []
+    shortage_categories: [Gastroenterology]
+  - name: Medical imaging
+    pharm_class_keywords: [Radioactive Diagnostic Agent, Radiographic Contrast Agent, Gadolinium-based Contrast Agent,
+                           Ultrasound Contrast Agent, Diagnostic Dye]
+    substances: []
+    shortage_categories: [Medical Imaging]
+  - name: Antidotes and reversal agents
+    pharm_class_keywords: [Antidote, Opioid Antagonist, Oxidation-Reduction Agent, Cholinesterase Inhibitor,
+                           Cytoprotective Agent, Anticholinergic, Cholinergic Muscarinic Antagonist]
+    substances: [HYDROXOCOBALAMIN, NALOXONE HYDROCHLORIDE, SUGAMMADEX]
+    shortage_categories: []
