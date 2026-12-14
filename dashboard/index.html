@@ -148,11 +148,14 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
 .world path.sel{stroke:var(--ink);stroke-width:1.4}
 .ramp{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mute);margin-top:8px}
 .ramp i{display:block;width:120px;height:8px;border-radius:4px}
-.story-l{list-style:none;margin:0;padding:0}
-.story-l li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:13.5px}
-.story-l .md{color:var(--mute);font-size:12px;line-height:1.35}
-.story-l a{color:var(--ink);font-weight:600;text-decoration:none}.story-l a:hover{text-decoration:underline}
-.story-l .w{color:var(--mute);font-size:12.5px;display:block;margin-top:2px}
+.pie{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center}
+.pie svg{width:150px;height:150px}
+.pie .lg{display:flex;flex-direction:column;gap:5px;font-size:12.5px}
+.pie .lg span{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center}
+.pie .lg i{width:10px;height:10px;border-radius:3px}
+.pie .lg b{font-weight:600}
+.spider svg{width:100%;height:auto;display:block;max-height:300px}
+.spider text{font-size:10.5px}
 .chip{display:inline-block;background:var(--card2);border-radius:999px;padding:1px 8px;font-size:11.5px;margin:2px 4px 0 0}
 @media(max-width:1180px){.ins{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:1180px){.c3{grid-column:span 6}.c4,.c5,.c6,.c7,.c8,.c9{grid-column:span 12}.r2{grid-row:auto}}
@@ -264,8 +267,10 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
           <div class="cols" id="hs" style="height:140px"></div><div class="xl" id="hs-x"></div>
         </article>
         <article class="card">
-          <div class="hd"><h2>The six rules</h2></div>
-          <table style="font-size:12.5px"><tbody id="rules-mini"></tbody></table>
+          <div class="hd"><h2>Where the top 5 score</h2></div>
+          <p class="q" id="sp-q"></p>
+          <div class="spider" id="sp"></div>
+          <div class="legend" id="sp-leg"></div>
         </article>
       </div>
     </section>
@@ -278,7 +283,7 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
       <article class="card c4">
         <div class="hd"><h2>Why supply breaks</h2></div>
         <p class="q" id="cz-q"></p>
-        <div id="cz"></div>
+        <div id="cz" class="pie"></div>
       </article>
       <article class="card c4">
         <div class="hd"><h2>How old are the shortages?</h2></div>
@@ -314,27 +319,33 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
 
     <section class="grid view world" id="v-world" hidden style="align-items:start">
       <article class="card c8">
-        <div class="hd"><h2 id="w-title">World pharma news, last 30 days</h2><select class="sel" id="w-theme" aria-label="Theme"><option value="">All themes</option></select><select class="sel" id="w-rel" aria-label="Relevance"><option value="1">Pharma related</option><option value="2">Hospital and injectable drugs only</option><option value="0">All stories</option></select></div>
+        <div class="hd"><h2 id="w-title">Where is pharma news happening?</h2><select class="sel" id="w-rel" aria-label="Relevance"><option value="1">Pharma related</option><option value="2">Hospital and injectable drugs only</option><option value="0">All stories</option></select></div>
         <p class="q" id="w-q"></p>
         <div id="w-map"></div>
         <div class="ramp" id="w-r"></div>
       </article>
-      <div class="c4" style="display:flex;flex-direction:column;gap:16px">
-        <article class="card">
-          <div class="hd"><h2>Top countries</h2></div>
-          <p class="q" id="wc-q"></p>
-          <div id="wc"></div>
-        </article>
-        <article class="card">
-          <div class="hd"><h2>What the news is about</h2></div>
-          <div id="wt"></div>
-        </article>
-      </div>
-      <article class="card c12">
-        <div class="hd"><h2 id="ws-title">Stories</h2><button class="linkb" id="w-all" hidden>Show all countries</button></div>
-        <ul class="story-l" id="ws"></ul>
+      <article class="card c4">
+        <div class="hd"><h2>Top countries</h2><button class="linkb" id="w-all" hidden>All countries</button></div>
+        <p class="q" id="wc-q"></p>
+        <div id="wc"></div>
       </article>
-      <p class="note c12" style="margin:0">Stories come from the radar news feed (Google News and trade press, read daily). The country and the theme are tagged by the AI analyst from the story text and checked against a fixed country list. Context only: news never changes the points or the signals.</p>
+      <article class="card c4">
+        <div class="hd"><h2 id="wt-t">What the news is about</h2></div>
+        <p class="q" id="wt-q"></p>
+        <div class="pie" id="wt"></div>
+      </article>
+      <article class="card c4">
+        <div class="hd"><h2>Each country's focus</h2></div>
+        <p class="q" id="wsp-q"></p>
+        <div class="spider" id="wsp"></div>
+        <div class="legend" id="wsp-leg"></div>
+      </article>
+      <article class="card c4">
+        <div class="hd"><h2>How close is it to our market?</h2></div>
+        <p class="q" id="wr-q"></p>
+        <div class="pie" id="wr"></div>
+      </article>
+      <p class="note c12" style="margin:0">From the radar news feed, last 30 days. Country and theme are tagged by the AI analyst from each story's text and checked against a fixed country list. Context only: news never changes the points or the signals.</p>
     </section>
 
     <section class="grid view" id="v-signals" hidden style="align-items:start">
@@ -634,6 +645,12 @@ function opps() {
   $('#hs-q').innerHTML = `<span class="ans">${fmt(VIEW.filter(TOG.lp7).length)}</span> of ${fmt(VIEW.length)} groups score 7 or more.`;
   $('#hs').innerHTML = c.map((v, i) => `<div class="cb" data-tip="${v} drug groups with ${i} points">${v ? `<em>${v}</em>` : ''}<i style="height:${v / max * 100}%;background:${i >= 7 ? 'var(--acc)' : 'var(--gray)'}"></i></div>`).join('');
   $('#hs-x').innerHTML = c.map((_, i) => `<span>${i}</span>`).join('');
+  const t5 = all.slice(0, 5), mx = {change: 2, gap: 2, leaving: 1, entry: 1, holders: 2, simple: 1};
+  const sr = t5.map((r, i) => { const ps = parts(r.launch_potential_why); return {name: shortName(r.molecule), color: color(r) || PAL[i + 1], vals: PARTS.map((q) => ps.filter((x) => x.p === q).reduce((a, x) => a + x.pts, 0) / mx[q.k])}; });
+  const miss = PARTS.map((q, j) => [q.name, sr.filter((x) => x.vals[j] < 1).length]).sort((a, b) => b[1] - a[1]);
+  $('#sp-q').innerHTML = t5.length ? `All top ${t5.length} are full on <span class="ans">${esc(PARTS.filter((_, j) => sr.every((x) => x.vals[j] >= 1)).map((q) => q.name.toLowerCase()).join(', ') || 'no rule')}</span>. Most miss: ${esc(miss[0][0].toLowerCase())} (${miss[0][1]} of ${t5.length}).` : '';
+  $('#sp').innerHTML = t5.length ? spiderSVG(PARTS.map((q) => q.name), sr) : '';
+  $('#sp-leg').innerHTML = sr.map((x) => `<span><i style="background:${x.color}"></i>${esc(x.name)}</span>`).join('');
   table('opps');
 }
 const hbars = (rows, fill) => { const max = Math.max(1, ...rows.map((x) => x[1])); return rows.map(([k, v, tip]) => `<div class="hrow" style="cursor:default"><span class="lb" title="${esc(k)}">${esc(k)}</span><span class="tr" style="width:${v / max * 100}%"><i style="flex:1;background:${fill}" data-tip="${esc(tip || k + ': ' + v)}"></i></span><span class="n">${fmt(v)}</span></div>`).join('') || '<p class="empty">Nothing here.</p>'; };
@@ -648,7 +665,7 @@ function shortages() {
   const rr = Object.entries(rz).sort((a, b) => b[1] - a[1]).slice(0, 7), given = cur.filter((s) => s.shortage_reason).length;
   const topr = rr.find((x) => x[0] !== 'No reason given' && x[0] !== 'Other');
   $('#cz-q').innerHTML = cur.length ? `FDA gives a reason for only ${pct(given, cur.length)}% of current records.${topr ? ` The top named reason is <span class="ans">${esc(topr[0].toLowerCase())}</span>.` : ''}` : 'No current record here.';
-  $('#cz').innerHTML = hbars(rr.map(([k, v]) => [k, v, `${k}: ${v} current records`]), 'var(--acc)');
+  pie('#cz', rr, [fmt(cur.length), 'current']);
   const yr = {}; cur.forEach((s) => { const y = (s.ip || '').slice(0, 4); if (y) yr[y] = (yr[y] || 0) + 1; });
   const ys = Object.keys(yr).sort(), ymax = Math.max(1, ...Object.values(yr));
   const old = cur.filter((s) => s.ip && s.ip < `${+String(D.meta.run_date).slice(0, 4) - 3}${String(D.meta.run_date).slice(4)}`).length;
@@ -725,28 +742,70 @@ function worldMini() {
   const top = w.e.slice(0, 4).concat(w.glob ? [['WLD', w.glob]] : []);
   $('#wm-c').innerHTML = top.map(([k, v]) => `<button class="hrow" data-cty="${k}"><span class="lb">${esc(ctyName(k))}</span><span class="tr" style="width:${v / Math.max(1, w.e[0] ? w.e[0][1] : v) * 100}%"><i style="flex:1;background:${k === 'WLD' ? 'var(--gray)' : 'var(--acc)'}"></i></span><span class="n">${v}</span></button>`).join('');
 }
+const PAL = ['var(--acc)', 'var(--d0)', 'var(--d1)', 'var(--d2)', 'var(--d3)', 'var(--d4)', 'var(--dn)'];
+function pieSVG(entries, colors, center) {
+  const tot = entries.reduce((a, x) => a + x[1], 0) || 1, R = 70, r = 44, C = 75;
+  let a0 = -Math.PI / 2;
+  const arcs = entries.map(([k, v], i) => {
+    const a1 = a0 + v / tot * Math.PI * 2, big = a1 - a0 > Math.PI ? 1 : 0;
+    const p = (a, rr) => `${(C + rr * Math.cos(a)).toFixed(2)},${(C + rr * Math.sin(a)).toFixed(2)}`;
+    const d = v >= tot ? `M${C - R},${C}a${R},${R} 0 1,0 ${2 * R},0a${R},${R} 0 1,0 ${-2 * R},0M${C - r},${C}a${r},${r} 0 1,1 ${2 * r},0a${r},${r} 0 1,1 ${-2 * r},0` :
+      `M${p(a0, R)}A${R},${R} 0 ${big},1 ${p(a1, R)}L${p(a1, r)}A${r},${r} 0 ${big},0 ${p(a0, r)}Z`;
+    a0 = a1;
+    return `<path d="${d}" fill="${colors[i]}" fill-rule="evenodd" data-tip="${esc(k)}: ${v} (${pct(v, tot)}%)"></path>`;
+  }).join('');
+  return `<svg viewBox="0 0 150 150" role="img">${arcs}<text x="75" y="72" text-anchor="middle" style="font-size:22px;font-weight:600;fill:var(--ink)">${esc(center[0])}</text><text x="75" y="90" text-anchor="middle">${esc(center[1])}</text></svg>`;
+}
+function pie(el, entries, center) {
+  const top = entries.slice(0, 6), rest = entries.slice(6).reduce((a, x) => a + x[1], 0);
+  const rows = rest ? top.concat([['other', rest]]) : top, tot = rows.reduce((a, x) => a + x[1], 0);
+  const cols = rows.map((_, i) => PAL[i] || 'var(--dn)');
+  $(el).innerHTML = rows.length ? pieSVG(rows, cols, center) + `<div class="lg">${rows.map(([k, v], i) => `<span><i style="background:${cols[i]}"></i>${esc(k)}<b>${pct(v, tot)}%</b></span>`).join('')}</div>` : '<p class="empty">Nothing here.</p>';
+}
+function spiderSVG(axes, series) {
+  const W = 320, H = 260, cx = 160, cy = 130, R = 92, n = axes.length;
+  const pt = (i, v) => [cx + R * v * Math.sin(2 * Math.PI * i / n), cy - R * v * Math.cos(2 * Math.PI * i / n)];
+  const ring = (v) => axes.map((_, i) => pt(i, v).map((x) => x.toFixed(1)).join(',')).join(' ');
+  const grid = [0.25, 0.5, 0.75, 1].map((v) => `<polygon points="${ring(v)}" fill="none" stroke="var(--line)"></polygon>`).join('') +
+    axes.map((_, i) => { const [x, y] = pt(i, 1); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)"></line>`; }).join('');
+  const labels = axes.map((a, i) => { const [x, y] = pt(i, 1.2); return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${Math.abs(x - cx) < 8 ? 'middle' : x > cx ? 'start' : 'end'}">${esc(a)}</text>`; }).join('');
+  const polys = series.map((s) => `<polygon points="${s.vals.map((v, i) => pt(i, Math.max(0.02, v)).map((x) => x.toFixed(1)).join(',')).join(' ')}" fill="${s.color}" fill-opacity=".14" stroke="${s.color}" stroke-width="2"><title>${esc(s.name)}</title></polygon>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img">${grid}${polys}${labels}</svg>`;
+}
+const count = (rows, f) => Object.entries(rows.reduce((a, x) => { const k = f(x); a[k] = (a[k] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
 function world() {
+  if (!(D.radar || []).length) { $('#w-q').textContent = 'The AI analyst has not tagged the news stories yet.'; $('#w-map').innerHTML = worldSVG({}, ''); ['#wc', '#wt', '#wsp', '#wr'].forEach((x) => { $(x).innerHTML = ''; }); return; }
   const all = storiesNow(''), w = worldSummary(all);
-  if (!(D.radar || []).length) { $('#w-q').textContent = 'The AI analyst has not tagged the news stories yet.'; $('#w-map').innerHTML = worldSVG({}, ''); $('#wc').innerHTML = $('#wt').innerHTML = $('#ws').innerHTML = ''; return; }
-  $('#w-q').innerHTML = `<span class="ans">${fmt(all.length)}</span> stories in ${w.nc} countries${w.glob ? ` and ${w.glob} global` : ''}. Click a country to read its stories.`;
+  $('#w-q').innerHTML = w.e.length ? `<span class="ans">${esc(ctyName(w.e[0][0]))}</span> leads with ${w.e[0][1]} of ${fmt(all.length)} stories, in ${w.nc} countries${w.glob ? ` plus ${w.glob} global` : ''}. Click a country to focus every chart on it.` : 'No story has a country.';
   $('#w-map').innerHTML = worldSVG(w.c, W.cty);
   $('#w-r').innerHTML = ramp(Math.max(0, ...Object.values(w.c)));
-  const top = w.e.slice(0, 10);
-  if (w.glob) top.push(['WLD', w.glob]);
-  top.sort((a, b) => b[1] - a[1]);
-  $('#wc-q').innerHTML = top.length ? `The top 3 countries hold <span class="ans">${pct(w.e.slice(0, 3).reduce((a, x) => a + x[1], 0), all.length)}%</span> of the stories.` : '';
-  $('#wc').innerHTML = top.map(([k, v]) => `<button class="hrow" data-cty="${k}" aria-pressed="${W.cty === k}"><span class="lb">${esc(ctyName(k))}</span><span class="tr" style="width:${v / Math.max(1, top[0][1]) * 100}%"><i style="flex:1;background:${k === 'WLD' ? 'var(--gray)' : 'var(--acc)'}"></i></span><span class="n">${v}</span></button>`).join('') || '<p class="empty">Nothing here.</p>';
-  const rows = storiesNow(W.cty);
-  const th = Object.entries(rows.reduce((a, x) => (a[x.theme] = (a[x.theme] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1]);
-  $('#wt').innerHTML = hbars(th, 'var(--ink)');
-  $('#ws-title').textContent = W.cty ? `Stories: ${ctyName(W.cty)} (${rows.length})` : `All stories (${rows.length})`;
+  const top = w.e.slice(0, 8).concat(w.glob ? [['WLD', w.glob]] : []).sort((a, b) => b[1] - a[1]);
+  $('#wc-q').innerHTML = all.length ? `The top 3 countries hold <span class="ans">${pct(w.e.slice(0, 3).reduce((a, x) => a + x[1], 0), all.length)}%</span> of the stories.` : '';
+  $('#wc').innerHTML = top.map(([k, v]) => `<button class="hrow" data-cty="${k}" aria-pressed="${W.cty === k}"><span class="lb">${esc(ctyName(k))}</span><span class="tr" style="width:${v / Math.max(1, top[0][1]) * 100}%"><i style="flex:1;background:${k === 'WLD' ? 'var(--gray)' : 'var(--acc)'}"></i></span><span class="n">${v}</span></button>`).join('');
   $('#w-all').hidden = !W.cty;
-  $('#ws').innerHTML = rows.slice().sort((a, b) => String(b.story_date).localeCompare(String(a.story_date))).map((x) => {
-    const dg = String(x.drug_groups || '').split(';').map((d) => d.trim()).filter(Boolean).map((d) => { const g = groupFor(d); return g ? `<button class="chip" style="border:0;cursor:pointer" data-g="${esc(g.id)}">${esc(tc(d))}</button>` : `<span class="chip">${esc(tc(d))}</span>`; }).join('');
-    return `<li><span class="md">${esc(x.story_date)}<br>${esc(ctyName(x.country_iso3) || 'No country')}<br>${esc(x.source_name)}</span><span><a href="${esc(x.story_url)}" target="_blank" rel="noopener">${esc(x.story_title)}</a><span class="w">${esc(x.why_it_matters)}</span><span class="chip">${esc(x.theme)}</span>${dg}</span></li>`;
-  }).join('') || '<li class="empty" style="display:block">No story for this choice.</li>';
+  // themes: pie for the selected country (or all)
+  const rows = storiesNow(W.cty), th = count(rows, (x) => x.theme || 'other');
+  const where = W.cty ? ctyName(W.cty) : 'all countries';
+  $('#wt-t').textContent = W.cty ? `What ${ctyName(W.cty)}'s news is about` : 'What the news is about';
+  $('#wt-q').innerHTML = th.length ? `<span class="ans">${esc(th[0][0])}</span> is ${pct(th[0][1], rows.length)}% of the stories in ${esc(where)}.${th[1] ? ` Next: ${esc(th[1][0])} (${pct(th[1][1], rows.length)}%).` : ''}` : 'No story here.';
+  pie('#wt', th, [String(rows.length), 'stories']);
+  // spider: theme share of the top 3 countries (plus the selected one)
+  const axes = count(all, (x) => x.theme || 'other').slice(0, 6).map((x) => x[0]);
+  const ctys = w.e.slice(0, 3).map((x) => x[0]);
+  if (W.cty && W.cty !== 'WLD' && !ctys.includes(W.cty)) ctys.push(W.cty);
+  const series = ctys.map((c, i) => { const r = all.filter((x) => x.country_iso3 === c); return {name: ctyName(c), color: PAL[i], vals: axes.map((a) => r.length ? r.filter((x) => x.theme === a).length / r.length : 0)}; });
+  const prof = series.map((s) => [s.name, axes[s.vals.indexOf(Math.max(...s.vals))], Math.round(Math.max(...s.vals) * 100)]);
+  $('#wsp-q').innerHTML = prof.length ? prof.map(([n, a, v]) => `<span class="ans">${esc(n)}</span>: ${v}% ${esc(a)}`).join('; ') + '.' : '';
+  $('#wsp').innerHTML = axes.length >= 3 ? spiderSVG(axes, series) : '<p class="empty">Too few themes for this chart.</p>';
+  $('#wsp-leg').innerHTML = series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('');
+  // relevance: how close the news is to hospital injectables
+  const base = (D.radar || []).filter((x) => !W.cty || x.country_iso3 === W.cty);
+  const rel = [['hospital and injectable drugs', base.filter((x) => num(x.relevance) >= 2).length], ['pharma context', base.filter((x) => num(x.relevance) === 1).length], ['not about medicines', base.filter((x) => num(x.relevance) === 0).length]].filter((x) => x[1]);
+  const linked = base.filter((x) => x.drug_groups).length;
+  $('#wr-q').innerHTML = base.length ? `<span class="ans">${pct(rel.find((x) => x[0].startsWith('hospital'))?.[1] || 0, base.length)}%</span> of the stories are directly about hospital or injectable drugs. ${linked} name a drug group in our data.` : '';
+  $('#wr').innerHTML = '';
+  if (rel.length) { const cols = ['var(--acc)', 'var(--gray)', 'var(--grayl)']; $('#wr').innerHTML = pieSVG(rel, cols, [String(base.length), 'stories']) + `<div class="lg">${rel.map(([k, v], i) => `<span><i style="background:${cols[i]}"></i>${esc(k)}<b>${pct(v, base.length)}%</b></span>`).join('')}</div>`; }
 }
-$('#w-theme').addEventListener('change', (e) => { W.theme = e.target.value; world(); });
 $('#w-rel').addEventListener('change', (e) => { W.rel = +e.target.value; world(); });
 $('#w-all').addEventListener('click', () => { W.cty = ''; world(); });
 document.addEventListener('click', (e) => {
@@ -874,8 +933,6 @@ const opt = (p) => getJSON(p).catch(() => null);
 Promise.all([getJSON('data/meta.json'), getJSON('data/groups.json'), getJSON('data/precedents.json'), getJSON('data/shortages.json'), opt('data/insights.json'), opt('data/radar.json'), opt('data/world.json')]).then(([meta, g, pr, sh, ins, rad, wld]) => {
   D.meta = meta;
   D.insights = ins ? unpack(ins) : []; D.radar = rad ? unpack(rad) : []; D.world = wld;
-  const themes = [...new Set(D.radar.map((x) => x.theme))].sort();
-  $('#w-theme').insertAdjacentHTML('beforeend', themes.map((t) => `<option>${esc(t)}</option>`).join(''));
   D.groups = unpack(g).map((r) => ({...r, id: r.molecule + '|' + r.dosage_form_group, lp: num(r.launch_potential), parts: parts(r.launch_potential_why),
     classes: String(r.therapeutic_classes || '').split(';').map((x) => x.trim()).filter((x) => x && x !== 'Unclassified'),
     leaving: /discontinuing:/.test(r.supply_detail || ''),
@@ -890,7 +947,6 @@ Promise.all([getJSON('data/meta.json'), getJSON('data/groups.json'), getJSON('da
   $('#f-form').insertAdjacentHTML('beforeend', forms.map((c) => `<option>${esc(c)}</option>`).join(''));
   $('#run').innerHTML = `Engine run <b>${esc(meta.run_date)}</b><br>Public FDA data · no sales or price data`;
   $('#rules').innerHTML = RULES.map((r) => `<tr><td>${esc(r[0])}</td><td class="n">${r[1]}</td><td>${esc(r[2])}</td></tr>`).join('');
-  $('#rules-mini').innerHTML = RULES.map((r) => `<tr><td style="padding:6px 4px;border-bottom:1px solid var(--line)">${esc(r[0].split(':')[0].replace(/ \(.*$/, ''))}</td><td class="n" style="padding:6px 4px;border-bottom:1px solid var(--line)"><b>${r[1]}</b></td></tr>`).join('');
   $('#checks').innerHTML = meta.data_dates.map((d) => `<li>${esc(d.source)}: data date ${esc(d.date)}</li>`).join('') + `<li>Data checks in this run: ${meta.dq_block} BLOCK, ${meta.dq_warn} WARN. A BLOCK stops the engine from publishing.</li>`;
   $('#exits').textContent = `${meta.exits_12m} generic injectable product codes left the market in the last 12 months (FDA NDC excluded file). Counted, not scored.`;
   $('#loading').hidden = true; $('#app').hidden = false;

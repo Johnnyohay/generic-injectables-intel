@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engine Architecture</title>
+<meta name="claude:search" content="A technical architecture page for a daily drug market intelligence engine. A line diagram shows public FDA data and a news radar flowing through a daily data run, three data layers and six guardrails into BigQuery and a Google Sheet, then a separate AI run that writes checked insights, and a dashboard. Sections list every source and how often it changes, the ranking formula, the AI analyst, labels, key figures, storage and the daily schedule. Similar to a system design document or data pipeline diagram.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111315);--ink:light-dark(#15171a,#e6e8eb);--mut:light-dark(#5d646d,#9aa2ab);--rule:light-dark(#dde1e5,#2a2e33);--soft:light-dark(#f6f7f9,#181b1e);--blue:light-dark(#1d5bd8,#6f9dff);--red:light-dark(#c62f2f,#ff7b72);--grn:light-dark(#0f7b4f,#4cc98f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.4vw,44px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2{font-weight:700;letter-spacing:-.02em;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,3.6vw,42px);max-width:26ch}
+h2{font-size:clamp(22px,2.2vw,27px);margin-bottom:6px}
+h3{font-size:16px;margin:18px 0 6px}
+p{margin:0 0 12px;max-width:72ch}
+a{color:var(--blue);text-decoration-thickness:1px;text-underline-offset:2px}
+code,.mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-size:13.5px;overflow-wrap:anywhere}
+code{background:var(--soft);padding:1px 4px;border-radius:3px}
+.lede{color:var(--mut);font-size:17px;margin-top:12px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));border-top:1px solid var(--ink);margin-top:22px}
+.figs div{padding:10px 12px 0 0}
+.figs b{display:block;font-size:clamp(24px,2.6vw,30px);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.figs span{font-size:14px;color:var(--mut)}
+section+section{border-top:1px solid var(--rule)}
+.dia{overflow-x:auto;border:1px solid var(--rule);border-radius:6px;margin-top:22px}
+.dia svg{display:block;width:100%;min-width:1000px;height:auto}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--mut);margin-top:10px}
+.key i{display:inline-block;width:26px;border-top:2px solid var(--ink);vertical-align:middle;margin-right:7px}
+.key i.b{border-top:2px dashed var(--blue)}.key i.g{border-top:2px dotted var(--mut)}.key i.r{border-top:2px solid var(--red)}.key i.a{border-top:2px solid var(--grn)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:10px}
+th{text-align:left;font-weight:600;font-size:13px;color:var(--mut);border-bottom:1px solid var(--ink);padding:6px 12px 6px 0}
+td{border-bottom:1px solid var(--rule);padding:9px 12px 9px 0;vertical-align:top}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th.n{text-align:right}
+.eq{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:clamp(13px,1.5vw,15px);line-height:1.8;background:var(--soft);border-left:3px solid var(--blue);padding:14px 18px;margin:12px 0 4px;overflow-x:auto;white-space:pre}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(22px,4vw,48px)}
+.trace{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--rule);border-radius:6px;margin-top:12px}
+.trace>div{padding:14px 16px;border-right:1px solid var(--rule)}
+.trace>div:last-child{border-right:0}
+.trace h3{margin:0 0 2px}
+.trace .w{font-size:13px;color:var(--mut);margin-bottom:6px}
+.trace dl{margin:0;font-size:14px}
+.trace dt{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--mut);margin-top:7px}
+.trace dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.time{list-style:none;margin:10px 0 0;padding:0}
+.time li{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.time b{font-family:"IBM Plex Mono",monospace;font-weight:500;white-space:nowrap}
+.note{font-size:14px;color:var(--mut)}
+.red{color:var(--red);font-weight:600}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.node{cursor:pointer}
+.node:hover rect,.node:focus-visible rect{stroke:var(--blue);stroke-width:2.4;fill:var(--soft)}
+.node:focus{outline:none}
+.hit{animation:hit 2.2s ease-out}
+@keyframes hit{0%,35%{background:color-mix(in srgb,var(--blue) 16%,transparent)}100%{background:transparent}}
+@media(prefers-reduced-motion:reduce){.hit{animation:none;outline:2px solid var(--blue)}}
+tr[id] td:first-child{scroll-margin-top:20px}
+@media(max-width:780px){.two,.trace{grid-template-columns:minmax(0,1fr)}.trace>div{border-right:0;border-bottom:1px solid var(--rule)}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=(h&&h.tagName==='TH')?h.textContent:''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band">
+ <div class="wrap">
+  <h1>Generic injectables engine: architecture, sources, ranking and AI analyst</h1>
+  <p class="lede">Two scheduled runs a day. The data run checks each public FDA source, downloads only the ones that changed, reads the radar news, joins and checks the data with six guardrails, and writes BigQuery (the database) and a Google Sheet. When it succeeds, a separate AI run reads BigQuery and writes checked insights and news tags. The AI can never delay or stop the data. Cost: $0.</p>
+  <div class="figs">
+   <div><b>5</b><span>FDA and NLM sources</span></div>
+   <div><b>21</b><span>news and academic feeds (radar)</span></div>
+   <div><b>2</b><span>runs: data, then AI</span></div>
+   <div><b>6</b><span>guardrails</span></div>
+   <div><b>732</b><span>drug groups ranked</span></div>
+   <div><b>19</b><span>real openings (Dec 13)</span></div>
+   <div><b>11:17</b><span>UTC, once a day</span></div>
+  </div>
+
+  <figure style="margin:0">
+   <div class="dia">
+   <svg viewBox="0 0 1100 620" role="img" aria-label="Pipeline: five FDA and NLM sources and a radar hub feed a daily data run. The run writes raw, adapted and joined layers, checks them with guardrails, and on pass writes BigQuery and a Google Sheet. A separate AI run reads BigQuery and the radar stories and writes insights and news tags back to BigQuery. The dashboard is exported from BigQuery. On BLOCK the data run stops.">
+    <defs>
+     <marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker>
+     <marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker>
+     <marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mut)"/></marker>
+     <marker id="ma" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--grn)"/></marker>
+    </defs>
+    <g id="zones"></g><g id="tracks" fill="none"></g><g id="nodes"></g><g id="tl"></g>
+   </svg>
+   </div>
+   <p class="note" style="margin:10px 0 0">Click any box to open its details below.</p><div class="key"><span><i></i>FDA data</span><span><i class="b"></i>Radar news</span><span><i class="a"></i>AI run</span><span><i class="g"></i>Storage and read-back</span><span><i class="r"></i>BLOCK: stop, nothing written</span></div>
+  </figure>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2 id="sources">Sources: every link the engine reads, and how often it changes</h2>
+  <p>Every day the data run asks each FDA source whether it changed (openFDA: its <code>last_updated</code> date and record count; zip files: the file date, tag and size). It downloads a source only when it changed; otherwise it uses the stored copy. Radar news is read every day. Radar only adds labels: it never changes scope, joins or points.</p>
+  <h3 id="src-fda">Case data (FDA, NLM)</h3>
+  <div class="scroll"><table class="stack" id="src1"><thead><tr><th>Source</th><th>Link</th><th>Used for</th><th>Changes at the source (seen Dec 9 to 14)</th><th class="n">Rows, Dec 13</th></tr></thead><tbody></tbody></table></div>
+  <h3 id="src-news">Radar: news feeds</h3>
+  <div class="scroll"><table class="stack" id="src2"><thead><tr><th>Feed</th><th>Link or search</th></tr></thead><tbody></tbody></table></div>
+  <h3 id="src-academic">Radar: academic articles and publications</h3>
+  <div class="scroll"><table class="stack" id="src3"><thead><tr><th>Publication</th><th>Feed</th><th>Type</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" style="margin-top:10px">Radar configuration: <a href="https://github.com/Johnnyohay/learning-hub/blob/main/subjects/radar/topic/sources.yaml">subjects/radar/topic/sources.yaml</a>. Off by decision: openFDA recalls (built, waits for faculty approval) and RxNorm.</p>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2 id="formula">Ranking formula: launch potential</h2>
+  <p>A shortage is not where the market goes next. It says a need or a flow is changing. The trend in the data says where it goes next. Each drug group (<code>molecule</code> + <code>dosage_form_group</code>) gets points from six rules. Weights live in <code>config/rules.yaml</code> under <code>launch_potential</code>. Maximum: 9 points.</p>
+  <div class="eq">launch_potential =  2 × [on_fda_list]                          change: a need or flow is changing
+                 + 2 × [no generic approval since shortage_first_posted]   trend: gap still open
+                 + 1 × [To Be Discontinued, or discontinued_date ≤ 12 months]   trend: supply leaving
+                 + 1 × [approvals last 24 months ≤ the 24 months before]   trend: entry not rising
+                 + 2 × [1 ≤ n_holders_rx &lt; holders_average]              structure: few rivals
+                 + 1 × [dosage_form_group ∈ {solution, powder for injection}]   structure: simple form
+
+real opening = on_fda_list AND gap still open AND 1 ≤ n_holders_rx ≤ 3
+top 5 = sort by launch_potential, then radar_flag, then fda_shortage_records</div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Term</th><th class="n">Points</th><th>Column</th><th>Built from (source and field)</th><th>Why it counts</th></tr></thead><tbody id="ftab"></tbody></table></div>
+  <h3>Not in the score, on purpose</h3>
+  <table class="stack"><thead><tr><th>Data point</th><th>Why it gets 0 points</th></tr></thead><tbody>
+   <tr><td><code>n_packages</code></td><td>A package code is one presentation (for example 25 vials in a carton). More codes do not mean more units sold. Repackagers add codes without adding supply.</td></tr>
+   <tr><td>Demand as a cause</td><td>A demand shortage gets no extra points: it often shows the market already moved. The cause is kept in <code>shortage_driver</code>, and the trend decides.</td></tr>
+   <tr><td>Radar links and AI text</td><td>Context to read, not evidence. Radar is only the first tie-break; the AI never changes points or signals.</td></tr>
+  </tbody></table>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2 id="ai">AI analyst: a separate run after the data run</h2>
+  <p>It starts only when the daily data run succeeds, reads the data run's tables from BigQuery, and writes two tables. It runs a free open model (Qwen 3.5, 4B, served by Ollama inside the GitHub run): no account, no key, no cost. If it fails, the data is already saved and the last good insights stay.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Step</th><th>What it does</th><th>Output</th></tr></thead><tbody id="aitab"></tbody></table></div>
+  <p class="note" style="margin-top:10px">Code: <code>engine/analyst.py</code>, <code>engine/analyst_run.py</code>, workflow <code>.github/workflows/analyst.yml</code>. Settings: <code>config/rules.yaml</code> <code>analyst</code>. Output is marked AI-written and not verified until a person checks it.</p>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2 id="labels">Labels: what each one means and where it comes from</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Column</th><th>Values</th><th>Rule</th><th>Source</th></tr></thead><tbody id="labs"></tbody></table></div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2 id="precedents">Earlier cases: connecting a shortage today to what happened before</h2>
+  <p>For each drug on the FDA shortage list, the engine looks for earlier cases: another drug group where FDA posted a shortage and a new generic was approved after it. It reports who entered, how many years after the shortage, and what FDA data shows today. Up to 3 cases per drug, in the <code>precedents</code> table and in each drug's detail panel on the dashboard.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Match on</th><th class="n">Points</th><th>Rule</th></tr></thead><tbody>
+   <tr><td>Shared cause</td><td class="n">2</td><td>Same FDA <code>shortage_reason</code> (mapped), "other reason" ignored</td></tr>
+   <tr><td>Same class</td><td class="n">2</td><td>A shared therapeutic class tag</td></tr>
+   <tr><td>Same form</td><td class="n">1</td><td>Same <code>dosage_form_group</code></td></tr>
+   <tr><td>Similar holders</td><td class="n">1</td><td>Holders now within 1 of the earlier drug's holders before the entry</td></tr>
+   <tr><td>Similar time</td><td class="n">1</td><td>Years in shortage now within 1.5 of the earlier case's years until entry</td></tr>
+  </tbody></table></div>
+  <p class="note" style="margin-top:10px">A case needs 3 points or more. Outcome = entrant still listed in the NDC Directory, its package codes, generic approvals since that shortage, and that shortage's status today. Sales and market share are not in public FDA data, so "success" is not measured.</p>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap two">
+  <div>
+   <h2>Key data points</h2>
+   <p class="note">Run of 13 December 2026, all classes.</p>
+   <table><tbody id="kdp"></tbody></table>
+  </div>
+  <div>
+   <h2 id="top-five">Current top 5, all classes</h2>
+   <p class="note">Terms: C change (shortage), O gap open, L supply leaving, E entry not rising, H holders below average, F simple form.</p>
+   <table><thead><tr><th>Drug group</th><th class="n">Pts</th><th>Terms</th><th class="n">RX holders</th></tr></thead><tbody id="top"></tbody></table>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2 id="stations">Stations: what runs where, and where the result is stored</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Station</th><th>Runs on</th><th>What it does</th><th>Output</th></tr></thead><tbody id="steps"></tbody></table></div>
+  <h3 id="layers">One record through the three layers</h3>
+  <div class="trace">
+   <div><h3>Raw</h3><div class="w mono">data/raw/&lt;day&gt;/ndc/page_*.json</div>
+    <dl><dt>product_ndc</dt><dd>21586-031</dd><dt>packaging[].package_ndc</dt><dd>21586-031-02</dd><dt>labeler_name</dt><dd>SteriMax Inc.</dd><dt>application_number</dt><dd>NDA050547</dd></dl></div>
+   <div><h3>Adapted</h3><div class="w mono">data/adapted/product.csv</div>
+    <dl><dt>product_ndc_642</dt><dd>021586-0031</dd><dt>package_ndc_642</dt><dd>021586-0031-02</dd><dt>company_clean</dt><dd>STERIMAX</dd><dt>appl_key</dt><dd>N050547</dd></dl></div>
+   <div><h3>Joined</h3><div class="w mono">data/joined/package.csv, BigQuery intel.package</div>
+    <dl><dt>market</dt><dd>brand (marketing category NDA)</dd><dt>application_holder</dt><dd>STERIMAX INC (Orange Book)</dd><dt>appl_approval_date</dt><dd>1981-03-11 (Drugs@FDA)</dd><dt>therapeutic_classes</dt><dd>Anti-infectives</dd></dl></div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap two">
+  <div>
+   <h2 id="guardrails">Guardrails</h2>
+   <p>A <span class="red">BLOCK</span> stops the data run before BigQuery and the Sheet are written. The team keeps the last good data, GitHub opens an issue, and the AI run does not start.</p>
+   <table class="stack"><tbody id="guards"></tbody></table>
+  </div>
+  <div>
+   <h2>Daily schedule (UTC)</h2>
+   <ol class="time" id="time" aria-label="schedule"></ol>
+   <h2 id="storage" style="margin-top:26px">Storage</h2>
+   <table class="stack"><thead><tr><th>Store</th><th>Holds</th><th>Access</th></tr></thead><tbody id="stores"></tbody></table>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const rows=(id,data,f)=>{const el=$(id);(el.tagName==='TABLE'?el.tBodies[0]:el).innerHTML=data.map(f).join('')};
+const link=u=>`<a class="mono" href="${esc(u)}">${esc(u.replace(/^https:\/\//,''))}</a>`;
+
+/* ---------- diagram ---------- */
+const Z=[{x:14,y:46,w:206,h:560,t:'Public web'},{x:236,y:46,w:524,h:560,t:'GitHub'},{x:776,y:46,w:150,h:560,t:'Google'},{x:942,y:46,w:144,h:560,t:'Claude'}];
+$('zones').innerHTML=Z.map(z=>`<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="6" fill="none" stroke="var(--rule)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${z.x+10}" y="${z.y-12}" font-size="13" font-weight="600" fill="var(--mut)">${esc(z.t)}</text>`).join('');
+const N={
+ ndc:{x:117,y:92,a:'openFDA NDC',b:'api.fda.gov/drug/ndc'},
+ sho:{x:117,y:158,a:'openFDA shortages',b:'api.fda.gov/drug/shortages'},
+ ob:{x:117,y:224,a:'Orange Book',b:'fda.gov/media/76860'},
+ daf:{x:117,y:290,a:'Drugs@FDA',b:'fda.gov/media/89850'},
+ dm:{x:117,y:356,a:'DailyMed',b:'dailymed.nlm.nih.gov'},
+ news:{x:117,y:470,a:'News feeds (15)',b:'statnews, fiercepharma, ...'},
+ acad:{x:117,y:545,a:'Academic feeds (6)',b:'medrxiv, thelancet, ...'},
+ hub:{x:315,y:507,a:'Radar hub',b:'learning-hub, 11:00'},
+ run:{x:315,y:224,a:'Data run',b:'GitHub Actions 11:17',h:140},
+ raw:{x:490,y:100,a:'Raw',b:'only if changed'},
+ ad:{x:490,y:224,a:'Adapted',b:'mappings.yaml'},
+ jn:{x:490,y:348,a:'Joined',b:'points, precedents'},
+ gr:{x:672,y:224,a:'Guardrails',b:'G1 to G6, dq.py'},
+ repo:{x:672,y:100,a:'Repo + cache',b:'snapshots, raw copies'},
+ ai:{x:672,y:507,a:'AI run',b:'Qwen 3.5 4B, after data'},
+ sh:{x:851,y:224,a:'Google Sheet',b:'16 engine tabs'},
+ hum:{x:851,y:340,a:'Team tabs',b:'ashp_manual, ...'},
+ bq:{x:851,y:507,a:'BigQuery',b:'dataset intel'},
+ dash:{x:1014,y:507,a:'Dashboard',b:'export of BigQuery'}};
+const GO={ndc:'src-ndc',sho:'src-shortages',ob:'src-orange-book',daf:'src-drugs-at-fda',dm:'src-dailymed',news:'src-news',acad:'src-academic',hub:'st-hub',run:'st-run',raw:'st-raw',ad:'st-adapted',jn:'st-joined',gr:'guardrails',repo:'storage',ai:'ai',sh:'st-sheet',hum:'src-ashp',bq:'st-bq',dash:'st-dashboard'};
+const W=186,H=48,WS=126;
+const wd=k=>(['sh','hum','bq','dash'].includes(k)?WS:['run','hub','raw','ad','jn','gr','repo','ai'].includes(k)?150:W);
+const B=k=>{const n=N[k],h=n.h||H,w=wd(k);return{l:n.x-w/2,r:n.x+w/2,t:n.y-h/2,b:n.y+h/2}};
+const T=[],L=[];
+const COL={k:'var(--ink)',b:'var(--blue)',g:'var(--mut)',a:'var(--grn)'},MK={k:'mk',b:'mb',g:'mg',a:'ma'},DA={k:'',b:'stroke-dasharray="6 4"',g:'stroke-dasharray="2 4"',a:''};
+const ln=(d,c)=>T.push(`<path d="${d}" stroke="${COL[c]}" stroke-width="1.6" ${DA[c]} marker-end="url(#${MK[c]})"/>`);
+const lb=(x,y,t,a='middle',col='var(--mut)')=>L.push(`<text x="${x}" y="${y}" text-anchor="${a}" font-size="12" fill="${col}" font-family="IBM Plex Mono,monospace" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">${esc(t)}</text>`);
+const R=B('run');
+['ndc','sho','ob','daf','dm'].forEach((k,i)=>{const b=B(k),ty=R.t+16+i*((R.b-R.t-32)/4);ln(`M${b.r} ${N[k].y} C ${b.r+18} ${N[k].y}, ${R.l-18} ${ty}, ${R.l-1} ${ty}`,'k')});
+lb(117,412,'checked daily, downloaded if changed');
+const HB=B('hub');
+ln(`M${B('news').r} ${N.news.y} C ${B('news').r+18} ${N.news.y}, ${HB.l-18} ${N.hub.y-8}, ${HB.l-1} ${N.hub.y-8}`,'b');
+ln(`M${B('acad').r} ${N.acad.y} C ${B('acad').r+18} ${N.acad.y}, ${HB.l-18} ${N.hub.y+8}, ${HB.l-1} ${N.hub.y+8}`,'b');
+lb(117,592,'RSS','middle','var(--blue)');
+ln(`M${N.hub.x} ${HB.t} L${N.hub.x} ${R.b+1}`,'b');
+lb(N.hub.x+8,430,'updates.json, daily','start','var(--blue)');
+const A=B('raw'),D=B('ad'),J=B('jn'),G=B('gr'),P=B('repo'),S=B('sh'),U=B('hum'),Q=B('dash'),BQ=B('bq'),AI=B('ai');
+ln(`M${R.r} ${N.run.y-46} C ${R.r+20} ${N.run.y-46}, ${A.l-20} ${N.raw.y}, ${A.l-1} ${N.raw.y}`,'k');
+lb(N.raw.x,66,'save as received');
+ln(`M${N.raw.x} ${A.b} L${N.raw.x} ${D.t-1}`,'k'); lb(N.raw.x+8,166,'remap','start');
+ln(`M${N.ad.x} ${D.b} L${N.ad.x} ${J.t-1}`,'k'); lb(N.ad.x+8,290,'join','start');
+ln(`M${J.r} ${N.jn.y} C ${J.r+40} ${N.jn.y}, ${N.gr.x} ${N.jn.y}, ${N.gr.x} ${G.b+1}`,'k'); lb(622,372,'check');
+ln(`M${A.r} ${N.raw.y} L${P.l-1} ${N.raw.y}`,'g'); lb((A.r+P.l)/2+4,66,'stored copy');
+ln(`M${N.gr.x} ${G.t} L${N.gr.x} ${P.b+1}`,'g'); lb(N.gr.x+8,166,'snapshot','start');
+ln(`M${G.r} ${N.gr.y} L${S.l-1} ${N.gr.y}`,'k'); lb((G.r+S.l)/2,214,'PASS');
+ln(`M${G.r} ${N.gr.y+14} C ${G.r+22} ${N.gr.y+14}, ${BQ.l-26} ${N.bq.y-14}, ${BQ.l-1} ${N.bq.y-14}`,'k'); lb(760,300,'PASS','middle');
+T.push(`<path d="M${N.sh.x} ${S.b} L${N.sh.x} ${U.t}" stroke="var(--mut)" stroke-width="1.6" stroke-dasharray="2 4"/>`); lb(N.sh.x+8,292,'same file','start');
+ln(`M${N.hum.x-30} ${U.b} L${N.hum.x-30} 420 L${N.jn.x} 420 L${N.jn.x} ${J.b+1}`,'g'); lb(640,412,'read back each run');
+ln(`M${HB.r} ${N.hub.y} L${AI.l-1} ${N.ai.y}`,'b'); lb((HB.r+AI.l)/2,N.ai.y-8,'stories','middle','var(--blue)');
+ln(`M${BQ.l} ${N.bq.y+12} L${AI.r+1} ${N.ai.y+12}`,'a'); lb((AI.r+BQ.l)/2,N.ai.y+30,'read tables','middle','var(--grn)');
+ln(`M${AI.r} ${N.ai.y-4} L${BQ.l-1} ${N.bq.y-4}`,'a'); lb((AI.r+BQ.l)/2,N.ai.y-14,'insights, tags','middle','var(--grn)');
+ln(`M${BQ.r} ${N.bq.y} L${Q.l-1} ${N.dash.y}`,'g'); lb((BQ.r+Q.l)/2,N.bq.y-10,'export');
+T.push(`<path d="M${N.gr.x-50} ${G.b} L${N.gr.x-50} 296" stroke="var(--red)" stroke-width="1.6"/><path d="M${N.gr.x-58} 296 L${N.gr.x-42} 296" stroke="var(--red)" stroke-width="3"/>`);
+lb(N.gr.x-58,314,'BLOCK: stop','end','var(--red)');
+$('tracks').innerHTML=T.join(''); $('tl').innerHTML=L.join('');
+$('nodes').innerHTML=Object.keys(N).map(k=>{const n=N[k],b=B(k),hl=k==='run'||k==='gr'||k==='ai'||k==='bq';
+ return `<g class="node" data-go="${GO[k]}" tabindex="0" role="link" aria-label="${esc(n.a)}: details"><rect x="${b.l}" y="${b.t}" width="${b.r-b.l}" height="${b.b-b.t}" rx="4" fill="var(--bg)" stroke="${k==='ai'?'var(--grn)':hl?'var(--blue)':'var(--ink)'}" stroke-width="${hl?2:1.2}"/>`+
+ `<text x="${n.x}" y="${n.y-3}" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ink)">${esc(n.a)}</text>`+
+ `<text x="${n.x}" y="${n.y+14}" text-anchor="middle" font-size="11" fill="var(--mut)" font-family="IBM Plex Mono,monospace">${esc(n.b)}</text></g>`}).join('');
+const go=id=>{const el=document.getElementById(id);if(!el)return;el.scrollIntoView({block:'start'});el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');try{history.replaceState(null,'','#'+id)}catch(e){}};
+$('nodes').addEventListener('click',e=>{const g=e.target.closest('.node');if(g)go(g.dataset.go)});
+$('nodes').addEventListener('keydown',e=>{const g=e.target.closest('.node');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(g.dataset.go)}});
+
+/* ---------- sources ---------- */
+rows('src1',[
+ ['openFDA NDC Directory','https://api.fda.gov/drug/ndc.json','Products, packages, dosage form, route, labeler, marketing category','About every 3 days','8,232 records'],
+ ['openFDA Drug Shortages','https://api.fda.gov/drug/shortages.json','Shortage status, availability, shortage_reason, discontinued_date','About every 3 days','1,596'],
+ ['Orange Book (zip)','https://www.fda.gov/media/76860/download','Approval holder per application, for n_holders_rx','Monthly',''],
+ ['Drugs@FDA (zip)','https://www.fda.gov/media/89850/download','Original approval date per application, for appls_approved_recent','About weekly',''],
+ ['NDC excluded file (zip)','https://www.accessdata.fda.gov/cder/ndc_excluded.zip','Products that left the market (counted, not scored)','Most days',''],
+ ['DailyMed','https://dailymed.nlm.nih.gov/dailymed/','Label titles for unclear dosage forms; evidence links','Fetched only for new labels, kept 90 days',''],
+ ['ASHP shortages (manual)','https://www.ashp.org/drug-shortages/current-shortages','Typed by the team into the ashp_manual tab','By hand','']],
+ (r,i)=>`<tr id="src-${['ndc','shortages','orange-book','drugs-at-fda','excluded','dailymed','ashp'][i]}"><td>${esc(r[0])}</td><td>${link(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td class="n">${esc(r[4])}</td></tr>`);
+rows('src2',[
+ ['STAT News','https://www.statnews.com/feed/'],
+ ['Fierce Pharma','https://www.fiercepharma.com/rss.xml'],
+ ['BioPharma Dive','https://www.biopharmadive.com/feeds/news/'],
+ ['FDA website (3 searches)','site:fda.gov "FDA approval" OR "drug shortage" OR recall OR "price hike" OR "clinical trial results" OR acquisition'],
+ ['ASHP website','site:ashp.org, same words'],
+ ['9 topic searches','approvals, shortages, safety and recalls, pricing and policy, clinical evidence, company activity, antimicrobial resistance, market trends']],
+ r=>`<tr><td>${esc(r[0])}</td><td>${r[1].startsWith('http')?link(r[1]):`<span class="mono">${esc(r[1])}</span><br>via ${link('https://news.google.com/rss/search')}`}</td></tr>`);
+rows('src3',[
+ ['medRxiv: Infectious Diseases','https://connect.medrxiv.org/medrxiv_xml.php?subject=Infectious_Diseases','Preprints, not peer reviewed'],
+ ['medRxiv: Pharmacology and Therapeutics','https://connect.medrxiv.org/medrxiv_xml.php?subject=Pharmacology_and_Therapeutics','Preprints, not peer reviewed'],
+ ['The Lancet Infectious Diseases','https://www.thelancet.com/rssfeed/laninf_current.xml','Peer-reviewed journal'],
+ ['Nature Reviews Drug Discovery','https://www.nature.com/nrd.rss','Peer-reviewed reviews and news'],
+ ['Antibiotics (MDPI)','https://www.mdpi.com/rss/journal/antibiotics','Peer-reviewed, open access'],
+ ['Pharmaceutics (MDPI)','https://www.mdpi.com/rss/journal/pharmaceutics','Peer-reviewed, open access']],
+ r=>`<tr><td>${esc(r[0])}</td><td>${link(r[1])}</td><td>${esc(r[2])}</td></tr>`);
+
+/* ---------- formula ---------- */
+rows('ftab',[
+ ['Change','2','on_fda_list, shortage_driver','openFDA shortages: status current, any cause. shortage_reason gives the driver: supply, demand or unknown','A need or a flow is changing'],
+ ['Gap still open','2','shortage_first_posted','openFDA shortages initial_posting_date vs Drugs@FDA approval dates of the group','Nobody has answered the shortage with a new generic yet'],
+ ['Supply leaving','1','trend_detail','openFDA shortages: status To Be Discontinued, or discontinued_date in the last 12 months','Capacity is leaving the market'],
+ ['Entry not rising','1','trend_detail','Drugs@FDA: generic approvals last 24 months vs the 24 months before','Rivals are not speeding up'],
+ ['Holders below average','2','n_holders_rx, holders_average','Orange Book: distinct active (RX) generic approval holders; average 4.2 over groups with 1 or more','Fewer rivals, room to enter'],
+ ['Simple form','1','dosage_form_group','NDC dosage_form, grouped by config/dosage_form_groups.yaml','Easier to make than emulsions or liposomes']],
+ r=>`<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td><code>${esc(r[2])}</code></td><td>${esc(r[3])}</td><td>${esc(r[4])}</td></tr>`);
+
+/* ---------- AI analyst ---------- */
+rows('aitab',[
+ ['Start','Workflow analyst.yml starts when the data run succeeds. It starts the model (files cached between runs) and reads molecule_summary, shortage_fda and radar_mentions from BigQuery.','Nothing written yet'],
+ ['Tag the news','Each new radar story gets the country where the event happens (checked against a fixed list of 190 countries) and a theme. A story is tagged once and kept.','radar_geo (BigQuery, Sheet), data/snapshots/radar_geo.csv'],
+ ['Fact pack','Code works out the key facts as short sentences (real openings, shortage list, top 8, exits, world news), about 1,900 tokens, so the model does no arithmetic.','Kept in memory'],
+ ['Write insights','The model writes 3 to 6 insights: headline, detail, so what. Code drops any insight with a number or drug name not in the facts, a number in words not in the facts, or a "change" with no earlier day. Fewer than 3 kept: one more try with the reasons.','ai_insights (BigQuery current + daily history, Sheet)'],
+ ['On failure','An empty result never replaces the last good table. The data run is not affected.','Last good tables stay']],
+ r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="mono">${esc(r[2])}</td></tr>`);
+
+/* ---------- labels ---------- */
+rows('labs',[
+ ['market_type','generic only; brand only; brand + generic','marketing_category: ANDA and NDA authorized generic = generic, NDA = brand','NDC'],
+ ['supply_label','supply challenge; supply improving; both','Challenge: discontinuing, a supply cause in shortage_reason, unavailable or limited, or 1 generic source. Improving: shortage resolved, or a new generic approval in 12 months','Shortages, Orange Book, Drugs@FDA'],
+ ['supply_detail','text','The facts behind supply_label, for example "discontinuing: Pfizer Inc. (06/01/2026)"','Shortages'],
+ ['thin_competition','TRUE / FALSE','1 ≤ n_holders_rx ≤ 3','Orange Book'],
+ ['shortage_driver','supply; demand; supply + demand; unknown','From shortage_reason of current records: demand increase = demand; ingredient, discontinuation, shipping, GMP = supply','Shortages'],
+ ['trend','opening; closing; opening, rivals entering','Opening: gap still open or supply leaving. Closing: generic approvals since the shortage, or entry rising','Shortages, Drugs@FDA'],
+ ['radar_label','5 values','drug in the news; shortage in the news + FDA list; shortage in the news, not on FDA list; approval in the news + recent approval; holder in the news (thin market)','Radar stories, last 30 days'],
+ ['radar_flag','TRUE / FALSE','Any radar link exists; first tie-break of the top 5','Radar'],
+ ['precedent_insight','text','The best earlier case: a comparable shortage, the new generic that entered, years to entry, and what FDA data shows today','precedents table'],
+ ['signal_type','NEW_ENTRANT, EARLY_EXIT, THIN_COMPETITION, ...','Changes against the previous stored snapshot, written to signal_log','All sources'],
+ ['ai_insights','category, headline, detail, so_what, drug_groups','Written by the AI run from the fact pack; every number and drug name checked by code; verified = FALSE','AI run'],
+ ['radar_geo','country_iso3, theme, relevance','Country and theme of each radar story, tagged by the AI run','AI run, radar stories']],
+ r=>`<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`);
+
+/* ---------- key data ---------- */
+rows('kdp',[
+ ['NDC records in scope','8,232'],['Package codes','9,994'],['Drug groups','732'],
+ ['Generic only / brand only / both','204 / 302 / 226'],['Average RX generic holders','4.2'],
+ ['On the FDA shortage list','63'],['Real openings (list + gap open + 1 to 3 holders)','19'],
+ ['Score 7 or more of 9','17'],['Supply challenge / improving','206 / 68'],
+ ['Anti-infective groups','90'],['Product codes that left the market in 12 months','279'],['Highest score','8 of 9']],
+ r=>`<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td></tr>`);
+rows('top',[
+ ['Hydroxocobalamin, solution','8','C2 O2 L1 H2 F1','1'],
+ ['Amino acids (Alanine + 18 more), solution','7','C2 O2 H2 F1','1'],
+ ['Amino acids (Alanine + 16 more), solution','7','C2 O2 H2 F1','2'],
+ ['Bupivacaine + epinephrine, solution','7','C2 O2 H2 F1','3'],
+ ['Clindamycin, solution','7','C2 L1 E1 H2 F1','4']],
+ r=>`<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td class="mono">${esc(r[2])}</td><td class="n">${esc(r[3])}</td></tr>`);
+
+/* ---------- stations ---------- */
+rows('steps',[
+ ['Radar hub','GitHub Actions, repo learning-hub, 11:00','Reads 21 feeds; writes stories, watch list, theme heat','subjects/radar/data/*.json'],
+ ['Data run','GitHub Actions (daily.yml), 11:17, about 4 minutes','75 tests, then python -m engine.run; 3 tries, 5 minutes apart','Workflow log'],
+ ['Raw','engine/raw.py','Asks each FDA source if it changed; downloads only then, else uses the stored copy. If fda.gov refuses a zip, uses the newest good archived copy (WARN)','data/raw/<day>, data/raw_cache, release raw-archive'],
+ ['Adapted','adapt.py, normalize.py, classes.py','Renames fields (mappings.yaml); 6-4-2 NDC and appl_key; clean company names; dosage form groups; drops never-injected records','data/adapted/*.csv'],
+ ['Joined','join.py, insights.py, radar.py, signals.py','Joins all sources; builds the drug groups, labels, launch potential, trend, precedents, signals','data/joined/*.csv'],
+ ['Guardrails','dq.py','Columns, counts, freshness, reconciliation','dq_report, reconciliation'],
+ ['BigQuery','bq.py, service account','Current tables replaced each run; daily history of 4 tables; signal log appended','dataset intel'],
+ ['Sheet','Sheets API, service account','Writes 16 engine tabs; reads team tabs back','Google Sheet'],
+ ['AI run','GitHub Actions (analyst.yml), after a successful data run','Tags new radar stories, writes checked insights (see AI analyst)','ai_insights, radar_geo'],
+ ['Dashboard','Claude artifact','Read-only export of BigQuery (dashboard/build_data.py), published on request','A copy of one run']],
+ (r,i)=>`<tr id="st-${['hub','run','raw','adapted','joined','guards','bq','sheet','ai','dashboard'][i]}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="mono">${esc(r[3])}</td></tr>`);
+
+/* ---------- guardrails, schedule, storage ---------- */
+rows('guards',[
+ ['G1','Scope change: rebuild yesterday with the new rules; hold signals that day'],
+ ['G2','Data quality: missing columns = BLOCK; old files, optional fields, download fallback = WARN'],
+ ['G3','Regression tests built from real past errors'],
+ ['G4','Every config change is logged in CHANGELOG.md with its hash'],
+ ['G5','Reconciliation: every record counted from download to output'],
+ ['G6','No push unless all tests pass and there is no BLOCK']],
+ r=>`<tr><td class="mono">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`);
+rows('time',[['11:00','Radar hub collects news and articles'],['11:17','Data run: tests, change checks, downloads of changed sources only'],['+ 4 min','Remap, join, checks; BigQuery and Sheet written on PASS; snapshot commit'],['then','AI run starts (only after a successful data run): news tags, insights'],['on failure','GitHub issue opens; next good run closes it'],['on request','Dashboard export from BigQuery and publish']],
+ r=>`<li><b>${esc(r[0])}</b><span>${esc(r[1])}</span></li>`);
+rows('stores',[['BigQuery (dataset intel)','current tables, daily history, signal log, AI tables','Owner; read-only key for the dashboard export'],['GitHub repo','code, config, snapshots, state, dashboard','Public'],['Release raw-archive','one tar.gz per day','Public'],['Actions cache','stored copy of each FDA source, AI model files','Workflows only'],['Google Sheet','16 engine tabs, 3 team tabs','Team only'],['learning-hub repo','radar JSON','Public'],['GitHub Secrets','service account key, Sheet ID','Owner only']],
+ r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`);
+}
+</script>
+</body>
+</html>
