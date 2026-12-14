@@ -117,6 +117,27 @@ tr[id] td:first-child{scroll-margin-top:20px}
 
 <section class="band">
  <div class="wrap">
+  <h2 id="context">Context sources: demand, ethics, environment, price proxy</h2>
+  <p>Added Dec 14 by owner decision. <b>Not on the case's approved source list</b>: the dashboard labels them as context. They never change scope, joins, points or signals. Matched to drug groups by ingredient name. Cached 7 days (WHO and EPA files: 28 days); a failed download keeps the last good copy. Table <code>context_drug</code> in BigQuery, file <code>context.json</code> for the dashboard.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Source</th><th>Link</th><th>Used for</th><th>Matched, Dec 14</th></tr></thead><tbody>
+   <tr><td data-l="Source">CMS Medicare Part B, Part D, Medicaid Spending by Drug</td><td data-l="Link"><a href="https://data.cms.gov/data.json">data.cms.gov catalog</a> (latest file found by title)</td><td data-l="Used for">Claims, patients, growth 2020 to 2024; paid per claim (total spending / claims) as a public price proxy</td><td data-l="Matched">Part B 338, Part D 405, Medicaid 530 of 732; price proxy 502</td></tr>
+   <tr><td data-l="Source">WHO AWaRe classification 2025</td><td data-l="Link"><a href="https://iris.who.int/bitstreams/a8c53afc-fa43-4883-9a59-21a9e069f40c/download">iris.who.int</a></td><td data-l="Used for">Ethics: antibiotic stewardship (Access, Watch, Reserve)</td><td data-l="Matched">69</td></tr>
+   <tr><td data-l="Source">WHO Model List of Essential Medicines 2025</td><td data-l="Link"><a href="https://iris.who.int/bitstreams/17642505-ecd3-4940-a691-4f1dfa0d835a/download">iris.who.int</a> (PDF text)</td><td data-l="Used for">Ethics: access to essential medicines</td><td data-l="Matched">276</td></tr>
+   <tr><td data-l="Source">EPA hazardous waste P and U lists, 40 CFR 261.33</td><td data-l="Link"><a href="https://www.ecfr.gov/current/title-40/part-261/section-261.33">ecfr.gov</a></td><td data-l="Used for">Environment: hazardous-waste disposal of unused drug</td><td data-l="Matched">18</td></tr>
+   <tr><td data-l="Source">NIOSH hazardous drugs list</td><td data-l="Link">cdc.gov</td><td data-l="Used for">Not added: cdc.gov refuses automated downloads</td><td data-l="Matched">0</td></tr>
+  </tbody></table></div>
+  <h3>What the dashboard does with them (all in the browser, $0)</h3>
+  <ul>
+   <li><b>Overview</b>: "Beyond supply" card: essential medicines, claims, growth, EPA waste and AWaRe among the real openings.</li>
+   <li><b>Opportunities</b>: what-if sliders change the weight of each points rule; every chart and list updates.</li>
+   <li><b>Simulate</b> (the drug marked anywhere on the dashboard): forecast from seasonality of FDA shortage postings and earlier entry cases; Monte Carlo (4,000 runs: shortage duration from resolved FDA shortages, rival entry from earlier cases); scenario planning (worst, base, best, each with sliders); market attractiveness and competitive advantage matrix (8 market weights, 4 company sliders, data defaults).</li>
+   <li><b>Go to market</b> (the "Next" step): price against cost per claim, delivery cost by order size, breakeven and 36-month profit, and rule-based B2B campaigns (GPOs, wholesalers, hospital pharmacy) with icon, audience, message, channel, cost and share gain. Each campaign can be turned off to see its effect. Costs and gains are assumptions on sliders.</li>
+  </ul>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
   <h2 id="refresh">Refresh on change: from a new fact to the live dashboard</h2>
   <p>Nothing is rebuilt for nothing. Each step starts only when the step before it found a change. Live dashboard: <a href="https://johnnyohay.github.io/generic-injectables-intel/">johnnyohay.github.io/generic-injectables-intel</a>.</p>
   <ol class="time" id="chain" aria-label="refresh chain"></ol>
