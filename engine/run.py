@@ -16,7 +16,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import adapt, ai, companies, dq, join, radar, raw, signals
-from .config import DATA_DIR, active_areas, enabled_sources, load, scope_hash
+from .config import DATA_DIR, active_areas, config_files_hash, enabled_sources, load, scope_hash
 
 
 def main(argv=None):
@@ -193,6 +193,16 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
     fallbacks = []
     files = _fetch(srcs, raw_root, bool(offline), state, today, log, fallbacks, data_dir / "raw_cache")
 
+    # Owner rule (Dec 14): refresh on change. Rebuild, write BigQuery and start the AI run + dashboard export only
+    # when a source (FDA or radar), the config or the engine code changed since the last complete build.
+    build_sig = _signature(state, files)
+    changed = sorted(k for k in build_sig if build_sig.get(k) != (state.get("_built") or {}).get(k))
+    if not offline and not os.environ.get("FORCE_SOURCES", "").strip() and not changed:
+        print("No change at any source, in the config or in the code since the last build: nothing to refresh.")
+        _output(changed="false", changed_sources="")
+        return None, None
+    print("Refresh because these changed:", ", ".join(changed) or "resync on request")
+
     # ---- G2: column check first (BLOCK stops here) ----
     report = dq.check_columns(today, files, srcs, cfg["mappings"])
     if any(r["status"] == "BLOCK" for r in report):
@@ -274,12 +284,35 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
     status_change.append(snap_dir, changes)      # only after a run with no BLOCK
     _write_bq(data_dir, today, joined, report, recon, run_info, metrics, sig,
               {"ashp_manual": ashp_df, "company_map": company_map})
+    state["_built"] = build_sig
     state_file.parent.mkdir(parents=True, exist_ok=True)
     state_file.write_text(json.dumps(state, indent=2))
+    _output(changed="true", changed_sources=",".join(changed))
     print(run_info.to_string(index=False))
     print(metrics.to_string(index=False))
     print(report[report.status != "PASS"].to_string(index=False) if (report.status != "PASS").any() else "dq_report: all PASS")
     return joined, sig
+
+
+def _signature(state: dict, files: dict) -> dict:
+    """What the build depends on: each fetched source's content hash, the config files, the engine code."""
+    import hashlib
+    sig = {sid: state[sid].get("hash", "") for sid in files if isinstance(state.get(sid), dict)}
+    sig["_config"] = config_files_hash()
+    h = hashlib.sha256()
+    for f in sorted(Path(__file__).parent.glob("*.py")):
+        h.update(f.read_bytes())
+    sig["_code"] = h.hexdigest()[:12]
+    return sig
+
+
+def _output(**kv):
+    """Step outputs for the workflow (changed=true starts the AI run and the dashboard export)."""
+    out = os.environ.get("GITHUB_OUTPUT")
+    if out:
+        with open(out, "a") as f:
+            for k, v in kv.items():
+                f.write(f"{k}={v}\n")
 
 
 def _write_bq(data_dir: Path, today: str, joined, report, recon, run_info, metrics, sig, human: dict):

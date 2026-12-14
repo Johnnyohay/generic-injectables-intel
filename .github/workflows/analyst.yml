@@ -3,10 +3,13 @@ name: ai-analyst-run
 # The AI analyst in its own run (owner decision Dec 14). It starts when the daily data run
 # finishes with success, so the data never waits for the AI and an AI failure never stops the data.
 on:
-  workflow_run:
-    workflows: [daily-intelligence-run]
-    types: [completed]
-  workflow_dispatch: {}
+  # Started by the data run only when something changed (a source, the config or the code): owner rule Dec 14.
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "Why this run started (set by the data run)"
+        required: false
+        default: "manual"
 
 permissions:
   contents: write              # to commit data/snapshots/radar_geo.csv and the points file
@@ -17,7 +20,6 @@ concurrency:
 
 jobs:
   analyst:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

@@ -73,7 +73,7 @@ tr[id] td:first-child{scroll-margin-top:20px}
 <section class="band">
  <div class="wrap">
   <h1>Generic injectables engine: architecture, sources, ranking and AI analyst</h1>
-  <p class="lede">BigQuery is the database. Two runs a day fill it. 1) The data run downloads only the FDA sources that changed, joins them, checks them with six guardrails and writes BigQuery. 2) The AI run then reads BigQuery and writes checked insights and news tags back. The dashboard is an export of BigQuery. There is no Google Sheet. Cost: $0.</p>
+  <p class="lede">BigQuery is the database. Two runs a day fill it. 1) The data run downloads only the FDA sources that changed, joins them, checks them with six guardrails and writes BigQuery. 2) Only when something changed (FDA data, radar news, config or code), the AI run then reads BigQuery, writes checked insights and news tags back, and exports the dashboard data. The dashboard is an export of BigQuery. There is no Google Sheet. Cost: $0.</p>
   <div class="figs">
    <div><b>5</b><span>FDA and NLM sources</span></div>
    <div><b>21</b><span>news and academic feeds (radar)</span></div>
@@ -347,7 +347,7 @@ rows('aimod',[
  ['Reads','BigQuery: molecule_summary, shortage_fda, radar_mentions. Radar: stories (learning-hub updates.json)'],
  ['Writes','BigQuery: ai_insights (+ daily history), radar_geo. Repo: data/snapshots/radar_geo.csv'],
  ['Limits','Run 20 min max; tagging 600 s max a run; 15 stories a call; model files cached between runs'],
- ['Trigger','workflow analyst.yml: after daily-intelligence-run succeeds, or by hand (Run workflow)'],
+ ['Trigger','workflow analyst.yml: started by the data run only when something changed (a source, the config or the code), or by hand'],
  ['Settings','config/rules.yaml, block analyst'],
  ['Trust','Every insight is marked verified = FALSE until a person checks it']],
  r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`);
@@ -423,7 +423,7 @@ rows('guards',[
  ['G5','Reconciliation: every record counted from download to output'],
  ['G6','No push unless all tests pass and there is no BLOCK']],
  r=>`<tr><td class="mono">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`);
-rows('time',[['11:00','Radar hub collects news and articles'],['11:17','Data run: tests, change checks, downloads of changed sources only'],['+ 4 min','Remap, join, checks; BigQuery written on PASS; snapshot commit'],['then','AI run starts (only after a successful data run): news tags, insights'],['on failure','GitHub issue opens; next good run closes it'],['on request','Dashboard export from BigQuery and publish']],
+rows('time',[['11:00','Radar hub collects news and articles'],['11:17','Data run: tests, change checks, downloads of changed sources only'],['+ 4 min','Remap, join, checks; BigQuery written on PASS; snapshot commit'],['if changed','AI run starts: news tags, insights, then the dashboard data export to the repo'],['no change','Nothing is rebuilt: BigQuery, the AI text and the dashboard data stay as they are'],['on failure','GitHub issue opens; next good run closes it'],['on request','Dashboard export from BigQuery and publish']],
  r=>`<li><b>${esc(r[0])}</b><span>${esc(r[1])}</span></li>`);
 rows('stores',[['BigQuery (dataset intel)','current tables, daily history, signal log, AI tables','Owner; read-only key for the dashboard export'],['GitHub repo','code, config, snapshots, state, dashboard','Public'],['Release raw-archive','one tar.gz per day','Public'],['Actions cache','stored copy of each FDA source, AI model files','Workflows only'],['learning-hub repo','radar JSON','Public'],['GitHub Secrets','service account key','Owner only']],
  r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`);
