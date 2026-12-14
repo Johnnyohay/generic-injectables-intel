@@ -101,6 +101,35 @@ def fetch_zip(src: dict, out_dir: Path) -> list:
     raise NotAZip("fda.gov did not send a zip: " + "; ".join(seen))
 
 
+def probe(src: dict) -> str:
+    """A cheap 'has the source changed?' check (owner decision Dec 14: download only what changed).
+    openFDA: meta.last_updated and the record count of the same filtered query (one record asked).
+    zip files: Last-Modified, ETag and size from a HEAD request.
+    Returns '' when the check is not possible: then the source is downloaded as before."""
+    try:
+        if src["kind"] == "openfda_api":
+            params = {"limit": 1}
+            search = build_search(src)
+            if search:
+                params["search"] = search
+            key = os.environ.get("OPENFDA_API_KEY")
+            if key:
+                params["api_key"] = key
+            meta = _get(src["url"], params).json().get("meta", {})
+            last, total = meta.get("last_updated", ""), meta.get("results", {}).get("total", "")
+            return f"openfda {last} {total}" if last else ""
+        if src["kind"] == "zip_file":
+            for headers in (UA, BROWSER):
+                r = requests.head(src["url"], headers=headers, timeout=30, allow_redirects=True)
+                if r.status_code == 200:
+                    parts = [r.headers.get(h, "") for h in ("Last-Modified", "ETag", "Content-Length")]
+                    if parts[0] or parts[1]:
+                        return "http " + " ".join(parts)
+    except (requests.RequestException, ValueError):
+        return ""
+    return ""
+
+
 def fetch_dailymed(src: dict, out_dir: Path, set_ids: list) -> list:
     out_dir.mkdir(parents=True, exist_ok=True)
     files = []

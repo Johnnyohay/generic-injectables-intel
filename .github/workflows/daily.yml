@@ -16,7 +16,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 80              # Dec 14: the free AI model on CPU adds up to about 40 minutes
+    timeout-minutes: 30              # data only; the AI analyst has its own workflow (analyst.yml)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,15 +24,12 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt
       - run: python -m pytest -q            # G6: a failing test stops the run, nothing is pushed
-      - name: Start the free AI model (Ollama + Qwen 3.5 4B; no account, no key; rules.yaml analyst)
-        continue-on-error: true             # no model: the engine runs without the AI step
-        timeout-minutes: 15
-        run: |
-          docker run -d --name ollama -p 11434:11434 -e OLLAMA_CONTEXT_LENGTH=12288 ollama/ollama
-          for i in $(seq 1 30); do curl -sf localhost:11434/api/version && break; sleep 2; done
-          docker exec ollama ollama pull qwen3.5:4b
-          curl -sf localhost:11434/api/chat -d '{"model":"qwen3.5:4b","stream":false,"think":false,"messages":[{"role":"user","content":"Reply ok"}]}' > /dev/null
-          echo "OLLAMA_READY=1" >> "$GITHUB_ENV"
+      - name: Restore the stored copy of each FDA source (used when a source has not changed)
+        uses: actions/cache@v4
+        with:
+          path: data/raw_cache
+          key: raw-cache-${{ github.run_id }}
+          restore-keys: raw-cache-
       - name: Run engine                    # exits non-zero on a BLOCK in dq_report: no Sheet, no push
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
@@ -40,8 +37,6 @@ jobs:
           BQ_DATASET: intel                 # BigQuery copy of every table (engine/bq.py)
           OPENFDA_API_KEY: ${{ secrets.OPENFDA_API_KEY }}     # optional
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }} # optional, only if ai.enabled
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}           # only if rules.yaml analyst.provider is groq
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}       # only if rules.yaml analyst.provider is gemini
           GH_TOKEN: ${{ github.token }}     # G1: restore the previous day's raw from release raw-archive
         # A source can be down for a few minutes: try 3 times, 5 minutes apart. A BLOCK repeats and fails.
         run: |

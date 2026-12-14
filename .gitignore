@@ -14,3 +14,4 @@ CLAUDE.local.md
 *.docx
 data/state.json.local
 data/bq_failed
+data/raw_cache/

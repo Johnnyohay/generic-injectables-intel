@@ -7,6 +7,7 @@
 """
 import argparse
 import json
+import shutil
 import time
 from datetime import date, timedelta
 from pathlib import Path
@@ -33,16 +34,32 @@ def main(argv=None):
     return run(args.data_dir, offline=args.offline, use_sheets=not args.no_sheets, today=day)
 
 
-def _fetch(srcs, raw_root: Path, offline: bool, state: dict, today: str, log: list, fallbacks: list = None) -> dict:
-    """fallbacks: (source, day, reason, where) for every zip taken from the Mac mirror or the raw archive because the download failed."""
+def _fetch(srcs, raw_root: Path, offline: bool, state: dict, today: str, log: list, fallbacks: list = None,
+           cache_root: Path = None) -> dict:
+    """fallbacks: (source, day, reason, where) for every zip taken from the Mac mirror or the raw archive because the download failed.
+    cache_root: the last downloaded copy of each FDA source (data/raw_cache, kept between runs by the workflow)."""
     fallbacks = [] if fallbacks is None else fallbacks
+    cache_root = cache_root or (DATA_DIR / "raw_cache")
     files = {}
     for sid, src in srcs.items():
         d = raw_root / sid
         if src["kind"] in ("sheet_tab", "dailymed", "dailymed_titles", "not_implemented"):
             continue
         try:
-            if offline:
+            reused, version = False, ""
+            if not offline and src["kind"] in ("openfda_api", "zip_file"):
+                # Owner decision Dec 14: download a source only when it changed at the source.
+                version = raw.probe(src)
+                old = state.get(sid) if isinstance(state.get(sid), dict) else {}
+                cached = cache_root / sid
+                if version and old.get("version") == version and cached.is_dir() and any(cached.iterdir()):
+                    d.mkdir(parents=True, exist_ok=True)
+                    for f in cached.iterdir():
+                        shutil.copy2(f, d / f.name)
+                    files[sid], reused = sorted(d.glob("*")), True
+            if reused:
+                pass
+            elif offline:
                 files[sid] = sorted(d.glob("*"))
             elif src["kind"] == "openfda_api":
                 files[sid] = raw.fetch_openfda(src, d)
@@ -60,14 +77,22 @@ def _fetch(srcs, raw_root: Path, offline: bool, state: dict, today: str, log: li
                     fallbacks.append((sid, day, str(e), where))
             elif src["kind"] == "radar_json":
                 files[sid] = radar.fetch(src, d)
+            if not offline and not reused and version and files.get(sid):
+                cached = cache_root / sid             # keep a copy for the days the source does not change
+                shutil.rmtree(cached, ignore_errors=True)
+                cached.mkdir(parents=True, exist_ok=True)
+                for f in files[sid]:
+                    shutil.copy2(f, cached / Path(f).name)
             h = raw.folder_hash(files[sid]) if files[sid] else ""
             prev = state.get(sid)
             prev = prev if isinstance(prev, dict) else {"hash": prev, "changed_on": None}
             changed = prev.get("hash") != h
             fb = next((f for f in fallbacks if f[0] == sid), None)
-            status = f"ok, {fb[3]} copy from {fb[1]} (download refused)" if fb else "ok"
+            status = f"ok, {fb[3]} copy from {fb[1]} (download refused)" if fb else (
+                "ok, not changed at the source: stored copy used, no download" if reused else "ok")
             log.append((sid, status, len(files[sid]), "changed" if changed else "unchanged"))
-            state[sid] = {"hash": h, "changed_on": today if changed or not prev.get("changed_on") else prev["changed_on"]}
+            state[sid] = {"hash": h, "changed_on": today if changed or not prev.get("changed_on") else prev["changed_on"],
+                          "version": "" if fb else version}
         except Exception as e:  # one failing source must not stop the others
             files[sid] = []
             log.append((sid, f"FAILED: {e}", 0, ""))
@@ -168,7 +193,7 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
 
     # ---- RAW ----
     fallbacks = []
-    files = _fetch(srcs, raw_root, bool(offline), state, today, log, fallbacks)
+    files = _fetch(srcs, raw_root, bool(offline), state, today, log, fallbacks, data_dir / "raw_cache")
 
     # ---- G2: column check first (BLOCK stops here) ----
     report = dq.check_columns(today, files, srcs, cfg["mappings"])
@@ -191,15 +216,7 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
         joined["molecule_summary"] = radar.combine(ms)
         joined["radar_mentions"] = mentions
 
-    # AI analyst (owner request Dec 12): radar stories -> country + theme, and checked insights.
-    # Context only: it never changes the ranking or the signals. Off unless rules.yaml analyst.enabled.
-    from . import analyst
-    stories = radar.load(files[rsrc[0]]) if rsrc and files.get(rsrc[0]) else []
-    try:
-        analyst_metrics = analyst.run_step(cfg, joined, stories, data_dir / "snapshots", today)
-    except Exception as e:  # noqa: BLE001 (the AI step must never stop the daily run)
-        print(f"::warning::AI analyst step failed: {type(e).__name__}: {e}")
-        analyst_metrics = {"analyst_enabled": 0, "analyst_failed": 1}
+    # The AI analyst runs in its own workflow after this run (owner decision Dec 14): python -m engine.analyst_run
 
     # ---- G1: scope change -> rebuild previous day with current config, suppress signals ----
     scope = scope_hash(cfg)
@@ -237,7 +254,6 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
     report = pd.DataFrame(report, columns=dq.COLUMNS)
 
     metrics = run_metrics(today, adapted, joined, sig, company_map, scope_change, suppressed, compare_note)
-    metrics = pd.concat([metrics, pd.DataFrame([{"run_date": today, "metric": k, "value": v} for k, v in analyst_metrics.items()])], ignore_index=True)
     xsrc = next((k for k, v in srcs.items() if v.get("role") == "raw_only_excluded"), None)
     if xsrc and files.get(xsrc):
         from . import excluded

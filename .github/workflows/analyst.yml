@@ -1,0 +1,56 @@
+name: ai-analyst-run
+
+# The AI analyst in its own run (owner decision Dec 14). It starts when the daily data run
+# finishes with success, so the data never waits for the AI and an AI failure never stops the data.
+on:
+  workflow_run:
+    workflows: [daily-intelligence-run]
+    types: [completed]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write              # to commit data/snapshots/radar_geo.csv and the points file
+
+concurrency:
+  group: ai-analyst
+  cancel-in-progress: false
+
+jobs:
+  analyst:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main                         # the data run's snapshot commit included
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Restore the AI model files (no download when cached)
+        uses: actions/cache@v4
+        with:
+          path: ~/ollama-cache
+          key: ollama-qwen3.5-4b
+      - name: Start the free AI model (Ollama + Qwen 3.5 4B; no account, no key)
+        run: |
+          mkdir -p ~/ollama-cache
+          docker run -d --name ollama -p 11434:11434 -e OLLAMA_CONTEXT_LENGTH=8192 -v ~/ollama-cache:/root/.ollama ollama/ollama
+          for i in $(seq 1 30); do curl -sf localhost:11434/api/version && break; sleep 2; done
+          docker exec ollama ollama pull qwen3.5:4b
+          sudo chmod -R a+rX ~/ollama-cache    # so the cache step can save the model files
+          echo "OLLAMA_READY=1" >> "$GITHUB_ENV"
+      - name: Tag new radar stories and write the insights
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          BQ_DATASET: intel
+        run: python -m engine.analyst_run
+      - name: Commit the story tags and the points file
+        run: |
+          git config user.name "intelligence-bot"
+          git config user.email "intelligence-bot@users.noreply.github.com"
+          git add data/snapshots
+          git diff --cached --quiet || git commit -m "AI analyst $(date -u +%F)"
+          git pull --rebase -q && git push

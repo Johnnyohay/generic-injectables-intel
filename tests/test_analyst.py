@@ -32,7 +32,7 @@ def test_check_rejects_numbers_and_drugs_not_in_the_data():
 def test_fact_pack_finds_changes_since_the_last_day():
     prev = pd.DataFrame([{"molecule": "HYDROXOCOBALAMIN", "dosage_form_group": "vial", "launch_potential": "7"}])
     facts = analyst.fact_pack(_joined(), prev, None, "2026-12-12", "2026-12-11")
-    assert facts["launch_potential_changes"] == [{"molecule": "HYDROXOCOBALAMIN", "dosage_form_group": "vial", "before": 7, "now": 9}]
+    assert facts["launch_potential_changes"] == ["HYDROXOCOBALAMIN (vial): 7 to 9 points"]
     assert facts["new_drug_groups"] == 1
 
 
@@ -98,3 +98,11 @@ def test_check_catches_numbers_in_words_and_changes_with_no_previous_day():
     assert "twenty" in analyst.check(dict(base, detail="Twenty-three stories"), facts, mols) or "23" in analyst.check(dict(base, detail="Twenty-three stories"), facts, mols)
     assert analyst.check(dict(base, detail="two groups"), facts, mols) == ""          # 2 is in the data
     assert "no change" in analyst.check(dict(base, category="change since last run"), facts, mols)
+
+
+def test_short_names_resolve_to_the_full_drug_group():
+    mols = {"ALANINE; ARGININE; GLYCINE", "HYDROXOCOBALAMIN"}
+    assert analyst.short("ALANINE; ARGININE; GLYCINE") == "ALANINE + 2 more"
+    assert analyst.resolve("Alanine + 2 more", mols) == "ALANINE; ARGININE; GLYCINE"
+    assert analyst.resolve("hydroxocobalamin", mols) == "HYDROXOCOBALAMIN"
+    assert analyst.resolve("ASPIRIN", mols) == ""

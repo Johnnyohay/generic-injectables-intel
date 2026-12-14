@@ -4,6 +4,15 @@ Every change to `config/*.yaml` needs an entry here: date, what changed, why, an
 config hash (`python -c "from engine.config import config_files_hash as h; print(h())"`).
 A test fails when the current hash is not listed. Newest entry first.
 
+## 2026-12-14 (b): data run and AI run split; sources downloaded only when changed (owner decisions)
+- The daily data run no longer runs the AI. The AI analyst has its own workflow (analyst.yml) that starts when the
+  data run succeeds and reads its tables from BigQuery.
+- FDA sources (openFDA NDC and shortages, Orange Book, Drugs@FDA, NDC excluded file) are checked first (openFDA
+  meta.last_updated and count; HTTP Last-Modified, ETag, size for zips). Unchanged: the stored copy in data/raw_cache
+  is used, no download. Radar news is read every day.
+- rules.yaml analyst: num_ctx 8192, timeout_seconds 600. Fact pack about 1,900 tokens (was about 4,500).
+- config hash: 6a91066e9bc8
+
 ## 2026-12-14: AI analyst timings after the first scheduled run
 - The Dec 14 run: the insights call timed out at 600 s on the CPU runner, and BigQuery refused a 59-day table expiry.
   rules.yaml analyst timeout_seconds 1500, tagging_seconds_max 600. Fact pack: top 15 drug groups (was 25).

@@ -76,3 +76,32 @@ def test_mirror_comes_before_the_archive(tmp_path, monkeypatch):
     assert calls == ["mirror"]
     assert fb == [("orange_book", "2026-12-09", "refused", "Mac mirror")]
     assert "Mac mirror copy from 2026-12-09" in log[0][1] and files["orange_book"]
+
+
+def test_unchanged_source_is_not_downloaded_again(tmp_path, monkeypatch):
+    """Owner decision Dec 14: a source is downloaded only when it changed at the source."""
+    from engine import raw, run
+    calls = []
+
+    def fake_fetch(src, d):
+        calls.append(1)
+        d.mkdir(parents=True, exist_ok=True)
+        f = d / "page_000.json"
+        f.write_text('{"results": []}')
+        return [f]
+    monkeypatch.setattr(raw, "fetch_openfda", fake_fetch)
+    version = {"v": "openfda 2026-12-12 100"}
+    monkeypatch.setattr(raw, "probe", lambda src: version["v"])
+    srcs = {"ndc": {"kind": "openfda_api", "url": "u"}}
+    state, cache = {}, tmp_path / "raw_cache"
+    run._fetch(srcs, tmp_path / "raw" / "d1", False, state, "2026-12-13", [], [], cache)
+    assert len(calls) == 1 and state["ndc"]["version"] == version["v"]
+    log = []
+    files = run._fetch(srcs, tmp_path / "raw" / "d2", False, state, "2026-12-14", log, [], cache)
+    assert len(calls) == 1 and files["ndc"] and "no download" in log[0][1]       # stored copy used
+    version["v"] = "openfda 2026-12-15 101"
+    run._fetch(srcs, tmp_path / "raw" / "d3", False, state, "2026-12-15", [], [], cache)
+    assert len(calls) == 2                                                          # changed: downloaded
+    version["v"] = ""
+    run._fetch(srcs, tmp_path / "raw" / "d4", False, state, "2026-12-16", [], [], cache)
+    assert len(calls) == 3                                                          # no check possible: downloaded

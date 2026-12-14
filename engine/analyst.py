@@ -103,7 +103,10 @@ def _ollama(a: dict, system: str, user: str, max_tokens: int) -> str:
                       timeout=int(a.get("timeout_seconds", 1200)))
     r.raise_for_status()
     USED["model"] = a["model"]
-    return r.json()["message"]["content"]
+    body = r.json()
+    print(f"analyst: {a['model']} read {body.get('prompt_eval_count')} tokens in {body.get('prompt_eval_duration', 0) / 1e9:.0f}s, "
+          f"wrote {body.get('eval_count')} in {body.get('eval_duration', 0) / 1e9:.0f}s")
+    return body["message"]["content"]
 
 
 def _openai_style(url: str, key: str, model: str, system: str, user: str, max_tokens: int) -> str:
@@ -196,64 +199,71 @@ def _n(s, default=0):
         return default
 
 
+def short(m) -> str:
+    """A long multi-ingredient name in short form: first ingredient + how many more."""
+    parts = [x.strip() for x in str(m).split(";") if x.strip()]
+    return parts[0] + f" + {len(parts) - 1} more" if len(parts) > 2 else "; ".join(parts)
+
+
 def fact_pack(joined: dict, prev_ms, geo: pd.DataFrame, today: str, prev_day: str = "") -> dict:
-    """The only facts the model may use. Small enough for one call."""
+    """The only facts the model may use. Kept small (Dec 14): on a runner with no GPU the model's time
+    grows with every word it reads, so the pack holds one-line facts, not tables."""
     ms = joined["molecule_summary"].copy()
     ms["lp"] = ms.get("launch_potential", pd.Series(0, index=ms.index)).map(_n)
     sh = joined.get("shortage_fda", pd.DataFrame())
-    cnt = lambda col: {str(k): int(v) for k, v in ms[col].fillna("").astype(str).str.split(":").str[0]
-                       .str.split(",").str[0].str.strip().replace("", "none").value_counts().head(8).items()} if col in ms else {}
-    top = ms.sort_values(["lp", "molecule"], ascending=[False, True]).head(15)
-    keep = ["molecule", "dosage_form_group", "therapeutic_classes", "launch_potential", "n_holders_rx", "market_type",
-            "on_fda_list", "shortage_first_posted", "shortage_driver", "supply_label", "trend", "radar_label"]
+    col = lambda c: ms.get(c, pd.Series("", index=ms.index)).fillna("").astype(str)
+    cnt = lambda c, n=5: {str(k): int(v) for k, v in col(c).str.split(":").str[0].str.split(",").str[0]
+                          .str.strip().replace("", "none").value_counts().head(n).items()}
+    yes = lambda c: col(c).str.upper().eq("TRUE")
+    top = ms.sort_values(["lp", "molecule"], ascending=[False, True]).head(8)
     facts = {
         "run_date": today,
         "totals": {
             "drug_groups": len(ms),
-            "on_fda_shortage_list": int(ms.get("on_fda_list", pd.Series(dtype=bool)).astype(str).str.upper().eq("TRUE").sum()),
-            "thin_competition": int(ms.get("thin_competition", pd.Series(dtype=bool)).astype(str).str.upper().eq("TRUE").sum()),
+            "on_fda_shortage_list": int(yes("on_fda_list").sum()),
+            "thin_competition": int(yes("thin_competition").sum()),
             "launch_potential_7_or_more": int((ms.lp >= 7).sum()),
             "fda_shortage_records": len(sh),
             "fda_shortage_current": int((sh.get("status_std", pd.Series(dtype=str)) == "current").sum()),
             "fda_shortage_discontinuing": int((sh.get("status_std", pd.Series(dtype=str)) == "discontinuing").sum()),
         },
-        "trend_counts": cnt("trend"),
-        "supply_label_counts": cnt("supply_label"),
-        "shortage_driver_counts": cnt("shortage_driver"),
-        "market_type_counts": cnt("market_type"),
-        "top_15_by_launch_potential": [{k: str(r.get(k, "")) for k in keep if k in top} for _, r in top.iterrows()],
+        "bottom_line_facts": bottom_line(ms),
+        "top_8_by_points": [
+            f"{short(r.molecule)} | {r.dosage_form_group} | {r.lp} points | {getattr(r, 'n_holders_rx', '')} RX holders | "
+            f"on FDA list: {'yes' if str(getattr(r, 'on_fda_list', '')).upper() == 'TRUE' else 'no'} | "
+            f"first posted {getattr(r, 'shortage_first_posted', '') or 'n/a'} | trend {getattr(r, 'trend', '') or 'none'} | "
+            f"driver {getattr(r, 'shortage_driver', '') or 'n/a'}"
+            for r in top.itertuples()],
+        "counts": {"trend": cnt("trend"), "shortage_driver": cnt("shortage_driver"), "supply_label": cnt("supply_label", 4)},
     }
-    facts["bottom_line_facts"] = bottom_line(ms)
     if "status_std" in sh and "company_name" in sh:
         d = sh[sh.status_std == "discontinuing"]
-        facts["companies_discontinuing_most_records"] = {str(k): int(v) for k, v in d.company_name.value_counts().head(8).items()}
+        facts["companies_discontinuing_most_records"] = {str(k): int(v) for k, v in d.company_name.value_counts().head(5).items()}
     pm = prev_ms
     if pm is not None and not pm.empty and "launch_potential" in pm:
         a = ms.set_index(["molecule", "dosage_form_group"])
         b = pm.set_index(["molecule", "dosage_form_group"])
-        both = a.index.intersection(b.index)
         moved = []
-        for k in both:
+        for k in a.index.intersection(b.index):
             x, y = _n(a.at[k, "launch_potential"]), _n(b.at[k, "launch_potential"])
             if x != y:
-                moved.append({"molecule": k[0], "dosage_form_group": k[1], "before": y, "now": x})
+                moved.append((abs(x - y), f"{short(k[0])} ({k[1]}): {y} to {x} points"))
         facts["changes_since"] = prev_day
-        facts["launch_potential_changes"] = sorted(moved, key=lambda m: -abs(m["now"] - m["before"]))[:12]
+        facts["launch_potential_changes"] = [t for _, t in sorted(moved, reverse=True)[:8]]
         facts["new_drug_groups"] = len(a.index.difference(b.index))
         facts["dropped_drug_groups"] = len(b.index.difference(a.index))
     if geo is not None and not geo.empty:
         g = geo[geo.relevance.map(_n) >= 1]
         facts["world_news_last_30_days"] = {
             "stories_pharma_relevant": len(g),
-            "by_country": {str(k): int(v) for k, v in g[g.country_name != ""].country_name.value_counts().head(12).items()},
-            "by_theme": {str(k): int(v) for k, v in g.theme.value_counts().items()},
-            "examples": [{"country": r.country_name, "theme": r.theme, "title": r.story_title[:140], "date": r.story_date}
-                         for r in g.sort_values("story_date", ascending=False).head(15).itertuples()],
+            "by_country": {str(k): int(v) for k, v in g[g.country_name != ""].country_name.value_counts().head(8).items()},
+            "by_theme": {str(k): int(v) for k, v in g.theme.value_counts().head(6).items()},
+            "examples": [f"{r.country_name or 'no country'} | {r.theme} | {str(r.story_title)[:90]}"
+                         for r in g.sort_values("story_date", ascending=False).head(5).itertuples()],
         }
     rm = joined.get("radar_mentions")
     if rm is not None and not rm.empty:
-        facts["drug_groups_in_the_news"] = [{"molecule": r.molecule, "label": r.label, "title": str(r.story_title)[:140]}
-                                            for r in rm.itertuples()][:10]
+        facts["drug_groups_in_the_news"] = [f"{short(r.molecule)}: {r.label}: {str(r.story_title)[:90]}" for r in rm.itertuples()][:5]
     return facts
 
 
@@ -273,10 +283,12 @@ def bottom_line(ms: pd.DataFrame) -> list:
         f"the other {int(on.sum() - real.sum())} have more holders, rivals entering or the gap closing.",
         f"{int((ms.lp >= 7).sum())} drug groups score 7 or more of 9 points.",
         f"{int((on & trend.str.contains('rivals entering')).sum())} drug groups on the list already have rivals entering.",
-        "The top 5 by points: " + "; ".join(f"{r.molecule} ({r.dosage_form_group}) {r.lp} points" for r in top5.itertuples()) + ".",
+        "The top 5 by points: " + "; ".join(f"{short(r.molecule)} {r.lp} points" for r in top5.itertuples()) + ".",
     ]
     if real.any():
-        out.append("Real openings: " + "; ".join(sorted(ms[real].molecule.astype(str))[:12]) + ".")
+        ranked = ms[real].sort_values(["lp", "molecule"], ascending=[False, True])
+        names = list(dict.fromkeys(short(m) for m in ranked.molecule))
+        out.append("Real openings, highest points first: " + ", ".join(names[:8]) + (f" and {len(names) - 8} more" if len(names) > 8 else "") + ".")
     return out
 
 
@@ -293,6 +305,7 @@ INSIGHT_SYSTEM = (
     "Do not forecast: no 'expected', 'likely', 'suggests', 'will', 'soon'. Say what the data shows today. "
     "When you compare two numbers, the direction must match them (a smaller number is not growth). "
     "Use the category 'change since last run' only when the fact pack has launch_potential_changes. "
+    "Write drug names as they appear in the fact pack (short forms like 'ALANINE + 18 more' are fine). "
     "The headline states the finding with a number or a drug name, for example "
     "'HYDROXOCOBALAMIN: 8 points, 1 holder, gap open since 2024'. "
     "so_what tells the launch team what to do next with these facts: which drug to study first, which company's "
@@ -332,6 +345,15 @@ def _word_numbers(text: str) -> set:
     return out
 
 
+def resolve(m, molecules: set) -> str:
+    """The full molecule name for a name the model wrote (full, or short form 'X + 18 more'); '' if none."""
+    u = re.sub(r"\s*\+\s*\d+\s+MORE$", "", str(m).upper().strip())
+    if u in molecules:
+        return u
+    hits = sorted(x for x in molecules if x.split(";")[0].strip() == u or x.startswith(u + ";"))
+    return hits[0] if hits else ""
+
+
 def check(ins: dict, facts: dict, molecules: set) -> str:
     """'' when the insight passes; else the reason it is dropped."""
     pack = json.dumps(facts, ensure_ascii=False)
@@ -346,7 +368,7 @@ def check(ins: dict, facts: dict, molecules: set) -> str:
         if n not in allowed and not (len(n) == 4 and n.startswith("20")):   # years are fine
             return f"number {n} is not in the data"
     for m in ins.get("drug_groups") or []:
-        if str(m).upper() not in molecules:
+        if not resolve(m, molecules):
             return f"drug group {m} is not in the data"
     if not ins.get("headline"):
         return "no headline"
@@ -390,7 +412,7 @@ def write_insights(cfg: dict, facts: dict, molecules: set, today: str) -> tuple:
              "category": ins.get("category") if ins.get("category") in CATEGORIES else "opportunity",
              "headline": _clean(ins.get("headline")), "detail": _clean(ins.get("detail")),
              "so_what": _clean(ins.get("so_what")),
-             "drug_groups": ", ".join(str(m).upper() for m in ins.get("drug_groups") or []),
+             "drug_groups": "; ".join(dict.fromkeys(resolve(m, molecules) for m in ins.get("drug_groups") or [])),
              "figures": ", ".join(sorted(_numbers(" ".join(str(ins.get(k, "")) for k in ("headline", "detail", "so_what"))))),
              "check": "numbers and drug names found in the data", "ai_written": True, "verified": False,
              "provider": a["provider"], "model": USED.get("model", a["model"])} for i, ins in enumerate(kept[:6])]

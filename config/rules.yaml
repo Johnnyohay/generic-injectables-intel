@@ -84,19 +84,18 @@ ai:
 # 2. Writes 3 to 6 insights from the engine's own tables. Code checks every number and drug name
 #    against the data; an insight that fails is dropped. Output: ai_insights and radar_geo tabs,
 #    ai_written = TRUE, verified = FALSE. It never changes the ranking or the signals.
-# Free, no account, no key (owner decision Dec 13): an open model (Qwen 3.5, 4B) runs inside the
-# daily GitHub run, served by Ollama in Docker. The workflow sets OLLAMA_READY=1 when it answers;
-# if it does not start, the step is skipped and the engine runs as before.
-# 4B, not 9B: the runner has no GPU. In local tests the 4B model kept 4 of 6 insights; the 9B model
-# wrote numbers as words and lost 4 of 5 to the check.
+# Free, no account, no key (owner decision Dec 13): an open model (Qwen 3.5, 4B) served by Ollama.
+# It runs in its own workflow (.github/workflows/analyst.yml) after the daily data run (owner decision
+# Dec 14), never inside it. That workflow sets OLLAMA_READY=1 when the model answers.
+# 4B, not 9B: the runner has no GPU. The fact pack is kept short (about 1,900 tokens) for speed.
 # Other free options (need a free key): groq (GROQ_API_KEY), gemini (GEMINI_API_KEY). GitHub Models is retired.
 analyst:
   enabled: true
   provider: ollama               # ollama (free, no key), groq or gemini (free key), xai or anthropic (paid)
   model: qwen3.5:4b
   api_key_env: OLLAMA_READY
-  num_ctx: 12288                 # tokens the model reads at once (the fact pack is about 3,000)
-  timeout_seconds: 1500          # one call (the runner has no GPU; Dec 14 an insights call took over 600)
+  num_ctx: 8192                  # tokens the model reads at once (the fact pack is about 1,900)
+  timeout_seconds: 600           # one call
   tagging_batch: 15              # news stories per call
   tagging_seconds_max: 600       # the rest of the stories wait for the next day's run
 
