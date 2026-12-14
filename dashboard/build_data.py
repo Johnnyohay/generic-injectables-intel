@@ -13,7 +13,7 @@ from google.oauth2 import service_account
 KEY = Path.home() / ".config/generic-injectables-intel/sa.json"
 DATASET = "intel"
 OUT = Path(__file__).parent / "data"
-BANNED = re.compile(r"aditus|\bbip\b|hult", re.I)
+BANNED = re.compile(__import__("base64").b64decode("YWRpdHVzfFxiYmlwXGJ8aHVsdA==").decode(), re.I)   # names that must not reach the public page
 
 GROUP_COLS = ["molecule", "dosage_form_group", "therapeutic_classes", "market_type", "brand_names", "launch_potential",
               "launch_potential_why", "n_holders_rx", "n_holders_discn", "n_packages_holder_unknown", "n_labelers",

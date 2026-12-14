@@ -462,7 +462,7 @@ const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const tc = (s) => [...new Set(String(s || '').split(';').map((x) => x.trim().toLowerCase().replace(/(^|[\s(\-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Usa|Llc|Lda|Inc|Hcl|Iv)\b/g, (w) => w.toUpperCase())).filter(Boolean))].join(' + ');
 const co = (s) => tc(String(s || '').replace(/\s+(an?|a wholly|subsidiary of)\s+(indirect|wholly|owned|sub).*$/i, '')).replace(/,?\s+an?\s+[\w ]+ company$/i, '').replace(/,? (Inc|LLC|USA|Ltd|Corp|Co)\.?$/i, '').replace(/,? (Inc|LLC|USA)\.?$/i, '');
 const unpack = (o) => o.rows.map((r) => Object.fromEntries(o.cols.map((c, i) => [c, r[i]])));
-const getJSON = (p) => fetch(p).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
+const getJSON = (p) => fetch(p, {cache: 'no-cache'}).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
 const usDate = (s) => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(s || '').trim()); return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : (s || ''); };
 const shortName = (m) => { const p = String(m).split(';').map((x) => x.trim()).filter(Boolean); return p.length > 3 ? tc(p.slice(0, 2).join(';')) + ` + ${p.length - 2} more` : tc(m); };
 
@@ -1065,7 +1065,7 @@ async function ask(q, sample) {
   askBusy = false; $('#ask-go').disabled = false; log.scrollTop = log.scrollHeight;
 }
 (window.claude && window.claude.use ? window.claude.use('sample') : Promise.resolve(null)).then((sample) => {
-  if (!sample) return;
+  if (!sample) { if (!window.claude) { const b = $('#ask-open'); b.hidden = false; b.onclick = () => { window.location.href = 'https://claude.ai/artifact/AFdB1etpKEoYsA7J7cM8HE'; }; b.title = 'Opens the chat on Claude (sign-in needed)'; } return; }
   $('#ask-open').hidden = false;
   const sug = ['What are the best launch openings now, and why?', 'Why is the number 1 drug ranked first?', 'Which anti-infectives are real openings?', 'What are the main causes of shortages?', 'What does the news say about drug shortages?'];
   $('#ask-sug').innerHTML = sug.map((x) => `<button type="button">${esc(x)}</button>`).join('');

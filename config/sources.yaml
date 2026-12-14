@@ -18,7 +18,7 @@ sources:
     # The engine applies this rule twice: in the openFDA query (search + routes_any +
     # dosage_form_any) and again locally on every run, so old raw files can be rebuilt
     # with the current scope. Any change here is a SCOPE CHANGE (see rules.yaml, G1).
-    # Dec 8 (Jonathan): brands added for the generic vs non-generic view. Biologics (BLA) stay out.
+    # Dec 8 (owner): brands added for the generic vs non-generic view. Biologics (BLA) stay out.
     search: 'marketing_category:"ANDA" OR marketing_category:"NDA" OR marketing_category:"NDA AUTHORIZED GENERIC"'
     dosage_form_any: [INJECTION]
     # Never injected (decision Dec 4): a record is excluded, whatever its route says, if a
@@ -166,7 +166,7 @@ sources:
     description: News context from the "radar" subject of the learning hub (a separate public
       project that reads pharma news daily). Linked to drug groups by ingredient name and to
       approval holders by company name. Labels only; NOT one of the case's approved sources.
-    approved_by_case: false  # context labels only, requested by Jonathan on Dec 8
+    approved_by_case: false  # context labels only, requested by the owner on Dec 8
     enabled: true
     kind: radar_json
     url: https://raw.githubusercontent.com/Johnnyohay/learning-hub/main/subjects/radar/data/updates.json

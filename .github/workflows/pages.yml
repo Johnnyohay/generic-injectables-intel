@@ -1,0 +1,41 @@
+name: dashboard-pages
+
+# The live dashboard (owner decision Dec 14): GitHub Pages serves dashboard/index.html and dashboard/data.
+# Started by the AI run after it commits fresh dashboard data (refresh on change), by a push that changes
+# the dashboard, or by hand.
+on:
+  push:
+    branches: [main]
+    paths: ["dashboard/index.html", "dashboard/data/**"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Only the page and its data (no scripts)
+        run: |
+          mkdir -p _site/data
+          cp dashboard/index.html _site/
+          cp dashboard/data/*.json _site/data/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

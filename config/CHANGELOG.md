@@ -4,6 +4,10 @@ Every change to `config/*.yaml` needs an entry here: date, what changed, why, an
 config hash (`python -c "from engine.config import config_files_hash as h; print(h())"`).
 A test fails when the current hash is not listed. Newest entry first.
 
+## 2026-12-14 (d): repo made public (owner decision)
+- Comments only: the owner's first name replaced by "owner" in rules.yaml and sources.yaml. No rule changed.
+- config hash: c2b4e2b7976e
+
 ## 2026-12-14 (c): owner rules for every run: more drug classes, specific AI insights
 - therapeutic_classes.yaml: 7 more classes (Hematology and anticoagulation, Nutrition fluids and electrolytes,
   Endocrine and metabolism, Neurology and psychiatry, Gastrointestinal and antiemetics, Medical imaging, Antidotes and
@@ -113,7 +117,7 @@ A test fails when the current hash is not listed. Newest entry first.
 - config hash: 60bccbe8294b
 
 ## 2026-12-09: shortage + trend score, precedents (connect the dots)
-- rules.yaml launch_potential (Jonathan, Dec 9): a shortage is not where the market goes next; it says
+- rules.yaml launch_potential (owner, Dec 9): a shortage is not where the market goes next; it says
   a need or a flow is changing. A demand shortage can mean the ship has sailed (others already
   responded); the trend says where it goes next. New terms: on the FDA list, any cause +2 (cause goes
   to the label shortage_driver: supply / demand / unknown); no generic approval since FDA first posted
@@ -121,7 +125,7 @@ A test fails when the current hash is not listed. Newest entry first.
   months); generic approvals in the last 24 months not more than the 24 before +1; holders below
   average +2 and simple form +1 unchanged. Removed: demand shortage +4, other shortage +2, no recent
   approval +1. Max 9. New columns: shortage_driver, trend (opening / closing / opening, rivals
-  entering), trend_detail, shortage_first_posted. Packages count 0 (confirmed by Jonathan, Dec 9).
+  entering), trend_detail, shortage_first_posted. Packages count 0 (confirmed by the owner, Dec 9).
 - rules.yaml precedents (new): for each drug on the shortage list, up to 3 earlier cases where a
   shortage was posted and a new generic was approved after it, matched on shared cause, class,
   dosage form group, holders and time in shortage (min 3 points). Outcome is what FDA data shows
@@ -135,7 +139,7 @@ A test fails when the current hash is not listed. Newest entry first.
 
 ## 2026-12-08 (c): brands, shortage reasons, supply label, launch potential, radar watch list
 - sources.yaml ndc: search adds NDA and NDA AUTHORIZED GENERIC (brands, for the generic vs
-  non-generic view; Jonathan: "add all the data you need"). BLA stays out. SCOPE CHANGE: G1 applies once.
+  non-generic view; owner: "add all the data you need"). BLA stays out. SCOPE CHANGE: G1 applies once.
 - rules.yaml market_by_category: ANDA and NDA authorized generic = generic, NDA = brand.
   n_holders, holders, thin_competition and approvals count GENERIC holders only; brands are in
   n_brand_holders, brand_holders, brand_names. New column market_type.
@@ -144,9 +148,9 @@ A test fails when the current hash is not listed. Newest entry first.
 - rules.yaml supply: supply_label / supply_detail per drug group (discontinuing, shortage cause,
   unavailable, single generic source; resolved shortage, new generic supplier in 12 months).
 - rules.yaml launch_potential: demand shortage +4, other shortage +2, n_holders below the
-  average of generic groups +2 (Jonathan: below average gets the high grade), no new generic
+  average of generic groups +2 (owner: below average gets the high grade), no new generic
   approval in 24 months +1, simple form +1. Packages count 0 (a package count is not
-  demand; confirmed by Jonathan on Dec 9). Rule-based rank, not a business score.
+  demand; confirmed by the owner on Dec 9). Rule-based rank, not a business score.
 - sources.yaml radar_hub: watch list (companies.json) and theme heat (sectors.json);
   antimicrobialresistance -> Anti-infectives, heat >= 4. Columns radar_watch, radar_theme,
   radar_correlation, radar_flag.
@@ -156,7 +160,7 @@ A test fails when the current hash is not listed. Newest entry first.
 - sources.yaml: radar_hub (kind radar_json). Reads the stories of the learning hub's "radar" subject
   (public JSON) and links them to drug groups by ingredient name, and to thin-market approval
   holders by company name when the story is about a supply or market event. Window 30 days.
-  NOT one of the case's approved sources: labels and links only. Requested by Jonathan, Dec 8.
+  NOT one of the case's approved sources: labels and links only. Requested by the owner, Dec 8.
 - rules.yaml: radar_hub added to scope_exclude_sources. Scope hash unchanged (no G1 rebuild).
 - New outputs: radar_mentions tab; molecule_summary columns radar_drug_mentions,
   radar_holder_mentions, radar_label, radar_latest. Signals do not use them.

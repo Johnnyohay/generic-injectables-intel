@@ -121,7 +121,7 @@ supply:
 # Dec 8: launch potential. A rule-based rank from public FDA data. NOT a business score
 # (scoring belongs to the Opportunity Prioritization role): weights can be changed here.
 launch_potential:
-  # Dec 9 (Jonathan): a shortage is not where the market goes next. It says a need or a flow is
+  # Dec 9 (owner): a shortage is not where the market goes next. It says a need or a flow is
   # changing. A demand shortage often means the ship has sailed (others already responded); the
   # trend in the data says where it goes next. Max 9 points.
   shortage_change: 2               # on the FDA list (current), any cause; cause -> shortage_driver label
@@ -135,7 +135,7 @@ launch_potential:
   simple_forms: [solution for injection, powder for injection]
   top_n: 5
 
-# Dec 9 (Jonathan): connect the dots. For a drug in shortage now, earlier cases where FDA posted a
+# Dec 9 (owner): connect the dots. For a drug in shortage now, earlier cases where FDA posted a
 # shortage and a new generic was approved after it. Outcome = what FDA data shows today (entrant still
 # listed, package codes, shortage status); sales are not in public FDA data.
 precedents:

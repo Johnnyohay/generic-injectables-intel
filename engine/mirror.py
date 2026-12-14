@@ -1,6 +1,6 @@
 """FDA zip mirror (Dec 9): fda.gov refuses the zip downloads from GitHub runners, but not from a normal computer.
 
-A daily job on Jonathan's Mac downloads the zip_file sources and uploads them, unchanged, to the
+A daily job on the owner's Mac downloads the zip_file sources and uploads them, unchanged, to the
 GitHub Release "fda-mirror" (one asset per source: <source>.zip, replaced each day). The daily
 workflow takes the file from there when fda.gov refuses it. The raw archive stays the last resort.
 

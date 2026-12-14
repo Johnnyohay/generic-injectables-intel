@@ -12,7 +12,8 @@ on:
         default: "manual"
 
 permissions:
-  contents: write              # to commit data/snapshots/radar_geo.csv and the points file
+  contents: write              # to commit data/snapshots/radar_geo.csv, the points file and dashboard/data
+  actions: write               # to start the GitHub Pages deploy of the live dashboard
 
 concurrency:
   group: ai-analyst
@@ -59,3 +60,7 @@ jobs:
           git add data/snapshots dashboard/data
           git diff --cached --quiet || git commit -m "AI analyst $(date -u +%F)"
           git pull --rebase -q && git push
+      - name: Publish the live dashboard (GitHub Pages)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main
