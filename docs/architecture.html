@@ -73,7 +73,7 @@ tr[id] td:first-child{scroll-margin-top:20px}
 <section class="band">
  <div class="wrap">
   <h1>Generic injectables engine: architecture, sources, ranking and AI analyst</h1>
-  <p class="lede">BigQuery is the database. Two runs a day fill it. 1) The data run downloads only the FDA sources that changed, joins them, checks them with six guardrails and writes BigQuery. 2) Only when something changed (FDA data, radar news, config or code), the AI run then reads BigQuery, writes checked insights and news tags back, and exports the dashboard data. The dashboard is an export of BigQuery. There is no Google Sheet. Cost: $0.</p>
+  <p class="lede">BigQuery is the database. Two runs a day fill it. 1) The data run downloads only the FDA sources that changed, joins them, checks them with six guardrails and writes BigQuery. 2) Only when something changed (FDA data, radar news, config or code), the AI run then reads BigQuery, writes checked insights and news tags back, and exports the dashboard data. The live dashboard on GitHub Pages refreshes by itself after each change. There is no Google Sheet. Cost: $0.</p>
   <div class="figs">
    <div><b>5</b><span>FDA and NLM sources</span></div>
    <div><b>21</b><span>news and academic feeds (radar)</span></div>
@@ -112,6 +112,15 @@ tr[id] td:first-child{scroll-margin-top:20px}
   <h3 id="src-academic">Radar: academic articles and publications</h3>
   <div class="scroll"><table class="stack" id="src3"><thead><tr><th>Publication</th><th>Feed</th><th>Type</th></tr></thead><tbody></tbody></table></div>
   <p class="note" style="margin-top:10px">Radar configuration: <a href="https://github.com/Johnnyohay/learning-hub/blob/main/subjects/radar/topic/sources.yaml">subjects/radar/topic/sources.yaml</a>. Off by decision: openFDA recalls (built, waits for faculty approval) and RxNorm.</p>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2 id="refresh">Refresh on change: from a new fact to the live dashboard</h2>
+  <p>Nothing is rebuilt for nothing. Each step starts only when the step before it found a change. Live dashboard: <a href="https://johnnyohay.github.io/generic-injectables-intel/">johnnyohay.github.io/generic-injectables-intel</a>.</p>
+  <ol class="time" id="chain" aria-label="refresh chain"></ol>
+  <p class="note" style="margin-top:10px">The Claude chat page ("Ask the analyst") holds a copy of the data from the last time it was published on request; the live dashboard links to it. Not automatic: a GitHub run cannot publish a Claude page.</p>
  </div>
 </section>
 
@@ -240,7 +249,7 @@ const rows=(id,data,f)=>{const el=$(id);(el.tagName==='TABLE'?el.tBodies[0]:el).
 const link=u=>`<a class="mono" href="${esc(u)}">${esc(u.replace(/^https:\/\//,''))}</a>`;
 
 /* ---------- diagram ---------- */
-const Z=[{x:14,y:46,w:206,h:560,t:'Public web'},{x:236,y:46,w:524,h:560,t:'GitHub'},{x:776,y:46,w:150,h:560,t:'Google'},{x:942,y:46,w:144,h:560,t:'Claude'}];
+const Z=[{x:14,y:46,w:206,h:560,t:'Public web'},{x:236,y:46,w:524,h:560,t:'GitHub'},{x:776,y:46,w:150,h:560,t:'Google'},{x:942,y:46,w:144,h:560,t:'Viewers'}];
 $('zones').innerHTML=Z.map(z=>`<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="6" fill="none" stroke="var(--rule)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${z.x+10}" y="${z.y-12}" font-size="13" font-weight="600" fill="var(--mut)">${esc(z.t)}</text>`).join('');
 const N={
  ndc:{x:117,y:92,a:'openFDA NDC',b:'api.fda.gov/drug/ndc'},
@@ -259,10 +268,11 @@ const N={
  repo:{x:672,y:100,a:'Repo + cache',b:'snapshots, raw copies'},
  ai:{x:672,y:507,a:'AI run',b:'Qwen 3.5 4B, after data'},
  bq:{x:851,y:507,a:'BigQuery',b:'dataset intel'},
- dash:{x:1014,y:507,a:'Dashboard',b:'export of BigQuery'}};
-const GO={ndc:'src-ndc',sho:'src-shortages',ob:'src-orange-book',daf:'src-drugs-at-fda',dm:'src-dailymed',news:'src-news',acad:'src-academic',hub:'st-hub',run:'st-run',raw:'st-raw',ad:'st-adapted',jn:'st-joined',gr:'guardrails',repo:'storage',ai:'ai',bq:'st-bq',dash:'st-dashboard'};
+ dash:{x:1014,y:507,a:'Live dashboard',b:'GitHub Pages'},
+ chat:{x:1014,y:380,a:'Chat page',b:'Claude, Ask analyst'}};
+const GO={ndc:'src-ndc',sho:'src-shortages',ob:'src-orange-book',daf:'src-drugs-at-fda',dm:'src-dailymed',news:'src-news',acad:'src-academic',hub:'st-hub',run:'st-run',raw:'st-raw',ad:'st-adapted',jn:'st-joined',gr:'guardrails',repo:'storage',ai:'ai',bq:'st-bq',dash:'refresh',chat:'st-dashboard'};
 const W=186,H=48,WS=126;
-const wd=k=>(['bq','dash'].includes(k)?WS:['run','hub','raw','ad','jn','gr','repo','ai'].includes(k)?150:W);
+const wd=k=>(['bq','dash','chat'].includes(k)?WS:['run','hub','raw','ad','jn','gr','repo','ai'].includes(k)?150:W);
 const B=k=>{const n=N[k],h=n.h||H,w=wd(k);return{l:n.x-w/2,r:n.x+w/2,t:n.y-h/2,b:n.y+h/2}};
 const T=[],L=[];
 const COL={k:'var(--ink)',b:'var(--blue)',g:'var(--mut)',a:'var(--grn)'},MK={k:'mk',b:'mb',g:'mg',a:'ma'},DA={k:'',b:'stroke-dasharray="6 4"',g:'stroke-dasharray="2 4"',a:''};
@@ -289,7 +299,8 @@ ln(`M${G.r} ${N.gr.y+14} C ${G.r+22} ${N.gr.y+14}, ${BQ.l-26} ${N.bq.y-14}, ${BQ
 ln(`M${HB.r} ${N.hub.y} L${AI.l-1} ${N.ai.y}`,'b'); lb((HB.r+AI.l)/2,N.ai.y-8,'stories','middle','var(--blue)');
 ln(`M${BQ.l} ${N.bq.y+12} L${AI.r+1} ${N.ai.y+12}`,'a'); lb((AI.r+BQ.l)/2,N.ai.y+30,'read tables','middle','var(--grn)');
 ln(`M${AI.r} ${N.ai.y-4} L${BQ.l-1} ${N.bq.y-4}`,'a'); lb((AI.r+BQ.l)/2,N.ai.y-14,'insights, tags','middle','var(--grn)');
-ln(`M${BQ.r} ${N.bq.y} L${Q.l-1} ${N.dash.y}`,'g'); lb((BQ.r+Q.l)/2,N.bq.y-10,'export');
+ln(`M${BQ.r} ${N.bq.y} L${Q.l-1} ${N.dash.y}`,'a'); lb((BQ.r+Q.l)/2,N.bq.y-10,'on change','middle','var(--grn)');
+const CH=B('chat'); ln(`M${N.dash.x} ${Q.t} L${N.dash.x} ${CH.b+1}`,'g'); lb(N.dash.x+6,N.chat.y+42,'copy on request','start');
 T.push(`<path d="M${N.gr.x-50} ${G.b} L${N.gr.x-50} 296" stroke="var(--red)" stroke-width="1.6"/><path d="M${N.gr.x-58} 296 L${N.gr.x-42} 296" stroke="var(--red)" stroke-width="3"/>`);
 lb(N.gr.x-58,314,'BLOCK: stop','end','var(--red)');
 $('tracks').innerHTML=T.join(''); $('tl').innerHTML=L.join('');
@@ -358,6 +369,16 @@ rows('aitab',[
  ['4. Check','Code drops an insight with a number or drug name not in the facts, or a "change" claim with no earlier day. Fewer than 3 left: one retry with the reasons.'],
  ['5. Save','Written only when not empty. On failure the last good insights stay.']],
  r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`);
+rows('chain',[
+ ['11:00','Radar hub collects the news (learning-hub repo)'],
+ ['11:17','Data run checks every source: FDA version (date, count, file tag, size) and radar content. It also checks the config and the engine code'],
+ ['no change','Stop. BigQuery, the AI text and the dashboard stay as they are'],
+ ['change','Download only the changed sources, rebuild, 6 guardrails, write BigQuery (about 4 minutes)'],
+ ['then','Data run starts the AI run (analyst.yml): news tags and checked insights into BigQuery'],
+ ['then','AI run exports the dashboard data from BigQuery to dashboard/data in the repo'],
+ ['then','AI run starts the Pages deploy (pages.yml): the live dashboard shows the new data about 1 minute later'],
+ ['any time','Resync on request (force_sources) runs the whole chain']],
+ r=>`<li><b>${esc(r[0])}</b><span>${esc(r[1])}</span></li>`);
 rows('rsync',[
  ['FDA changed the file format or field names','G2 BLOCK: missing columns; GitHub issue opens','Fix config/mappings.yaml, then resync that source'],
  ['FDA corrected past records but kept the same date, count and file size','Numbers in BigQuery differ from the FDA website','Resync that source'],
@@ -411,7 +432,7 @@ rows('steps',[
  ['Guardrails','dq.py','Columns, counts, freshness, reconciliation','dq_report, reconciliation'],
  ['BigQuery (database)','bq.py, service account','Current tables replaced each run; daily history of 4 tables; signal log appended. See rows: table, Preview tab','dataset intel'],
   ['AI run','GitHub Actions (analyst.yml), after a successful data run','Tags new radar stories, writes checked insights (see AI analyst)','ai_insights, radar_geo'],
- ['Dashboard','Claude artifact','Read-only export of BigQuery (dashboard/build_data.py), published on request','A copy of one run']],
+ ['Dashboard','GitHub Pages (pages.yml) + Claude chat page','dashboard/build_data.py exports BigQuery after each change; Pages deploys it. The Claude page with the chat gets a copy on request','johnnyohay.github.io/generic-injectables-intel']],
  (r,i)=>`<tr id="st-${['hub','run','raw','adapted','joined','guards','bq','ai','dashboard'][i]}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="mono">${esc(r[3])}</td></tr>`);
 
 /* ---------- guardrails, schedule, storage ---------- */
@@ -423,9 +444,9 @@ rows('guards',[
  ['G5','Reconciliation: every record counted from download to output'],
  ['G6','No push unless all tests pass and there is no BLOCK']],
  r=>`<tr><td class="mono">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`);
-rows('time',[['11:00','Radar hub collects news and articles'],['11:17','Data run: tests, change checks, downloads of changed sources only'],['+ 4 min','Remap, join, checks; BigQuery written on PASS; snapshot commit'],['if changed','AI run starts: news tags, insights, then the dashboard data export to the repo'],['no change','Nothing is rebuilt: BigQuery, the AI text and the dashboard data stay as they are'],['on failure','GitHub issue opens; next good run closes it'],['on request','Dashboard export from BigQuery and publish']],
+rows('time',[['11:00','Radar hub collects news and articles'],['11:17','Data run: tests, change checks, downloads of changed sources only'],['+ 4 min','Remap, join, checks; BigQuery written on PASS; snapshot commit'],['if changed','AI run starts: news tags, insights, then the dashboard data export to the repo'],['no change','Nothing is rebuilt: BigQuery, the AI text and the dashboard data stay as they are'],['on failure','GitHub issue opens; next good run closes it'],['+ 1 min','Live dashboard on GitHub Pages updated (only after a change)']],
  r=>`<li><b>${esc(r[0])}</b><span>${esc(r[1])}</span></li>`);
-rows('stores',[['BigQuery (dataset intel)','current tables, daily history, signal log, AI tables','Owner; read-only key for the dashboard export'],['GitHub repo','code, config, snapshots, state, dashboard','Public'],['Release raw-archive','one tar.gz per day','Public'],['Actions cache','stored copy of each FDA source, AI model files','Workflows only'],['learning-hub repo','radar JSON','Public'],['GitHub Secrets','service account key','Owner only']],
+rows('stores',[['BigQuery (dataset intel)','current tables, daily history, signal log, AI tables','Owner; read-only key for the dashboard export'],['GitHub repo','code, config, snapshots, state, dashboard data','Public'],['GitHub Pages','live dashboard: page + data','Public'],['Release raw-archive','one tar.gz per day','Public'],['Actions cache','stored copy of each FDA source, AI model files','Workflows only'],['learning-hub repo','radar JSON','Public'],['GitHub Secrets','service account key','Owner only']],
  r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`);
 }
 </script>
