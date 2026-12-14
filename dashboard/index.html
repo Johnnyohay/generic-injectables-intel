@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generic injectables radar</title>
+<meta name="claude:search" content="A market intelligence dashboard for generic injectable drugs built from public FDA data. A card grid with a dark headline figure, a story card with the bottom line, an opportunity map of shortage age against competitors, gap status by class, supplier exits by month, market crowding, and a shortlist of drugs, each drug in one fixed color. AI analyst insights checked against the data, and a world map of pharma news by country. Tabs for opportunities, shortages, competition, world news, signals and method, with shared filters and a detail drawer per drug.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE work: a team reads it in a meeting, then explores alone
+   IDEA a bento board of cards: every card asks one question and answers it in its title
+   PICTURE the opportunity map: shortage age against competitors, the room-to-enter zone hatched
+   COLOUR page #eef0f4, cards white, ink #121417, one accent blue #2f8fe6 with hatch; 5 shortlist drugs keep one color each everywhere
+   TYPE Inter only: 600 for numbers and titles, 400 for text
+   LAYOUT 12-column grid: 4 tiles, then map + gap + shortlist, then exits + crowding; tabs on top switch views */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef0f4,#0f1216);--card:light-dark(#ffffff,#181c22);--card2:light-dark(#f5f6f8,#20252c);--ink:light-dark(#121417,#eef1f5);--mute:light-dark(#646b76,#9aa3ae);--line:light-dark(#e6e8ec,#2a3038);
+--acc:light-dark(#2f8fe6,#5aa9f0);--accl:light-dark(#d7e9fb,#1d3550);--gray:light-dark(#c9ced6,#4a525d);--grayl:light-dark(#eceef2,#262b33);--red:light-dark(#d1170e,#ff6b63);
+--d0:light-dark(#f47230,#e76624);--d1:light-dark(#00a888,#00b894);--d2:light-dark(#e09a00,#f2a600);--d3:light-dark(#e24d8b,#ee7fac);--d4:light-dark(#008a17,#0aac23);--dn:light-dark(#8a929d,#7c8590);
+--r:22px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:14px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+a{color:var(--acc)}
+.wrap{max-width:1480px;margin:0 auto;padding:0 20px 40px}
+.top{display:flex;align-items:center;gap:20px;padding:18px 0 14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;letter-spacing:-.02em;margin-right:auto}
+.logo{width:30px;height:30px;border-radius:50%;background:conic-gradient(var(--acc) 0 62%,var(--ink) 62% 100%);position:relative}
+.logo::after{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--bg)}
+.nav{display:flex;gap:4px;background:var(--card);padding:5px;border-radius:999px;overflow-x:auto;max-width:100%}
+.nav button{border:0;background:none;padding:8px 16px;border-radius:999px;cursor:pointer;white-space:nowrap;font-weight:500}
+.nav button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.run{font-size:12.5px;color:var(--mute);text-align:right;line-height:1.35}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.filters input,.filters select{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;height:38px}
+.filters input{flex:1 1 220px;max-width:340px}
+.tg{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 14px;height:38px;cursor:pointer}
+.tg[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.linkb{border:0;background:none;color:var(--acc);cursor:pointer;text-decoration:underline;padding:0 6px}
+.scope{margin-left:auto;font-size:13px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.card{background:var(--card);border-radius:var(--r);padding:20px 22px;display:flex;flex-direction:column}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c9{grid-column:span 9}.c12{grid-column:span 12}
+.r2{grid-row:span 2}
+.tile{flex-direction:row;align-items:center;gap:16px;cursor:pointer;border:0;text-align:left}
+.tile .ic{flex:none;width:54px;height:54px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center}
+.tile .ic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile b{display:block;font-size:40px;line-height:1;font-weight:600;letter-spacing:-.03em}
+.tile span{display:block;font-size:14px;margin-top:6px}
+.tile small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.tile.dark{background:var(--ink);color:var(--bg)}.tile.dark .ic{border-color:var(--acc);color:var(--acc)}.tile.dark small{color:light-dark(#aab3bf,#5b636e)}
+.tile[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:-2px}
+.hd{display:flex;align-items:flex-start;gap:10px;margin-bottom:4px}
+.hd h2{font-size:17px;font-weight:600;margin:0;letter-spacing:-.01em;flex:1;display:flex;gap:10px;align-items:center}
+.hd h2::before{content:"";flex:none;width:14px;height:14px;border-radius:4px;background:var(--ink)}
+.q{color:var(--mute);margin:0 0 12px;font-size:13.5px}
+.ans{font-weight:600;color:var(--ink)}
+.sel{border:0;background:var(--card2);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+.seg{display:inline-flex;background:var(--card2);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;padding:4px 11px;border-radius:999px;font-size:12.5px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.story .big{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1.1;margin:2px 0 6px}
+.hatch{background:repeating-linear-gradient(135deg,var(--acc) 0 2px,var(--accl) 2px 8px)}
+.meter{height:36px;border-radius:14px;background:var(--grayl);overflow:hidden;margin-top:auto;display:flex;gap:2px}
+.meter i{display:block;height:100%;border-radius:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mute);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.legend i.dot{border-radius:50%}
+svg text{fill:var(--mute);font-size:11px;font-family:Inter,sans-serif}
+.chart{position:relative}
+.hrow{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3em;gap:10px;align-items:center;padding:5px 4px;border:0;background:none;width:100%;text-align:left;cursor:pointer;border-radius:8px}
+.hrow:hover{background:var(--card2)}
+.hrow[aria-pressed=true] .lb{font-weight:700}
+.hrow .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.hrow .tr{display:flex;gap:2px;height:20px}
+.hrow .tr i{display:block;height:100%;border-radius:5px}
+.hrow .n{text-align:right;font-weight:600}
+.cols{display:flex;align-items:flex-end;gap:6px;height:180px;padding-top:18px;border-bottom:1px solid var(--line)}
+.cols .cb{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px}
+.cols .cb i{display:block;width:100%;max-width:46px;border-radius:8px 8px 3px 3px;min-height:2px}
+.cols .cb em{font-style:normal;font-size:11.5px;font-weight:600}
+.xl{display:flex;gap:6px;font-size:11px;color:var(--mute);margin-top:6px}.xl span{flex:1;text-align:center;white-space:nowrap}
+.note{font-size:12.5px;color:var(--mute);margin-top:10px}
+.sl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;flex:1}
+.sl li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center;padding:11px 6px;border-radius:12px;cursor:pointer}
+.sl li:hover,.sl li:focus-visible{background:var(--card2)}
+.ring{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;position:relative}
+.ring::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--card)}
+.ring b{position:relative}
+.sl .nm{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl .ds{color:var(--mute);font-size:12.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 14px;cursor:pointer;font-weight:500}
+.btn.dark{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+thead th{background:var(--ink);color:var(--bg);font-weight:500;text-align:left;padding:10px 12px;white-space:nowrap;cursor:pointer;user-select:none}
+thead th:first-child{border-radius:12px 0 0 12px}thead th:last-child{border-radius:0 12px 12px 0}
+thead th[aria-sort=ascending]::after{content:" ↑"}thead th[aria-sort=descending]::after{content:" ↓"}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr[data-g]{cursor:pointer}tbody tr[data-g]:hover{background:var(--card2)}
+th.n,td.n{text-align:right}
+td .s{display:block;color:var(--mute);font-size:12px}
+.dotc{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:0}
+.pbar{display:inline-flex;gap:2px;width:90px;height:8px;vertical-align:middle;margin-left:8px;background:var(--grayl);border-radius:4px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--ink)}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px;font-size:13px;color:var(--mute)}
+.pager button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;cursor:pointer}
+.pager button:disabled{opacity:.4;cursor:default}
+.empty{color:var(--mute);padding:24px;text-align:center}
+.tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12.5px;padding:7px 10px;border-radius:10px;max-width:280px;line-height:1.4;opacity:0;transition:opacity .1s}
+.tip.on{opacity:1}
+.scrim{position:fixed;inset:0;background:rgba(10,12,16,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.dw{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--card);z-index:41;transform:translateX(100%);transition:transform .25s;overflow-y:auto;padding:24px 26px 40px;box-shadow:-12px 0 40px rgba(0,0,0,.12)}
+.open .scrim{opacity:1;pointer-events:auto}.open .dw{transform:none}
+.dw h2{margin:0;font-size:22px;letter-spacing:-.02em;display:flex;gap:6px;align-items:center;padding-right:40px}
+.dw h3{font-size:14px;margin:22px 0 8px}
+.dw .x{position:absolute;top:18px;right:18px;border:0;background:var(--card2);border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:18px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.three div{background:var(--card2);border-radius:14px;padding:12px}
+.three b{display:block;font-size:24px;font-weight:600}
+.three span{font-size:12px;color:var(--mute);line-height:1.35;display:block}
+.why{list-style:none;padding:0;margin:0}.why li{display:grid;grid-template-columns:2em minmax(0,1fr);padding:5px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+dl.facts{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:6px 12px;font-size:13px;margin:0}
+dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
+.case{background:var(--card2);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13px}
+.links{display:flex;flex-wrap:wrap;gap:8px}.links a{background:var(--card2);border-radius:999px;padding:5px 12px;text-decoration:none;font-size:12.5px}
+.method p,.method li{font-size:14px;max-width:80ch}
+.loading{padding:80px;text-align:center;color:var(--mute)}
+.ins{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ins li{background:var(--card2);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.ins .cat{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--acc)}
+.ins .cat.risk{color:var(--red)}
+.ins b{font-size:14.5px;line-height:1.3;font-weight:600}
+.ins p{margin:0;font-size:13px;color:var(--mute);line-height:1.4}
+.ins .sw{color:var(--ink);font-size:13px}
+.ins .sw::before{content:"So what: ";font-weight:600}
+.ins .dg{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.ins .dg button{border:0;background:var(--card);border-radius:999px;padding:2px 9px;font-size:11.5px;cursor:pointer}
+.aib{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;background:var(--accl);color:var(--acc);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.world svg{width:100%;height:auto;display:block}
+.world path{stroke:var(--card);stroke-width:.5;cursor:pointer;transition:opacity .1s}
+.world path:hover{opacity:.75}
+.world path.sel{stroke:var(--ink);stroke-width:1.4}
+.ramp{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mute);margin-top:8px}
+.ramp i{display:block;width:120px;height:8px;border-radius:4px}
+.story-l{list-style:none;margin:0;padding:0}
+.story-l li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:13.5px}
+.story-l .md{color:var(--mute);font-size:12px;line-height:1.35}
+.story-l a{color:var(--ink);font-weight:600;text-decoration:none}.story-l a:hover{text-decoration:underline}
+.story-l .w{color:var(--mute);font-size:12.5px;display:block;margin-top:2px}
+.chip{display:inline-block;background:var(--card2);border-radius:999px;padding:1px 8px;font-size:11.5px;margin:2px 4px 0 0}
+@media(max-width:1180px){.ins{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1180px){.c3{grid-column:span 6}.c4,.c5,.c6,.c7,.c8,.c9{grid-column:span 12}.r2{grid-row:auto}}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}.grid>*{grid-column:1/-1!important}.tile b{font-size:32px}.run{display:none}.filters input{max-width:none}.scope{margin-left:0}.hrow{grid-template-columns:minmax(0,7em) minmax(0,1fr) 2.5em}
+ table.stack thead{display:none}table.stack tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}table.stack td{display:flex;gap:10px;border:0;padding:3px 4px}table.stack td::before{content:attr(data-l);color:var(--mute);min-width:7.5em;font-size:12px}table.stack td.n{text-align:left}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true"></span>Injectables Radar</div>
+    <nav class="nav" role="tablist" aria-label="Views">
+      <button role="tab" data-v="overview">Overview</button>
+      <button role="tab" data-v="opps">Opportunities</button>
+      <button role="tab" data-v="short">Shortages</button>
+      <button role="tab" data-v="comp">Competition</button>
+      <button role="tab" data-v="world">World</button>
+      <button role="tab" data-v="signals">Signals</button>
+      <button role="tab" data-v="method">Method</button>
+    </nav>
+    <div class="run" id="run"></div>
+  </header>
+
+  <div class="filters" role="search">
+    <input id="q" type="search" placeholder="Search a drug or company" aria-label="Search a drug or company">
+    <select id="f-class" aria-label="Therapeutic class"><option value="">All classes</option></select>
+    <select id="f-form" aria-label="Dosage form"><option value="">All dosage forms</option></select>
+    <select id="f-mkt" aria-label="Market"><option value="">Generic and brand</option><option value="generic">Has a generic</option><option value="brand">Brand only</option></select>
+    <button class="tg" data-t="short" aria-pressed="false">On FDA shortage list</button>
+    <button class="tg" data-t="open" aria-pressed="false">Gap still open</button>
+    <button class="linkb" id="reset">Reset</button>
+    <span class="scope" id="scope"></span>
+  </div>
+
+  <div id="loading" class="loading">Loading the engine data…</div>
+
+  <main id="app" hidden>
+    <section class="grid view" id="v-overview">
+      <button class="card tile dark c3" data-t="lp7" aria-pressed="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V9m6 10V5m6 14v-7m4 7H2"/></svg></span><span><b id="k-top">0</b><span>Shortlist</span><small>score 7 or more of 9 points</small></span></button>
+      <button class="card tile c3" data-t="short" aria-pressed="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 7v6m0 4v.5"/><circle cx="12" cy="12" r="10"/></svg></span><span><b id="k-short">0</b><span>On the FDA shortage list</span><small id="k-short-s"></small></span></button>
+      <button class="card tile c3" data-t="leave" aria-pressed="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/></svg></span><span><b id="k-leave">0</b><span>Have a company leaving</span><small id="k-leave-s"></small></span></button>
+      <article class="card story c3">
+        <div class="hd"><h2>The bottom line</h2></div>
+        <div class="big" id="st-big"></div>
+        <p class="q" id="st-sub" style="margin-bottom:12px"></p>
+        <div class="meter" id="st-meter"></div>
+        <div class="legend" id="st-leg"></div>
+      </article>
+
+      <article class="card c7">
+        <div class="hd"><h2>What the data says</h2><span class="aib" id="ai-b">AI analyst</span></div>
+        <p class="q" id="ai-q"></p>
+        <ul class="ins" id="ai"></ul>
+      </article>
+      <article class="card c5 world">
+        <div class="hd"><h2>Where is pharma news happening?</h2><button class="sel" data-go="world">Open the world view</button></div>
+        <p class="q" id="wm-q"></p>
+        <div id="wm"></div>
+        <div class="ramp" id="wm-r"></div>
+        <div id="wm-c" style="margin-top:10px"></div>
+      </article>
+
+      <article class="card c5">
+        <div class="hd"><h2>Opportunity map</h2><select class="sel" id="map-y" aria-label="Vertical axis"><option value="yrs">Years on the list</option><option value="rec">Shortage records</option></select></div>
+        <p class="q" id="map-q"></p>
+        <div class="chart" id="map"></div>
+        <div class="legend" id="map-leg"></div>
+      </article>
+      <article class="card c4">
+        <div class="hd"><h2>Is the gap still open?</h2><select class="sel" id="gap-by" aria-label="Group by"><option value="cls">By class</option><option value="form">By dosage form</option><option value="drv">By shortage driver</option></select></div>
+        <p class="q" id="gap-q"></p>
+        <div id="gap"></div>
+        <div class="legend"><span><i style="background:var(--acc)"></i>Gap open</span><span><i class="hatch"></i>Open, rivals entering</span><span><i style="background:var(--gray)"></i>Closing</span></div>
+        <p class="note">Drug groups on the FDA list. Click a row to filter the whole page.</p>
+      </article>
+      <article class="card c3 r2">
+        <div class="hd"><h2>Where to look first</h2></div>
+        <p class="q" id="sl-q"></p>
+        <ul class="sl" id="sl"></ul>
+        <button class="btn dark" data-go="opps" style="margin-top:10px">Open the full ranking</button>
+      </article>
+
+      <article class="card c5">
+        <div class="hd"><h2>Who is leaving, and when?</h2><span class="seg"><button data-lv="rec" aria-pressed="true">Records</button><button data-lv="grp" aria-pressed="false">Drug groups</button></span></div>
+        <p class="q" id="lv-q"></p>
+        <div class="cols" id="lv"></div><div class="xl" id="lv-x"></div>
+        <div class="legend"><span><i style="background:var(--acc)"></i>Already stopped</span><span><i class="hatch"></i>Announced, still ahead</span></div>
+      </article>
+      <article class="card c4">
+        <div class="hd"><h2>How crowded is each market?</h2><span class="seg"><button data-cr="all" aria-pressed="true">All generic</button><button data-cr="short" aria-pressed="false">On the list</button></span></div>
+        <p class="q" id="cr-q"></p>
+        <div class="cols" id="cr"></div><div class="xl" id="cr-x"></div>
+        <div class="legend"><span><i style="background:var(--acc)"></i>Thin: 1 to 3 holders</span><span><i style="background:var(--gray)"></i>4 or more</span><span><i style="background:repeating-linear-gradient(135deg,var(--mute) 0 2px,var(--grayl) 2px 8px)"></i>No RX generic holder</span></div>
+      </article>
+    </section>
+
+    <section class="grid view" id="v-opps" hidden>
+      <article class="card c9">
+        <div class="hd"><h2 id="op-title">Ranking</h2></div>
+        <p class="q">Rule-based points from public FDA data, max 9. Not a business score. Ties share a rank. Click a drug for its evidence.</p>
+        <div class="scroll"><table class="stack" id="t-opps"><thead></thead><tbody></tbody></table></div>
+        <div class="pager" id="pg-opps"></div>
+      </article>
+      <div class="c3" style="display:flex;flex-direction:column;gap:16px">
+        <article class="card">
+          <div class="hd"><h2>Points spread</h2></div>
+          <p class="q" id="hs-q"></p>
+          <div class="cols" id="hs" style="height:140px"></div><div class="xl" id="hs-x"></div>
+        </article>
+        <article class="card">
+          <div class="hd"><h2>The six rules</h2></div>
+          <table style="font-size:12.5px"><tbody id="rules-mini"></tbody></table>
+        </article>
+      </div>
+    </section>
+
+    <section class="grid view" id="v-short" hidden>
+      <div class="card tile c3" style="cursor:default"><span><b id="sk-cur">0</b><span>Current shortage records</span><small>linked to the drug groups in this filter</small></span></div>
+      <div class="card tile c3" style="cursor:default"><span><b id="sk-un">0</b><span>Unavailable</span><small id="sk-un-s"></small></span></div>
+      <div class="card tile c3" style="cursor:default"><span><b id="sk-lim">0</b><span>Limited</span><small>available in part only</small></span></div>
+      <div class="card tile c3" style="cursor:default"><span><b id="sk-dis">0</b><span>Discontinuing</span><small>a company stops the product</small></span></div>
+      <article class="card c4">
+        <div class="hd"><h2>Why supply breaks</h2></div>
+        <p class="q" id="cz-q"></p>
+        <div id="cz"></div>
+      </article>
+      <article class="card c4">
+        <div class="hd"><h2>How old are the shortages?</h2></div>
+        <p class="q" id="ag-q"></p>
+        <div class="cols" id="ag"></div><div class="xl" id="ag-x"></div>
+      </article>
+      <article class="card c4">
+        <div class="hd"><h2>Can buyers get it?</h2></div>
+        <p class="q" id="av-q"></p>
+        <div id="av"></div>
+      </article>
+      <article class="card c12">
+        <div class="hd"><h2>Shortage records</h2><select class="sel" id="f-status" aria-label="Status"><option value="">All statuses</option><option value="current">Current</option><option value="discontinuing">Discontinuing</option><option value="resolved">Resolved</option></select></div>
+        <div class="scroll"><table class="stack" id="t-short"><thead></thead><tbody></tbody></table></div>
+        <div class="pager" id="pg-short"></div>
+      </article>
+    </section>
+
+    <section class="grid view" id="v-comp" hidden style="align-items:start">
+      <article class="card c6">
+        <div class="hd"><h2>Who holds the shortage drugs?</h2></div>
+        <p class="q" id="ho-q"></p>
+        <div id="ho"></div>
+        <p class="note">Active (RX) generic approval holders in Orange Book, counted once per drug group on the FDA list.</p>
+      </article>
+      <article class="card c6">
+        <div class="hd"><h2>Where the sources disagree</h2></div>
+        <p class="q" id="cf-q"></p>
+        <div class="scroll"><table class="stack" id="t-conf"><thead></thead><tbody></tbody></table></div>
+        <div class="pager" id="pg-conf"></div>
+      </article>
+    </section>
+
+    <section class="grid view world" id="v-world" hidden style="align-items:start">
+      <article class="card c8">
+        <div class="hd"><h2 id="w-title">World pharma news, last 30 days</h2><select class="sel" id="w-theme" aria-label="Theme"><option value="">All themes</option></select><select class="sel" id="w-rel" aria-label="Relevance"><option value="1">Pharma related</option><option value="2">Hospital and injectable drugs only</option><option value="0">All stories</option></select></div>
+        <p class="q" id="w-q"></p>
+        <div id="w-map"></div>
+        <div class="ramp" id="w-r"></div>
+      </article>
+      <div class="c4" style="display:flex;flex-direction:column;gap:16px">
+        <article class="card">
+          <div class="hd"><h2>Top countries</h2></div>
+          <p class="q" id="wc-q"></p>
+          <div id="wc"></div>
+        </article>
+        <article class="card">
+          <div class="hd"><h2>What the news is about</h2></div>
+          <div id="wt"></div>
+        </article>
+      </div>
+      <article class="card c12">
+        <div class="hd"><h2 id="ws-title">Stories</h2><button class="linkb" id="w-all" hidden>Show all countries</button></div>
+        <ul class="story-l" id="ws"></ul>
+      </article>
+      <p class="note c12" style="margin:0">Stories come from the radar news feed (Google News and trade press, read daily). The country and the theme are tagged by the AI analyst from the story text and checked against a fixed country list. Context only: news never changes the points or the signals.</p>
+    </section>
+
+    <section class="grid view" id="v-signals" hidden style="align-items:start">
+      <article class="card c4">
+        <div class="hd"><h2>What changed</h2></div>
+        <p class="q" id="sg-q"></p>
+        <div id="sg"></div>
+      </article>
+      <article class="card c8">
+        <div class="hd"><h2>Signal log</h2></div>
+        <div class="scroll"><table class="stack" id="t-signals"><thead></thead><tbody></tbody></table></div>
+        <div class="pager" id="pg-signals"></div>
+      </article>
+    </section>
+
+    <section class="grid view method" id="v-method" hidden>
+      <article class="card c7">
+        <div class="hd"><h2>How the points work</h2></div>
+        <p>A shortage tells us a need or a flow is changing. The trend tells us whether the gap is still open. Market structure tells us if there is room to enter. Each rule is one line in the engine's config file.</p>
+        <div class="scroll"><table><thead><tr><th>Rule</th><th class="n">Points</th><th>Source</th></tr></thead><tbody id="rules"></tbody></table></div>
+        <p class="note">Package count gives no points: more package codes do not mean more units sold.</p>
+      </article>
+      <article class="card c5">
+        <div class="hd"><h2>Data and limits</h2></div>
+        <ul id="checks"></ul>
+        <ul>
+          <li>Public FDA data only: no sales, price or volume data.</li>
+          <li>FDA gives no availability for about 3 in 10 shortage records; we show "unknown".</li>
+          <li>Orange Book is monthly; NDC listings are self-reported.</li>
+          <li id="exits"></li>
+          <li>This page is a copy of one engine run, read from the engine's BigQuery tables.</li>
+          <li>AI analyst: a free open model (Qwen 3.5, 4B) runs inside the daily engine run. It writes the insights and tags the news by country. Code checks every number and drug name against the data and drops the rest. It never changes the points or the signals. Not verified by a person.</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="dw" id="dw" aria-hidden="true" aria-labelledby="d-title" role="dialog">
+  <button class="x" id="d-close" aria-label="Close">×</button>
+  <h2 id="d-title"></h2>
+  <p class="q" id="d-sub" style="margin-top:4px"></p>
+  <div id="d-body"></div>
+</aside>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+{
+const PARTS = [
+  {k: 'change', re: /on FDA shortage list/, name: 'On FDA shortage list'},
+  {k: 'gap', re: /since the shortage was posted/, name: 'Gap still open'},
+  {k: 'leaving', re: /supply leaving/, name: 'Supply leaving'},
+  {k: 'entry', re: /approvals not rising/, name: 'Entry not rising'},
+  {k: 'holders', re: /below average/, name: 'Few RX holders'},
+  {k: 'simple', re: /simple form/, name: 'Simple form'},
+];
+const RULES = [
+  ['On the FDA shortage list (current record), any cause', 2, 'FDA Drug Shortages'],
+  ['Gap still open: no new generic approval since FDA first posted the shortage', 2, 'FDA Drug Shortages, Drugs@FDA'],
+  ['Supply leaving: To Be Discontinued, or a discontinued date in the last 12 months', 1, 'FDA Drug Shortages'],
+  ['Entry not rising: generic approvals in the last 24 months not more than the 24 before', 1, 'Drugs@FDA'],
+  ['Few RX holders: active generic approval holders below the average (1 or more)', 2, 'Orange Book'],
+  ['Simple form: solution or powder for injection', 1, 'NDC Directory'],
+];
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+const yes = (v) => String(v).toUpperCase() === 'TRUE';
+const num = (v) => +v || 0;
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const tc = (s) => [...new Set(String(s || '').split(';').map((x) => x.trim().toLowerCase().replace(/(^|[\s(\-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Usa|Llc|Lda|Inc|Hcl|Iv)\b/g, (w) => w.toUpperCase())).filter(Boolean))].join(' + ');
+const co = (s) => tc(String(s || '').replace(/\s+(an?|a wholly|subsidiary of)\s+(indirect|wholly|owned|sub).*$/i, '')).replace(/,?\s+an?\s+[\w ]+ company$/i, '').replace(/,? (Inc|LLC|USA|Ltd|Corp|Co)\.?$/i, '').replace(/,? (Inc|LLC|USA)\.?$/i, '');
+const unpack = (o) => o.rows.map((r) => Object.fromEntries(o.cols.map((c, i) => [c, r[i]])));
+const getJSON = (p) => fetch(p).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
+const usDate = (s) => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(s || '').trim()); return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : (s || ''); };
+const shortName = (m) => { const p = String(m).split(';').map((x) => x.trim()).filter(Boolean); return p.length > 3 ? tc(p.slice(0, 2).join(';')) + ` + ${p.length - 2} more` : tc(m); };
+
+const S = {q: '', cls: '', form: '', mkt: '', t: new Set(), view: 'overview', mapY: 'yrs', gapBy: 'cls', lv: 'rec', cr: 'all', status: '', sort: {}, page: {}};
+const D = {groups: [], shortages: [], precedents: [], signals: null, meta: {}, insights: [], radar: [], world: null};
+const PAGE = 15;
+let SCOPE = [], VIEW = [], IDS = new Set();
+const COLOR = {};
+
+const parts = (why) => String(why || '').split(';').map((x) => x.trim()).map((x) => {
+  const m = /^(\d+)\s*pts:\s*(.*)$/.exec(x); if (!m) return null;
+  return {pts: +m[1], text: m[2], p: PARTS.find((q) => q.re.test(m[2]))};
+}).filter(Boolean);
+const TOG = {
+  short: (r) => yes(r.on_fda_list),
+  open: (r) => String(r.trend || '').startsWith('opening'),
+  lp7: (r) => r.lp >= 7,
+  leave: (r) => r.leaving,
+};
+const mktOk = (r) => !S.mkt || (S.mkt === 'generic' ? r.market_type !== 'brand only' : r.market_type === 'brand only');
+const inScope = (r) => (!S.cls || r.classes.includes(S.cls)) && (!S.form || r.dosage_form_group === S.form) && mktOk(r) && (!S.q || r.hay.includes(S.q));
+const ord = (a, b) => (b.lp - a.lp) || (yes(b.radar_flag) - yes(a.radar_flag)) || (num(b.fda_shortage_records) - num(a.fda_shortage_records)) || a.molecule.localeCompare(b.molecule);
+const yrs = (d) => { if (!d || !D.meta.run_date) return null; const y = (new Date(D.meta.run_date) - new Date(d)) / 3.15576e10; return y >= 0 ? y : null; };
+const color = (r) => COLOR[r.id] != null ? `var(--d${COLOR[r.id]})` : null;
+const trendKey = (r) => r.trend === 'opening' ? 'open' : r.trend === 'opening, rivals entering' ? 'rivals' : r.trend === 'closing' ? 'closing' : 'none';
+
+function compute() {
+  SCOPE = D.groups.filter(inScope);
+  VIEW = SCOPE.filter((r) => [...S.t].every((k) => TOG[k](r)));
+  const ties = {}; VIEW.forEach((x) => { ties[x.lp] = (ties[x.lp] || 0) + 1; });
+  D.groups.forEach((r) => { r.rank = ''; r.tied = 0; });
+  VIEW.forEach((r) => { if (r.lp > 0) { r.rank = 1 + VIEW.filter((x) => x.lp > r.lp).length; r.tied = ties[r.lp] - 1; } });
+  IDS = new Set(VIEW.map((r) => r.id));
+}
+function standout(r) {
+  const out = [];
+  const leave = /discontinuing: ([^;]+?) \((\d{1,2}\/\d{1,2}\/\d{4})\)/.exec(r.supply_detail || '');
+  if (leave) out.push(`${co(leave[1])} is leaving (${usDate(leave[2])})`);
+  if (r.holder_conflict) out.push('sources disagree on a holder');
+  const rival = /first (.+?) (\d{4}-\d{2}-\d{2}) \(([A-Z]\d{6})\)/.exec(r.trend_detail || '');
+  if (rival && String(r.trend).includes('rivals')) out.push(`${co(rival[1])} entered ${rival[2].slice(0, 4)}`);
+  if (num(r.n_holders_rx) === 1) out.push(`only holder: ${co(String(r.holders).split(';')[0])}`);
+  if (num(r.n_holders_rx) === 0 && r.n_holders_rx !== '') out.push('no RX generic holder');
+  if (r.y != null) out.push(`short for ${r.y.toFixed(1)} years`);
+  if (r.dea_schedule) out.push(`DEA ${r.dea_schedule}`);
+  return out.slice(0, 2);
+}
+
+function header() {
+  $('#scope').textContent = `${fmt(VIEW.length)} of ${fmt(D.groups.length)} drug groups`;
+  document.querySelectorAll('[data-t]').forEach((b) => b.setAttribute('aria-pressed', String(S.t.has(b.dataset.t))));
+  const on = VIEW.filter(TOG.short), open = on.filter(TOG.open);
+  $('#k-top').textContent = fmt(VIEW.filter(TOG.lp7).length);
+  $('#k-short').textContent = fmt(on.length);
+  $('#k-short-s').textContent = `${fmt(open.length)} with the gap still open`;
+  const lrec = D.shortages.filter((s) => s.status_std === 'discontinuing' && IDS.has(s.gid));
+  $('#k-leave').textContent = fmt(VIEW.filter(TOG.leave).length);
+  $('#k-leave-s').textContent = `${fmt(lrec.length)} discontinuation records at FDA`;
+}
+function story() {
+  const on = VIEW.filter(TOG.short), open = on.filter((r) => r.trend === 'opening'), rivals = on.filter((r) => r.trend === 'opening, rivals entering');
+  const room = open.filter((r) => num(r.n_holders_rx) >= 1 && num(r.n_holders_rx) <= 3);
+  if (!on.length) {
+    $('#st-big').textContent = 'No shortage here';
+    $('#st-sub').textContent = 'No drug group in this filter is on the FDA shortage list.';
+    $('#st-meter').innerHTML = ''; $('#st-leg').innerHTML = ''; return;
+  }
+  const lead = VIEW.slice().sort(ord)[0];
+  $('#st-big').textContent = `${fmt(room.length)} real opening${room.length === 1 ? '' : 's'}`;
+  $('#st-sub').innerHTML = `${fmt(on.length)} drug groups are short. In <span class="ans">${fmt(open.length)}</span> nobody has answered with a new generic, and <span class="ans">${fmt(room.length)}</span> of those have only 1 to 3 active holders.${lead ? ` Top of the list: <span class="ans">${esc(shortName(lead.molecule))}</span>, ${lead.lp} of 9.` : ''}`;
+  const seg = [[room.length, 'hatch', '', 'Open, 1 to 3 holders'], [open.length - room.length, '', 'var(--acc)', 'Open, other'], [rivals.length, '', 'var(--accl)', 'Rivals entering'], [on.length - open.length - rivals.length, '', 'var(--gray)', 'Closing']];
+  $('#st-meter').innerHTML = seg.map(([n, c, bg, l]) => n ? `<i class="${c}" style="flex:${n};${bg ? 'background:' + bg : ''}" data-tip="${esc(l)}: ${n} of ${on.length} groups on the list"></i>` : '').join('');
+  $('#st-leg').innerHTML = seg.map(([n, c, bg, l]) => `<span><i class="${c}" style="${bg ? 'background:' + bg : ''}"></i>${esc(l)} ${n}</span>`).join('');
+}
+
+function map() {
+  const yv = (r) => S.mapY === 'yrs' ? (r.y || 0) : num(r.fda_shortage_records);
+  const pts = VIEW.filter(TOG.short).map((r) => ({r, x: Math.min(12, num(r.n_holders_rx)), y: yv(r)}));
+  const W = 620, H = 340, L = 40, R = 16, T = 14, B = 38;
+  const ymax = Math.max(S.mapY === 'yrs' ? 6 : 10, Math.ceil(Math.max(0, ...pts.map((p) => p.y)) * 1.08));
+  const X = (v) => L + (v + 0.5) / 12.8 * (W - L - R), Y = (v) => H - B - v / ymax * (H - T - B);
+  const yCut = S.mapY === 'yrs' ? 2 : 5;
+  const room = pts.filter((p) => p.x >= 1 && p.x <= 3 && p.y >= yCut && p.r.trend === 'opening');
+  $('#map-q').innerHTML = pts.length ? `Each dot is a drug group on the FDA list. <span class="ans">${room.length} sit in the hatched zone</span>: ${S.mapY === 'yrs' ? 'short for 2 years or more' : '5 or more shortage records'}, 1 to 3 holders, gap still open.` : 'No drug group on the FDA list in this filter.';
+  const step = ymax > 30 ? 10 : ymax > 12 ? 4 : 2, yt = []; for (let v = 0; v <= ymax; v += step) yt.push(v);
+  const hash = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+  const fillOf = (p) => color(p.r) || ({open: 'var(--acc)', rivals: 'var(--card)', closing: 'var(--gray)', none: 'var(--gray)'})[trendKey(p.r)];
+  const sorted = pts.slice().sort((a, b) => (COLOR[a.r.id] != null) - (COLOR[b.r.id] != null));
+  const dots = sorted.map((p) => {
+    const h = hash(p.r.id), jx = ((h % 9) - 4) * 1.8, jy = ((Math.floor(h / 9) % 9) - 4) * 1.5;
+    const rad = Math.min(13, 4 + Math.sqrt(num(p.r.fda_shortage_records)) * 1.6);
+    const c = color(p.r), cx = X(p.x) + jx, cy = Y(p.y) + jy, rv = trendKey(p.r) === 'rivals' && !c;
+    const tip = `${shortName(p.r.molecule)} (${p.r.dosage_form_group}): ${p.r.n_holders_rx} RX holders, ${S.mapY === 'yrs' ? p.y.toFixed(1) + ' years on the list' : p.y + ' shortage records'}, trend ${p.r.trend || 'no change'}, ${p.r.lp} of 9 points`;
+    const right = cx < W - 150;
+    return `<g data-g="${esc(p.r.id)}" data-tip="${esc(tip)}" style="cursor:pointer"><circle cx="${cx}" cy="${cy}" r="${rad + 5}" fill="transparent"/><circle cx="${cx}" cy="${cy}" r="${rad}" fill="${fillOf(p)}" fill-opacity="${c || rv ? 1 : 0.8}" stroke="${rv ? 'var(--acc)' : 'var(--card)'}" stroke-width="2"/>${c ? `<text x="${right ? cx + rad + 5 : cx - rad - 5}" y="${cy + 4}" text-anchor="${right ? 'start' : 'end'}" style="fill:var(--ink);font-weight:600;font-size:11.5px;paint-order:stroke;stroke:var(--card);stroke-width:3px">${esc(shortName(p.r.molecule).slice(0, 24))}</text>` : ''}</g>`;
+  }).join('');
+  $('#map').innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Opportunity map: RX holders against ${S.mapY === 'yrs' ? 'years on the FDA list' : 'shortage records'}">
+    <defs><pattern id="hp" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="var(--accl)" fill-opacity=".7"/><line x1="0" y1="0" x2="0" y2="8" stroke="var(--acc)" stroke-width="1.5" stroke-opacity=".5"/></pattern></defs>
+    ${yt.map((v) => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
+    <rect x="${X(0.5)}" y="${Y(ymax)}" width="${X(3.5) - X(0.5)}" height="${Y(yCut) - Y(ymax)}" fill="url(#hp)" rx="12"/>
+    <text x="${X(0.65)}" y="${Y(ymax) + 16}" style="fill:var(--acc);font-weight:600">Room to enter</text>
+    ${[0, 1, 2, 3, 4, 6, 8, 10, 12].map((v) => `<text x="${X(v)}" y="${H - B + 16}" text-anchor="middle">${v === 12 ? '12+' : v}</text>`).join('')}
+    <text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">Active RX generic holders (competitors)</text>
+    <text x="12" y="${T + 2}" transform="rotate(-90 12 ${T + 2})" text-anchor="end">${S.mapY === 'yrs' ? 'Years on the FDA list' : 'Shortage records'}</text>
+    ${dots}</svg>`;
+  const tops = D.groups.filter((r) => COLOR[r.id] != null && IDS.has(r.id) && TOG.short(r));
+  $('#map-leg').innerHTML = `<span><i class="dot" style="background:var(--acc)"></i>Gap open</span><span><i class="dot" style="border:2px solid var(--acc);background:var(--card);width:9px;height:9px"></i>Rivals entering</span><span><i class="dot" style="background:var(--gray)"></i>Closing</span>` + tops.map((r) => `<span><i class="dot" style="background:${color(r)}"></i>${esc(shortName(r.molecule))}</span>`).join('') + '<span>Size: shortage records</span>';
+}
+
+function gap() {
+  const on = VIEW.filter(TOG.short);
+  const key = S.gapBy === 'cls' ? (r) => r.classes.length ? r.classes : ['Unclassified'] : S.gapBy === 'form' ? (r) => [r.dosage_form_group] : (r) => [r.shortage_driver || 'unknown'];
+  const m = {};
+  on.forEach((r) => key(r).forEach((k) => { m[k] = m[k] || {open: 0, rivals: 0, closing: 0, none: 0, n: 0}; m[k][trendKey(r)]++; m[k].n++; }));
+  const rows = Object.entries(m).sort((a, b) => (a[0] === 'Unclassified' || a[0] === 'unknown') - (b[0] === 'Unclassified' || b[0] === 'unknown') || b[1].n - a[1].n).slice(0, 7);
+  const max = Math.max(1, ...rows.map((x) => x[1].n));
+  const best = Object.entries(m).filter((x) => x[1].n >= 3 && x[0] !== 'Unclassified' && x[0] !== 'unknown').sort((a, b) => b[1].open / b[1].n - a[1].open / a[1].n || b[1].n - a[1].n)[0];
+  $('#gap-q').innerHTML = best ? `<span class="ans">${esc(best[0])}</span> has the highest share of open gaps: ${best[1].open} of ${best[1].n} groups.` : on.length ? `${on.filter((r) => r.trend === 'opening').length} of ${on.length} groups on the list have the gap still open.` : 'No drug group on the FDA list here.';
+  const filt = S.gapBy === 'cls' ? 'cls' : S.gapBy === 'form' ? 'form' : null;
+  const lab = {open: 'gap open', rivals: 'open, rivals entering', closing: 'closing', none: 'no change in data'};
+  $('#gap').innerHTML = rows.map(([k, v]) => {
+    const can = filt && k !== 'Unclassified';
+    return `<button class="hrow" ${can ? `data-f="${filt}" data-val="${esc(k)}" aria-pressed="${S[filt] === k}"` : 'style="cursor:default"'}><span class="lb" title="${esc(k)}">${esc(k)}</span><span class="tr" style="width:${v.n / max * 100}%">${[['open', 'background:var(--acc)', ''], ['rivals', '', 'hatch'], ['closing', 'background:var(--gray)', ''], ['none', 'background:var(--grayl)', '']].map(([t, st, c]) => v[t] ? `<i class="${c}" style="flex:${v[t]};${st}" data-tip="${esc(k)}: ${v[t]} ${lab[t]}"></i>` : '').join('')}</span><span class="n">${v.n}</span></button>`;
+  }).join('') || '<p class="empty">No drug group on the FDA list here.</p>';
+}
+
+function shortlist() {
+  const top = VIEW.filter((r) => r.lp > 0).sort(ord).slice(0, 9);
+  const n7 = VIEW.filter(TOG.lp7).length;
+  $('#sl-q').textContent = top.length ? `Top ${top.length} by points in this filter.${n7 > 1 ? ` ${n7} groups score 7 or more; ties share a rank.` : ''}` : 'No drug group scores above 0 here.';
+  $('#sl').innerHTML = top.map((r) => {
+    const c = color(r) || 'var(--dn)';
+    return `<li tabindex="0" data-g="${esc(r.id)}"><span class="ring" style="background:conic-gradient(${c} 0 ${r.lp / 9 * 100}%,var(--grayl) 0)" aria-label="${r.lp} of 9 points"><b>${r.lp}</b></span><span><div class="nm">${esc(shortName(r.molecule))}</div><div class="ds">${esc(r.dosage_form_group)} · ${esc(standout(r).join('; '))}</div></span></li>`;
+  }).join('');
+}
+
+function leaving() {
+  const run = D.meta.run_date || '';
+  const recs = D.shortages.filter((s) => s.status_std === 'discontinuing' && IDS.has(s.gid) && s.dd);
+  const end = new Date(run + 'T12:00:00'), months = [];
+  for (let i = 11; i >= -2; i--) { const d = new Date(end.getFullYear(), end.getMonth() - i, 15); months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`); }
+  const by = {}; months.forEach((m) => { by[m] = {rec: 0, grp: new Set()}; });
+  recs.forEach((s) => { const m = s.dd.slice(0, 7); if (by[m]) { by[m].rec++; by[m].grp.add(s.gid); } });
+  const val = (m) => S.lv === 'rec' ? by[m].rec : by[m].grp.size;
+  const max = Math.max(1, ...months.map(val));
+  const cos = {}; recs.forEach((s) => { const c = co(s.company_name); (cos[c] = cos[c] || new Set()).add(s.gid); });
+  const topc = Object.entries(cos).sort((a, b) => b[1].size - a[1].size).slice(0, 3);
+  const ahead = recs.filter((s) => s.dd > run).length;
+  $('#lv-q').innerHTML = recs.length ? `${fmt(new Set(recs.map((s) => s.gid)).size)} drug groups have a company stopping supply. Most exits: ${topc.map(([c, g]) => `<span class="ans">${esc(c)}</span> (${g.size})`).join(', ')}.${ahead ? ` ${ahead} announced exits are still ahead.` : ''}` : 'No discontinuation record in this filter.';
+  $('#lv').innerHTML = months.map((m) => { const v = val(m), fut = m > run.slice(0, 7); return `<div class="cb" data-tip="${m}: ${by[m].rec} records, ${by[m].grp.size} drug groups${fut ? ' (announced)' : ''}">${v ? `<em>${v}</em>` : ''}<i class="${fut ? 'hatch' : ''}" style="height:${v / max * 100}%;${fut ? '' : 'background:var(--acc)'}"></i></div>`; }).join('');
+  $('#lv-x').innerHTML = months.map((m) => `<span>${new Date(m + '-15T12:00:00').toLocaleString('en-US', {month: 'short'})}${m.endsWith('-01') ? ` '${m.slice(2, 4)}` : ''}</span>`).join('');
+}
+
+const BK = [['0', (n) => n === 0], ['1', (n) => n === 1], ['2', (n) => n === 2], ['3', (n) => n === 3], ['4', (n) => n === 4], ['5-6', (n) => n >= 5 && n <= 6], ['7-9', (n) => n >= 7 && n <= 9], ['10+', (n) => n >= 10]];
+function crowding() {
+  const base = VIEW.filter((r) => r.market_type !== 'brand only' && (S.cr === 'all' || TOG.short(r)));
+  const c = BK.map(([, f]) => base.filter((r) => f(num(r.n_holders_rx))).length);
+  const max = Math.max(1, ...c), thin = c[1] + c[2] + c[3];
+  $('#cr-q').innerHTML = base.length ? `<span class="ans">${pct(thin, base.length)}% have 1 to 3 active holders</span> (${fmt(thin)} of ${fmt(base.length)} groups with a generic). The average is ${esc(D.groups[0]?.holders_average || '')}.` : 'No generic drug group in this filter.';
+  $('#cr').innerHTML = c.map((v, i) => { const st = i === 0 ? 'background:repeating-linear-gradient(135deg,var(--mute) 0 2px,var(--grayl) 2px 8px);' : i <= 3 ? 'background:var(--acc);' : 'background:var(--gray);'; return `<div class="cb" data-tip="${BK[i][0]} active RX holders: ${v} drug groups">${v ? `<em>${v}</em>` : ''}<i style="${st}height:${v / max * 100}%"></i></div>`; }).join('');
+  $('#cr-x').innerHTML = BK.map(([l]) => `<span>${l}</span>`).join('');
+}
+
+const pbar = (r) => `<span class="pbar">${r.parts.filter((p) => p.pts).map((p) => `<i style="width:${p.pts / 9 * 100}%" data-tip="${esc(p.pts + ' pts: ' + (p.p ? p.p.name : p.text))}"></i>`).join('')}</span>`;
+const dot = (r) => `<span class="dotc" style="${color(r) ? 'background:' + color(r) : 'border:1px solid var(--gray)'}"></span>`;
+const COLS = {
+  opps: [
+    {k: 'rank', l: 'Rank', n: 1, v: (r) => r.rank === '' ? 999 : r.rank, h: (r) => r.rank ? `${r.rank}${r.tied ? '=' : ''}` : ''},
+    {k: 'molecule', l: 'Drug group', v: (r) => r.molecule, h: (r) => `${dot(r)}<b>${esc(shortName(r.molecule))}</b><span class="s">${esc(r.dosage_form_group)}${r.classes.length ? ' · ' + esc(r.classes.join(', ')) : ''}</span>`},
+    {k: 'lp', l: 'Points', v: (r) => r.lp, h: (r) => `<b>${r.lp}</b>${pbar(r)}`},
+    {k: 'n_holders_rx', l: 'RX holders', n: 1, v: (r) => num(r.n_holders_rx), h: (r) => esc(r.n_holders_rx)},
+    {k: 'y', l: 'Years short', n: 1, v: (r) => r.y ?? -1, h: (r) => r.y != null ? r.y.toFixed(1) : ''},
+    {k: 'trend', l: 'Trend', v: (r) => r.trend || '', h: (r) => esc(r.trend || '')},
+    {k: 'so', l: 'What stands out', v: (r) => standout(r).join(), h: (r) => esc(standout(r).join('; '))},
+  ],
+  short: [
+    {k: 'generic_name', l: 'Drug', v: (r) => r.generic_name, h: (r) => `<b>${esc(tc(r.generic_name))}</b><span class="s">${esc(r.presentation)}</span>`},
+    {k: 'company_name', l: 'Company', v: (r) => r.company_name, h: (r) => esc(co(r.company_name))},
+    {k: 'status', l: 'Status', v: (r) => r.status, h: (r) => esc(r.status)},
+    {k: 'availability_std', l: 'Availability', v: (r) => r.availability_std, h: (r) => esc(r.availability_std || 'unknown')},
+    {k: 'shortage_reason', l: 'Reason', v: (r) => r.shortage_reason, h: (r) => esc(r.shortage_reason || 'not given')},
+    {k: 'ud', l: 'FDA update', v: (r) => r.ud, h: (r) => `<span style="white-space:nowrap">${esc(r.ud)}</span>`},
+  ],
+  conf: [
+    {k: 'molecule', l: 'Drug group', v: (r) => r.molecule, h: (r) => `${dot(r)}<b>${esc(shortName(r.molecule))}</b><span class="s">${esc(r.dosage_form_group)}</span>`},
+    {k: 'holder_conflict', l: 'Discontinued in Orange Book, still listed in NDC', v: (r) => r.holder_conflict, h: (r) => esc(String(r.holder_conflict).replace(/^conflict: DISCN in Orange Book, active NDC listing: /, ''))},
+    {k: 'lp', l: 'Points', n: 1, v: (r) => r.lp, h: (r) => r.lp},
+  ],
+  signals: [
+    {k: 'signal_date', l: 'Date', v: (r) => r.signal_date, h: (r) => `<span style="white-space:nowrap">${esc(r.signal_date)}</span>`},
+    {k: 'signal_type', l: 'Type', v: (r) => r.signal_type, h: (r) => esc(String(r.signal_type).replace(/_/g, ' ').toLowerCase())},
+    {k: 'molecule', l: 'Drug', v: (r) => r.molecule, h: (r) => `<b>${esc(tc(r.molecule) || r.entity_key)}</b>`},
+    {k: 'company', l: 'Company', v: (r) => r.company, h: (r) => esc(co(r.company))},
+    {k: 'evidence', l: 'Evidence', v: (r) => r.evidence, h: (r) => esc(r.evidence)},
+  ],
+};
+const DEF = {opps: {k: 'rank', d: 1}, short: {k: 'ud', d: -1}, conf: {k: 'lp', d: -1}, signals: {k: 'signal_date', d: -1}};
+function rowsFor(t) {
+  if (t === 'opps') return VIEW;
+  if (t === 'short') return D.shortages.filter((s) => IDS.has(s.gid) && (!S.status || s.status_std === S.status));
+  if (t === 'conf') return VIEW.filter((r) => r.holder_conflict);
+  if (t === 'signals') { const all = VIEW.length === D.groups.length, names = new Set(VIEW.map((r) => r.molecule.toUpperCase())); return (D.signals || []).filter((s) => all || names.has(String(s.molecule).toUpperCase())); }
+  return [];
+}
+function table(t) {
+  const cols = COLS[t], el = $('#t-' + t), s = S.sort[t] || DEF[t];
+  if (t === 'signals' && !D.signals) { el.tBodies[0].innerHTML = '<tr><td class="empty">Loading…</td></tr>'; return; }
+  const col = cols.find((c) => c.k === s.k) || cols[0];
+  const sorted = rowsFor(t).slice().sort((a, b) => { const x = col.v(a), y = col.v(b); return (x < y ? -1 : x > y ? 1 : 0) * s.d || (t === 'opps' ? ord(a, b) : 0); });
+  const pages = Math.max(1, Math.ceil(sorted.length / PAGE)), p = Math.min(S.page[t] || 0, pages - 1);
+  el.tHead.innerHTML = '<tr>' + cols.map((c) => `<th class="${c.n ? 'n' : ''}" data-k="${c.k}" ${c.k === col.k ? `aria-sort="${s.d > 0 ? 'ascending' : 'descending'}"` : ''}>${esc(c.l)}</th>`).join('') + '</tr>';
+  el.tBodies[0].innerHTML = sorted.length ? sorted.slice(p * PAGE, p * PAGE + PAGE).map((r) => { const g = r.id || r.gid; return `<tr tabindex="0" ${g ? `data-g="${esc(g)}"` : ''}>${cols.map((c) => `<td class="${c.n ? 'n' : ''}" data-l="${esc(c.l)}">${c.h(r)}</td>`).join('')}</tr>`; }).join('') : `<tr><td class="empty" colspan="${cols.length}">Nothing matches these filters.</td></tr>`;
+  $('#pg-' + t).innerHTML = `<span>${fmt(sorted.length)} rows${pages > 1 ? `, page ${p + 1} of ${pages}` : ''}</span>` + (pages > 1 ? `<button data-pg="${t}" data-p="${p - 1}" ${p ? '' : 'disabled'}>Previous</button><button data-pg="${t}" data-p="${p + 1}" ${p < pages - 1 ? '' : 'disabled'}>Next</button>` : '');
+}
+
+function opps() {
+  const all = VIEW.filter((r) => r.lp > 0).sort(ord), t = all[0], tier = {};
+  VIEW.forEach((r) => { tier[r.lp] = (tier[r.lp] || 0) + 1; });
+  const second = t && all.find((r) => r.lp < t.lp);
+  $('#op-title').textContent = !t ? 'No drug group scores above 0 here' : (tier[t.lp] > 1 ? `${tier[t.lp]} drug groups tie for first with ${t.lp} points` : `${shortName(t.molecule)} leads with ${t.lp} of 9 points`) + (second && tier[second.lp] > 1 ? `; ${tier[second.lp]} groups tie at ${second.lp}` : '');
+  const c = Array(10).fill(0); VIEW.forEach((r) => { c[Math.min(9, r.lp)]++; }); const max = Math.max(1, ...c);
+  $('#hs-q').innerHTML = `<span class="ans">${fmt(VIEW.filter(TOG.lp7).length)}</span> of ${fmt(VIEW.length)} groups score 7 or more.`;
+  $('#hs').innerHTML = c.map((v, i) => `<div class="cb" data-tip="${v} drug groups with ${i} points">${v ? `<em>${v}</em>` : ''}<i style="height:${v / max * 100}%;background:${i >= 7 ? 'var(--acc)' : 'var(--gray)'}"></i></div>`).join('');
+  $('#hs-x').innerHTML = c.map((_, i) => `<span>${i}</span>`).join('');
+  table('opps');
+}
+const hbars = (rows, fill) => { const max = Math.max(1, ...rows.map((x) => x[1])); return rows.map(([k, v, tip]) => `<div class="hrow" style="cursor:default"><span class="lb" title="${esc(k)}">${esc(k)}</span><span class="tr" style="width:${v / max * 100}%"><i style="flex:1;background:${fill}" data-tip="${esc(tip || k + ': ' + v)}"></i></span><span class="n">${fmt(v)}</span></div>`).join('') || '<p class="empty">Nothing here.</p>'; };
+const REASON = {'Requirements related to complying with good manufacturing practices': 'Manufacturing quality (GMP)', 'Discontinuation of the manufacture of the drug': 'Manufacturer discontinuing', 'Demand increase for the drug': 'Demand increase', 'Delay in shipping of the drug': 'Shipping delay', 'Shortage of an active ingredient': 'Active ingredient shortage', 'Shortage of an inactive ingredient component': 'Inactive ingredient shortage'};
+function shortages() {
+  const recs = D.shortages.filter((s) => IDS.has(s.gid)), cur = recs.filter((s) => s.status_std === 'current');
+  const un = cur.filter((s) => s.availability_std === 'unavailable').length;
+  $('#sk-cur').textContent = fmt(cur.length); $('#sk-un').textContent = fmt(un); $('#sk-un-s').textContent = `${pct(un, cur.length)}% of current records`;
+  $('#sk-lim').textContent = fmt(cur.filter((s) => s.availability_std === 'limited').length);
+  $('#sk-dis').textContent = fmt(recs.filter((s) => s.status_std === 'discontinuing').length);
+  const rz = {}; cur.forEach((s) => { const k = s.shortage_reason ? (REASON[s.shortage_reason] || s.shortage_reason) : 'No reason given'; rz[k] = (rz[k] || 0) + 1; });
+  const rr = Object.entries(rz).sort((a, b) => b[1] - a[1]).slice(0, 7), given = cur.filter((s) => s.shortage_reason).length;
+  const topr = rr.find((x) => x[0] !== 'No reason given' && x[0] !== 'Other');
+  $('#cz-q').innerHTML = cur.length ? `FDA gives a reason for only ${pct(given, cur.length)}% of current records.${topr ? ` The top named reason is <span class="ans">${esc(topr[0].toLowerCase())}</span>.` : ''}` : 'No current record here.';
+  $('#cz').innerHTML = hbars(rr.map(([k, v]) => [k, v, `${k}: ${v} current records`]), 'var(--acc)');
+  const yr = {}; cur.forEach((s) => { const y = (s.ip || '').slice(0, 4); if (y) yr[y] = (yr[y] || 0) + 1; });
+  const ys = Object.keys(yr).sort(), ymax = Math.max(1, ...Object.values(yr));
+  const old = cur.filter((s) => s.ip && s.ip < `${+String(D.meta.run_date).slice(0, 4) - 3}${String(D.meta.run_date).slice(4)}`).length;
+  $('#ag-q').innerHTML = cur.length ? `<span class="ans">${pct(old, cur.length)}%</span> of current records were first posted more than 3 years ago. These shortages do not end quickly.` : '';
+  $('#ag').innerHTML = ys.map((y) => `<div class="cb" data-tip="${y}: ${yr[y]} current records first posted">${yr[y] ? `<em>${yr[y]}</em>` : ''}<i style="height:${yr[y] / ymax * 100}%;background:var(--acc)"></i></div>`).join('');
+  $('#ag-x').innerHTML = ys.map((y) => `<span>'${y.slice(2)}</span>`).join('');
+  const av = ['unavailable', 'limited', 'available', 'unknown'].map((k) => [k, cur.filter((s) => (s.availability_std || 'unknown') === k).length]);
+  const st = ['background:var(--ink)', '', 'background:var(--gray)', 'background:var(--grayl)'];
+  $('#av-q').innerHTML = cur.length ? `In <span class="ans">${pct(av[0][1] + av[1][1], cur.length)}%</span> of current records the product is unavailable or limited.` : '';
+  $('#av').innerHTML = `<div class="meter" style="height:56px;margin:6px 0 10px">${av.map(([k, v], i) => v ? `<i class="${i === 1 ? 'hatch' : ''}" style="flex:${v};${st[i]}" data-tip="${k}: ${v} records"></i>` : '').join('')}</div><div class="legend">${av.map(([k, v], i) => `<span><i class="${i === 1 ? 'hatch' : ''}" style="${st[i]}"></i>${k} ${v}</span>`).join('')}</div>`;
+  table('short');
+}
+function competition() {
+  const on = VIEW.filter(TOG.short), h = {};
+  on.forEach((r) => String(r.holders || '').split(';').map((x) => x.trim()).filter(Boolean).forEach((x) => { const c = co(x); (h[c] = h[c] || new Set()).add(r.id); }));
+  const rows = Object.entries(h).sort((a, b) => b[1].size - a[1].size).slice(0, 10);
+  $('#ho-q').innerHTML = rows.length ? `<span class="ans">${esc(rows[0][0])}</span> holds approvals in ${rows[0][1].size} of the ${on.length} drug groups on the list. The top 3 together cover ${new Set(rows.slice(0, 3).flatMap((x) => [...x[1]])).size}.` : 'No drug group on the list here.';
+  $('#ho').innerHTML = hbars(rows.map(([k, v]) => [k, v.size, `${k}: ${v.size} drug groups on the FDA list`]), 'var(--ink)');
+  const cf = VIEW.filter((r) => r.holder_conflict);
+  $('#cf-q').innerHTML = `<span class="ans">${fmt(cf.length)}</span> drug groups have a holder that Orange Book marks discontinued while its packages are still listed in NDC. A person must check these before use.`;
+  table('conf');
+}
+function signals() {
+  if (!D.signals) { table('signals'); return; }
+  const rows = rowsFor('signals'), c = {};
+  rows.forEach((s) => { const k = String(s.signal_type).replace(/_/g, ' ').toLowerCase(); c[k] = (c[k] || 0) + 1; });
+  const e = Object.entries(c).sort((a, b) => b[1] - a[1]);
+  $('#sg-q').innerHTML = rows.length ? `${fmt(rows.length)} signals logged since the first run. Most are <span class="ans">${esc(e[0][0])}</span>.` : 'No signal for this filter.';
+  $('#sg').innerHTML = hbars(e, 'var(--acc)');
+  table('signals');
+}
+
+// ---- AI analyst insights and world news (context only; never changes points or signals) ----
+const CAT_RISK = new Set(['supply risk', 'data caution']);
+function groupFor(m) { const k = String(m).toUpperCase(); return D.groups.filter((r) => r.molecule === k).sort(ord)[0]; }
+function insights() {
+  const I = D.insights || [];
+  const m = I[0] || {};
+  $('#ai-b').textContent = I.length ? `AI analyst · ${m.model || m.provider || ''}`.replace(/ · $/, '') : 'AI analyst';
+  if (!I.length) {
+    $('#ai-q').textContent = 'The AI analyst has not run yet. It runs in the daily engine run once its API key is set.';
+    $('#ai').innerHTML = ''; return;
+  }
+  $('#ai-q').innerHTML = `<span class="ans">${I.length} insights</span> written by the AI analyst from the run of ${esc(m.run_date)}. Every number and drug name was checked by code against the data. Not yet verified by a person.`;
+  $('#ai').innerHTML = I.map((x) => {
+    const dg = String(x.drug_groups || '').split(',').map((d) => d.trim()).filter(Boolean).map((d) => { const g = groupFor(d); return g ? `<button data-g="${esc(g.id)}">${esc(tc(d))}</button>` : ''; }).join('');
+    return `<li><span class="cat${CAT_RISK.has(x.category) ? ' risk' : ''}">${esc(x.category)}</span><b>${esc(x.headline)}</b>${x.detail ? `<p>${esc(x.detail)}</p>` : ''}${x.so_what ? `<p class="sw">${esc(x.so_what)}</p>` : ''}${dg ? `<div class="dg">${dg}</div>` : ''}</li>`;
+  }).join('');
+}
+const W = {theme: '', rel: 1, cty: ''};
+function storiesNow(cty) { return (D.radar || []).filter((x) => num(x.relevance) >= W.rel && (!W.theme || x.theme === W.theme) && (!cty || x.country_iso3 === cty)); }
+function worldSVG(counts, sel, small) {
+  const G = D.world; if (!G) return '<p class="empty">Map not loaded.</p>';
+  const max = Math.max(1, ...Object.values(counts));
+  const fill = (n) => n ? `color-mix(in oklab, var(--acc) ${Math.round(25 + 75 * Math.sqrt(n / max))}%, var(--grayl))` : 'var(--grayl)';
+  const crop = small ? `0 20 ${G.w} ${G.h - 60}` : `0 0 ${G.w} ${G.h}`;
+  return `<svg viewBox="${crop}" role="img" aria-label="World map of pharma news stories by country">${G.shapes.map((c) => { const n = counts[c.iso] || 0; return `<path d="${c.d}" fill="${fill(n)}" data-cty="${c.iso}" class="${sel === c.iso ? 'sel' : ''}" data-tip="${esc(c.name)}: ${n} ${n === 1 ? 'story' : 'stories'}"></path>`; }).join('')}</svg>`;
+}
+function ramp(max) { return `<span>0</span><i style="background:linear-gradient(90deg,var(--grayl),color-mix(in oklab, var(--acc) 25%, var(--grayl)),var(--acc))"></i><span>${max} ${max === 1 ? 'story' : 'stories'}</span>`; }
+function countBy(rows) { const c = {}; rows.forEach((x) => { if (x.country_iso3 && x.country_iso3 !== 'WLD') c[x.country_iso3] = (c[x.country_iso3] || 0) + 1; }); return c; }
+const ctyName = (iso) => iso === 'WLD' ? 'Global' : ((D.world && D.world.shapes.find((c) => c.iso === iso)) || {}).name || (D.radar || []).find((x) => x.country_iso3 === iso)?.country_name || iso;
+function worldSummary(rows) {
+  const c = countBy(rows), e = Object.entries(c).sort((a, b) => b[1] - a[1]);
+  const glob = rows.filter((x) => x.country_iso3 === 'WLD').length, nc = e.length;
+  const topTheme = Object.entries(rows.reduce((a, x) => (a[x.theme] = (a[x.theme] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1])[0];
+  return {c, e, glob, nc, topTheme};
+}
+function worldMini() {
+  if (!(D.radar || []).length) { $('#wm-q').textContent = 'The AI analyst has not tagged the news stories yet. The map fills after its first run.'; $('#wm').innerHTML = worldSVG({}, '', true); $('#wm-r').innerHTML = $('#wm-c').innerHTML = ''; return; }
+  const rows = (D.radar || []).filter((x) => num(x.relevance) >= 1), w = worldSummary(rows);
+  $('#wm-q').innerHTML = w.e.length ? `<span class="ans">${esc(ctyName(w.e[0][0]))}</span> leads with ${w.e[0][1]} of ${rows.length} pharma stories across ${w.nc} countries${w.glob ? `, plus ${w.glob} global` : ''}. The top theme is ${esc(w.topTheme ? w.topTheme[0] : '')}.` : 'No pharma story has a country.';
+  $('#wm').innerHTML = worldSVG(w.c, '', true);
+  $('#wm-r').innerHTML = ramp(Math.max(0, ...Object.values(w.c)));
+  const top = w.e.slice(0, 4).concat(w.glob ? [['WLD', w.glob]] : []);
+  $('#wm-c').innerHTML = top.map(([k, v]) => `<button class="hrow" data-cty="${k}"><span class="lb">${esc(ctyName(k))}</span><span class="tr" style="width:${v / Math.max(1, w.e[0] ? w.e[0][1] : v) * 100}%"><i style="flex:1;background:${k === 'WLD' ? 'var(--gray)' : 'var(--acc)'}"></i></span><span class="n">${v}</span></button>`).join('');
+}
+function world() {
+  const all = storiesNow(''), w = worldSummary(all);
+  if (!(D.radar || []).length) { $('#w-q').textContent = 'The AI analyst has not tagged the news stories yet.'; $('#w-map').innerHTML = worldSVG({}, ''); $('#wc').innerHTML = $('#wt').innerHTML = $('#ws').innerHTML = ''; return; }
+  $('#w-q').innerHTML = `<span class="ans">${fmt(all.length)}</span> stories in ${w.nc} countries${w.glob ? ` and ${w.glob} global` : ''}. Click a country to read its stories.`;
+  $('#w-map').innerHTML = worldSVG(w.c, W.cty);
+  $('#w-r').innerHTML = ramp(Math.max(0, ...Object.values(w.c)));
+  const top = w.e.slice(0, 10);
+  if (w.glob) top.push(['WLD', w.glob]);
+  top.sort((a, b) => b[1] - a[1]);
+  $('#wc-q').innerHTML = top.length ? `The top 3 countries hold <span class="ans">${pct(w.e.slice(0, 3).reduce((a, x) => a + x[1], 0), all.length)}%</span> of the stories.` : '';
+  $('#wc').innerHTML = top.map(([k, v]) => `<button class="hrow" data-cty="${k}" aria-pressed="${W.cty === k}"><span class="lb">${esc(ctyName(k))}</span><span class="tr" style="width:${v / Math.max(1, top[0][1]) * 100}%"><i style="flex:1;background:${k === 'WLD' ? 'var(--gray)' : 'var(--acc)'}"></i></span><span class="n">${v}</span></button>`).join('') || '<p class="empty">Nothing here.</p>';
+  const rows = storiesNow(W.cty);
+  const th = Object.entries(rows.reduce((a, x) => (a[x.theme] = (a[x.theme] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1]);
+  $('#wt').innerHTML = hbars(th, 'var(--ink)');
+  $('#ws-title').textContent = W.cty ? `Stories: ${ctyName(W.cty)} (${rows.length})` : `All stories (${rows.length})`;
+  $('#w-all').hidden = !W.cty;
+  $('#ws').innerHTML = rows.slice().sort((a, b) => String(b.story_date).localeCompare(String(a.story_date))).map((x) => {
+    const dg = String(x.drug_groups || '').split(';').map((d) => d.trim()).filter(Boolean).map((d) => { const g = groupFor(d); return g ? `<button class="chip" style="border:0;cursor:pointer" data-g="${esc(g.id)}">${esc(tc(d))}</button>` : `<span class="chip">${esc(tc(d))}</span>`; }).join('');
+    return `<li><span class="md">${esc(x.story_date)}<br>${esc(ctyName(x.country_iso3) || 'No country')}<br>${esc(x.source_name)}</span><span><a href="${esc(x.story_url)}" target="_blank" rel="noopener">${esc(x.story_title)}</a><span class="w">${esc(x.why_it_matters)}</span><span class="chip">${esc(x.theme)}</span>${dg}</span></li>`;
+  }).join('') || '<li class="empty" style="display:block">No story for this choice.</li>';
+}
+$('#w-theme').addEventListener('change', (e) => { W.theme = e.target.value; world(); });
+$('#w-rel').addEventListener('change', (e) => { W.rel = +e.target.value; world(); });
+$('#w-all').addEventListener('click', () => { W.cty = ''; world(); });
+document.addEventListener('click', (e) => {
+  const c = e.target.closest('[data-cty]'); if (!c) return;
+  const iso = c.dataset.cty;
+  if (S.view !== 'world') { W.cty = iso; showView('world', true); window.scrollTo({top: 0}); return; }
+  W.cty = W.cty === iso ? '' : iso; world();
+});
+
+function render() {
+  compute(); header();
+  if (S.view === 'overview') { story(); insights(); worldMini(); map(); gap(); shortlist(); leaving(); crowding(); }
+  if (S.view === 'world') world();
+  if (S.view === 'opps') opps();
+  if (S.view === 'short') shortages();
+  if (S.view === 'comp') competition();
+  if (S.view === 'signals') signals();
+}
+function showView(v, push) {
+  if (!document.getElementById('v-' + v)) v = 'overview';
+  S.view = v;
+  document.querySelectorAll('.nav button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === v)));
+  document.querySelectorAll('.view').forEach((s) => { s.hidden = s.id !== 'v-' + v; });
+  if (push && location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
+  if (v === 'signals') loadSignals();
+  render();
+}
+
+let OPEN = null, LAST = null;
+function openGroup(id) {
+  const r = D.groups.find((x) => x.id === id); if (!r) return;
+  const cases = D.precedents.filter((c) => c.molecule === r.molecule && c.dosage_form_group === r.dosage_form_group).sort((a, b) => num(a.rank) - num(b.rank));
+  const sh = D.shortages.filter((s) => s.gid === id && ['current', 'discontinuing'].includes(s.status_std));
+  const f = (l, v) => v ? `<dt>${l}</dt><dd>${esc(v)}</dd>` : '';
+  const c = color(r);
+  $('#d-title').innerHTML = `${c ? `<span class="dotc" style="background:${c};width:14px;height:14px"></span>` : ''}${esc(tc(r.molecule))}`;
+  $('#d-sub').textContent = `${r.dosage_form_group} · ${r.market_type || ''} · ${r.classes.join(', ') || 'Unclassified'}`;
+  $('#d-body').innerHTML = `
+    <div class="three">
+      <div><b>${r.lp}<small style="font-size:14px;color:var(--mute)"> / 9</small></b><span>points${r.rank ? `, rank ${r.rank}${r.tied ? '=' : ''} in this filter` : ''}</span></div>
+      <div><b>${esc(r.n_holders_rx)}</b><span>active RX generic holders (average ${esc(r.holders_average)})</span></div>
+      <div><b>${esc(r.fda_shortage_records)}</b><span>current FDA shortage records</span></div>
+    </div>
+    <h3>Why these points <span style="font-weight:400;color:var(--mute)">(Inferred)</span></h3>
+    <ul class="why">${r.parts.map((p) => `<li><b>${p.pts}</b><span>${esc(p.text)}</span></li>`).join('') || '<li><b>0</b><span>No rule applies.</span></li>'}</ul>
+    <h3>Three competitor counts</h3>
+    <div class="three">
+      <div><b>${esc(r.n_holders_rx)}</b><span>Approval holders (Orange Book, RX)</span></div>
+      <div><b>${esc(r.n_labelers)}</b><span>NDC labelers (self-reported)</span></div>
+      <div><b>${esc(r.n_suppliers_ashp_available || 0)}</b><span>ASHP available (typed in by hand)</span></div>
+    </div>
+    <h3>Facts</h3>
+    <dl class="facts">
+      ${f('Trend (Inferred)', r.trend ? `${r.trend}: ${r.trend_detail}` : 'no shortage or entry change in the data')}
+      ${f('Shortage driver', yes(r.on_fda_list) ? (r.shortage_driver || 'unknown') : 'not on the FDA list')}
+      ${f('First posted by FDA', r.shortage_first_posted)}
+      ${f('Supply (Observed)', r.supply_label ? `${r.supply_label}: ${r.supply_detail}` : '')}
+      ${f('Duration (upper bound)', r.resolution_context)}
+      ${f('Holder conflict (Observed)', r.holder_conflict)}
+      ${f('Approval holders', r.holders)}
+      ${f('Brand', r.brand_names)}
+      ${f('DEA schedule (not scored)', r.dea_schedule)}
+      ${f('Newest generic approval', r.newest_appl_approval)}
+      ${f('Radar link (context only)', r.radar_correlation)}
+    </dl>
+    <h3>Earlier comparable cases <span style="font-weight:400;color:var(--mute)">(Inferred; the outcome is a proxy)</span></h3>
+    ${cases.length ? cases.map((x) => `<div class="case"><b>${esc(tc(x.precedent_molecule))}</b> (${esc(x.precedent_dosage_form_group)}): shortage posted ${esc(x.precedent_first_posted)}. ${esc(co(x.entrant))} entered with ${esc(x.entrant_appl_key)} on ${esc(x.entrant_approval)}, ${esc(x.years_to_entry)} years later. Today: ${esc(x.entrant_package_codes)} package code(s); ${esc(x.precedent_status_now)}.<br><span style="color:var(--mute)">Comparable on ${esc(x.match_on)}.</span></div>`).join('') : '<p class="q">No earlier comparable case found.</p>'}
+    <h3>Current FDA shortage records (${sh.length})</h3>
+    ${sh.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Company</th><th>Status</th><th>Availability</th><th>Update</th></tr></thead><tbody>${sh.map((s) => `<tr><td data-l="Company">${esc(co(s.company_name))}<span class="s">${esc(s.presentation)}</span></td><td data-l="Status">${esc(s.status)}</td><td data-l="Availability">${esc(s.availability_std || 'unknown')}</td><td data-l="Update">${esc(s.ud)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="q">None.</p>'}
+    <h3>Look it up</h3>
+    <div class="links">
+      <a href="https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=all&query=${encodeURIComponent(r.molecule.split(';')[0].trim())}" target="_blank" rel="noopener">DailyMed labels</a>
+      <a href="https://www.accessdata.fda.gov/scripts/drugshortages/default.cfm" target="_blank" rel="noopener">FDA Drug Shortages</a>
+    </div>`;
+  OPEN = id; document.body.classList.add('open'); $('#dw').setAttribute('aria-hidden', 'false'); $('#dw').scrollTop = 0; $('#d-close').focus();
+}
+function closeGroup() { OPEN = null; document.body.classList.remove('open'); $('#dw').setAttribute('aria-hidden', 'true'); if (LAST) LAST.focus(); }
+
+const page0 = () => { S.page = {}; };
+const toggle = (k) => { if (S.t.has(k)) S.t.delete(k); else S.t.add(k); page0(); render(); };
+let qt;
+$('#q').addEventListener('input', (e) => { clearTimeout(qt); qt = setTimeout(() => { S.q = e.target.value.trim().toUpperCase(); page0(); render(); }, 150); });
+$('#f-class').addEventListener('change', (e) => { S.cls = e.target.value; page0(); render(); });
+$('#f-form').addEventListener('change', (e) => { S.form = e.target.value; page0(); render(); });
+$('#f-mkt').addEventListener('change', (e) => { S.mkt = e.target.value; page0(); render(); });
+$('#f-status').addEventListener('change', (e) => { S.status = e.target.value; page0(); table('short'); });
+$('#map-y').addEventListener('change', (e) => { S.mapY = e.target.value; map(); });
+$('#gap-by').addEventListener('change', (e) => { S.gapBy = e.target.value; gap(); });
+$('#reset').addEventListener('click', () => { Object.assign(S, {q: '', cls: '', form: '', mkt: '', status: ''}); S.t.clear(); ['#q', '#f-class', '#f-form', '#f-mkt', '#f-status'].forEach((s) => { $(s).value = ''; }); page0(); render(); });
+document.addEventListener('click', (e) => {
+  const nb = e.target.closest('.nav button'); if (nb) return showView(nb.dataset.v, true);
+  const go = e.target.closest('[data-go]'); if (go) { showView(go.dataset.go, true); window.scrollTo({top: 0}); return; }
+  const t = e.target.closest('[data-t]'); if (t) return toggle(t.dataset.t);
+  const hf = e.target.closest('.hrow[data-f]'); if (hf) { const k = hf.dataset.f, v = hf.dataset.val; S[k] = S[k] === v ? '' : v; $(k === 'cls' ? '#f-class' : '#f-form').value = S[k]; page0(); return render(); }
+  const lv = e.target.closest('[data-lv]'); if (lv) { S.lv = lv.dataset.lv; document.querySelectorAll('[data-lv]').forEach((b) => b.setAttribute('aria-pressed', String(b === lv))); return leaving(); }
+  const cr = e.target.closest('[data-cr]'); if (cr) { S.cr = cr.dataset.cr; document.querySelectorAll('[data-cr]').forEach((b) => b.setAttribute('aria-pressed', String(b === cr))); return crowding(); }
+  const th = e.target.closest('th[data-k]'); if (th && th.closest('table').id) { const tb = th.closest('table').id.slice(2); const cur = S.sort[tb] || DEF[tb]; S.sort[tb] = {k: th.dataset.k, d: cur.k === th.dataset.k ? -cur.d : (th.classList.contains('n') ? -1 : 1)}; return table(tb); }
+  const pb = e.target.closest('[data-pg]'); if (pb) { S.page[pb.dataset.pg] = +pb.dataset.p; return table(pb.dataset.pg); }
+  const g = e.target.closest('[data-g]'); if (g && !e.target.closest('a') && D.groups.some((x) => x.id === g.dataset.g)) { LAST = g; return openGroup(g.dataset.g); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && OPEN) return closeGroup();
+  if (e.key === 'Enter') { const g = e.target.closest('[data-g]'); if (g && g.tagName !== 'BUTTON') { LAST = g; openGroup(g.dataset.g); } }
+});
+$('#scrim').addEventListener('click', closeGroup);
+$('#d-close').addEventListener('click', closeGroup);
+window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
+const tip = $('#tip');
+document.addEventListener('mousemove', (e) => {
+  const el = e.target.closest('[data-tip]');
+  if (!el) { tip.classList.remove('on'); return; }
+  tip.textContent = el.dataset.tip; tip.classList.add('on');
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, e.clientX + 14)) + 'px';
+  tip.style.top = (e.clientY - h - 12 < 0 ? e.clientY + 16 : e.clientY - h - 12) + 'px';
+});
+
+let sgLoading = false;
+function loadSignals() {
+  if (sgLoading) return; sgLoading = true;
+  getJSON('data/signals.json').then((o) => { D.signals = unpack(o); if (S.view === 'signals') signals(); }).catch(() => { sgLoading = false; });
+}
+
+const opt = (p) => getJSON(p).catch(() => null);
+Promise.all([getJSON('data/meta.json'), getJSON('data/groups.json'), getJSON('data/precedents.json'), getJSON('data/shortages.json'), opt('data/insights.json'), opt('data/radar.json'), opt('data/world.json')]).then(([meta, g, pr, sh, ins, rad, wld]) => {
+  D.meta = meta;
+  D.insights = ins ? unpack(ins) : []; D.radar = rad ? unpack(rad) : []; D.world = wld;
+  const themes = [...new Set(D.radar.map((x) => x.theme))].sort();
+  $('#w-theme').insertAdjacentHTML('beforeend', themes.map((t) => `<option>${esc(t)}</option>`).join(''));
+  D.groups = unpack(g).map((r) => ({...r, id: r.molecule + '|' + r.dosage_form_group, lp: num(r.launch_potential), parts: parts(r.launch_potential_why),
+    classes: String(r.therapeutic_classes || '').split(';').map((x) => x.trim()).filter((x) => x && x !== 'Unclassified'),
+    leaving: /discontinuing:/.test(r.supply_detail || ''),
+    hay: [r.molecule, r.holders, r.brand_names, r.molecule_spellings].join(' ').toUpperCase()}));
+  D.groups.forEach((r) => { r.y = yes(r.on_fda_list) ? yrs(r.shortage_first_posted) : null; });
+  D.groups.slice().sort(ord).slice(0, 5).forEach((r, i) => { COLOR[r.id] = i; });
+  D.precedents = unpack(pr);
+  D.shortages = unpack(sh).filter((s) => s.group_molecule).map((s) => ({...s, gid: s.group_molecule + '|' + s.group_form, ud: usDate(s.update_date), dd: usDate(s.discontinued_date), ip: usDate(s.initial_posting_date)}));
+  const classes = [...new Set(D.groups.flatMap((r) => r.classes))].sort();
+  $('#f-class').insertAdjacentHTML('beforeend', classes.map((c) => `<option>${esc(c)}</option>`).join(''));
+  const forms = [...new Set(D.groups.map((r) => r.dosage_form_group))].sort();
+  $('#f-form').insertAdjacentHTML('beforeend', forms.map((c) => `<option>${esc(c)}</option>`).join(''));
+  $('#run').innerHTML = `Engine run <b>${esc(meta.run_date)}</b><br>Public FDA data · no sales or price data`;
+  $('#rules').innerHTML = RULES.map((r) => `<tr><td>${esc(r[0])}</td><td class="n">${r[1]}</td><td>${esc(r[2])}</td></tr>`).join('');
+  $('#rules-mini').innerHTML = RULES.map((r) => `<tr><td style="padding:6px 4px;border-bottom:1px solid var(--line)">${esc(r[0].split(':')[0].replace(/ \(.*$/, ''))}</td><td class="n" style="padding:6px 4px;border-bottom:1px solid var(--line)"><b>${r[1]}</b></td></tr>`).join('');
+  $('#checks').innerHTML = meta.data_dates.map((d) => `<li>${esc(d.source)}: data date ${esc(d.date)}</li>`).join('') + `<li>Data checks in this run: ${meta.dq_block} BLOCK, ${meta.dq_warn} WARN. A BLOCK stops the engine from publishing.</li>`;
+  $('#exits').textContent = `${meta.exits_12m} generic injectable product codes left the market in the last 12 months (FDA NDC excluded file). Counted, not scored.`;
+  $('#loading').hidden = true; $('#app').hidden = false;
+  showView(location.hash.slice(1) || 'overview');
+  setTimeout(loadSignals, 600);
+}).catch((e) => { $('#loading').textContent = 'The data did not load. Reload the page. (' + e.message + ')'; });
+}
+</script>
+</body>
+</html>

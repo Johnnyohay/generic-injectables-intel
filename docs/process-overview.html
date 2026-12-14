@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From data to launch</title>
+<meta name="claude:search" content="A one-screen flow showing how public FDA data moves through grouping, competitor counts and a 9-point score to pick one generic injectable drug, and how its business-to-business go-to-market plan follows. Four connected columns: data, logic, choosing the drug, go to market.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>
+/* VOICE work: one slide-like page for a team meeting
+   IDEA a process strip: four stations from raw data to launch, read left to right
+   PICTURE the four connected columns themselves
+   COLOUR white, ink #121212, slate #2e6f8e for the engine stations, red #d4100a for the launch station
+   TYPE Source Serif 4 600 for titles and numbers, Inter for text
+   LAYOUT laptop: title row, then 4 equal columns with arrows; phone: one column, arrows point down */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#eef2f4);--mute:light-dark(#56616b,#9fb0bb);--line:light-dark(#dfe6ea,#25343c);--panel:light-dark(#eef3f6,#17262e);--slate:light-dark(#2e6f8e,#7fb7d3);--red:light-dark(#d4100a,#ff6b63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1280px;margin:0 auto;padding:32px max(16px,3vw) 40px}
+h1{font:600 clamp(28px,3.6vw,42px)/1.08 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;margin:0 0 8px}
+.sub{color:var(--mute);margin:0 0 26px;max-width:75ch}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
+.col{position:relative;border-top:4px solid var(--slate);padding-top:14px}
+.col.go{border-color:var(--red)}
+.col:not(:last-child)::after{content:"";position:absolute;right:-22px;top:-12px;width:14px;height:14px;border-top:3px solid var(--mute);border-right:3px solid var(--mute);transform:rotate(45deg)}
+.n{font:600 13px/1 Inter,sans-serif;color:var(--slate)}
+.go .n{color:var(--red)}
+h2{font:600 22px/1.15 "Source Serif 4",Georgia,serif;margin:4px 0 12px}
+.it{background:var(--panel);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.it b{display:block;font-size:14.5px}
+.it span{display:block;font-size:13.5px;color:var(--mute);line-height:1.4}
+.pts{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:13.5px;margin-top:6px}
+.pts span{display:inline;color:var(--ink)}
+.pts i{font-style:normal;font-weight:600;text-align:right}
+.fun{margin:4px 0 0;padding:0;list-style:none}
+.fun li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.fun li b{font:600 22px/1 "Source Serif 4",Georgia,serif;text-align:right;color:var(--slate);white-space:nowrap}
+.fun li:last-child b{color:var(--red)}
+.note{font-size:12.5px;color:var(--mute);margin-top:10px}
+.draft{display:inline-block;font:600 12px/1.6 Inter,sans-serif;color:var(--red);border:1px solid var(--red);border-radius:10px;padding:0 8px;margin-left:6px;vertical-align:3px}
+footer{margin-top:28px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+@media(max-width:980px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.col:nth-child(2)::after{display:none}}
+@media(max-width:620px){.flow{grid-template-columns:minmax(0,1fr);gap:40px}.col:not(:last-child)::after,.col:nth-child(2)::after{display:block;right:auto;left:50%;top:auto;bottom:-28px;transform:rotate(135deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>From public FDA data to one drug and its launch</h1>
+  <p class="sub">Four steps. The engine does steps 1 and 2 every day. The team does steps 3 and 4.</p>
+
+  <div class="flow">
+    <section class="col" aria-labelledby="c1">
+      <div class="n">STEP 1</div>
+      <h2 id="c1">The data we take</h2>
+      <div class="it"><b>NDC Directory</b><span>Who sells which injectable: 8,233 products, 9,950 packages</span></div>
+      <div class="it"><b>FDA Drug Shortages</b><span>Where supply breaks: 1,596 records, with reasons and exits</span></div>
+      <div class="it"><b>Orange Book</b><span>Who really owns each approval, active or discontinued</span></div>
+      <div class="it"><b>Drugs@FDA</b><span>Who entered the market, and when</span></div>
+      <div class="it"><b>ASHP (by hand)</b><span>Availability check, typed in with its date</span></div>
+      <p class="note">Public data only. Refreshed daily. No sales or price data.</p>
+    </section>
+
+    <section class="col" aria-labelledby="c2">
+      <div class="n">STEP 2</div>
+      <h2 id="c2">Logic and calculations</h2>
+      <div class="it"><b>Group</b><span>Ingredient + dosage form = 724 drug groups</span></div>
+      <div class="it"><b>Count competitors</b><span>Active approval holders, labelers, ASHP suppliers. Never one number.</span></div>
+      <div class="it"><b>Score each group, 0 to 9</b>
+        <div class="pts"><span>On the FDA shortage list</span><i>2</i><span>No new generic since then</span><i>2</i><span>A company is leaving</span><i>1</i><span>New approvals not rising</span><i>1</i><span>Fewer holders than average</span><i>2</i><span>Simple form (solution, powder)</span><i>1</i></div>
+      </div>
+      <div class="it"><b>Check</b><span>Bad data stops the run. Each fact is labeled observed or inferred.</span></div>
+    </section>
+
+    <section class="col" aria-labelledby="c3">
+      <div class="n">STEP 3</div>
+      <h2 id="c3">How the drug is chosen</h2>
+      <ul class="fun">
+        <li><b>724</b><span>Injectable drug groups</span></li>
+        <li><b>63</b><span>On the FDA shortage list</span></li>
+        <li><b>17</b><span>Score 7 or more of 9</span></li>
+        <li><b>3 to 5</b><span>Shortlist after the team checks each fact at the FDA source and removes red flags</span></li>
+        <li><b>1</b><span>Best business case: volume, price, cost to make</span></li>
+      </ul>
+      <p class="note">Shortlist size is a target, not a count yet. The business case uses data outside the engine.</p>
+    </section>
+
+    <section class="col go" aria-labelledby="c4">
+      <div class="n">STEP 4</div>
+      <h2 id="c4">Go to market <span class="draft">Draft</span></h2>
+      <div class="it"><b>Who buys</b><span>Hospital pharmacies, group purchasing organizations, wholesalers. No direct to patients.</span></div>
+      <div class="it"><b>Why us</b><span>Reliable supply where the data shows a gap: the shortage, the exits, the few holders.</span></div>
+      <div class="it"><b>How</b><span>Group purchasing contracts and wholesaler listings, backed by a B2B launch package.</span></div>
+      <div class="it"><b>When</b><span>Launch while the gap is open. The daily engine warns us if a rival gets approved.</span></div>
+      <div class="it"><b>Track</b><span>Shortage status, new rivals and exits on the dashboard after launch.</span></div>
+      <p class="note">To build with the customer and channel workstream.</p>
+    </section>
+  </div>
+
+  <footer>Engine run of 10 Dec 2026. Sources: FDA NDC Directory, FDA Drug Shortages, Orange Book, Drugs@FDA, ASHP (manual).</footer>
+</div>
+</body>
+</html>
