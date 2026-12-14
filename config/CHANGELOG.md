@@ -4,6 +4,12 @@ Every change to `config/*.yaml` needs an entry here: date, what changed, why, an
 config hash (`python -c "from engine.config import config_files_hash as h; print(h())"`).
 A test fails when the current hash is not listed. Newest entry first.
 
+## 2026-12-14 (f): price proxy for the go-to-market step (owner decision)
+- rules.yaml context comment: public programs paid per claim (CMS total spending / claims, 2020 and 2024) is used as
+  a public price proxy for the breakeven and profit forecast. Not a selling price; pricing stays out of the case
+  scope, so it is shown as context. Costs (making, freight, cold chain, GPO fee, promotion) are user sliders.
+- config hash: 929c65369d46
+
 ## 2026-12-14 (e): context sources for claims, ethics and environment (owner decision)
 - rules.yaml context: CMS Medicare Part B, Part D and Medicaid Spending by Drug (claims, beneficiaries, units, total
   spending; no per-unit price), WHO AWaRe 2025, WHO Essential Medicines List 2025, EPA hazardous waste P and U lists

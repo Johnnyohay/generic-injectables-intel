@@ -90,6 +90,8 @@ ai:
 # 4B, not 9B: the runner has no GPU. The fact pack is kept short (about 1,900 tokens) for speed.
 # Other free options (need a free key): groq (GROQ_API_KEY), gemini (GEMINI_API_KEY). GitHub Models is retired.
 # Context sources (owner decision Dec 14): claims, ethics, environment. NOT on the case's approved list.
+# Price proxy (owner decision Dec 14): public programs paid per claim (total spending / claims), for the
+# go-to-market breakeven. Not a selling price. Costs are user sliders.
 # Labels and simulation inputs only: no effect on scope, joins, points or signals. See engine/context.py.
 context:
   enabled: true

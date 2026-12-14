@@ -23,7 +23,7 @@ import requests
 COLUMNS = ["molecule", "dosage_form_group", "match_key",
            "partb_claims_2024", "partb_benes_2024", "partb_spending_2024", "partb_claims_2020", "partb_claims_cagr_20_24",
            "partd_claims_2024", "medicaid_claims_2024", "medicaid_spending_2024", "claims_years",
-           "aware_category", "aware_class", "eml_2025", "epa_waste_code", "epa_substance",
+           "paid_per_claim_2024", "paid_per_claim_2020", "aware_category", "aware_class", "eml_2025", "epa_waste_code", "epa_substance",
            "context_sources", "context_note"]
 SALTS = {"HYDROCHLORIDE", "HCL", "DIHYDROCHLORIDE", "SODIUM", "SOD", "POTASSIUM", "SULFATE", "MESYLATE", "CITRATE",
          "TARTRATE", "BITARTRATE", "PHOSPHATE", "ACETATE", "SUCCINATE", "MALEATE", "FUMARATE", "BROMIDE", "LACTATE",
@@ -194,6 +194,7 @@ def build(ms: pd.DataFrame, files: dict) -> pd.DataFrame:
             "medicaid_spending_2024": round(m.get("mc_spending_2024", 0)) if m else "",
             "claims_years": json.dumps({y: int(b.get(f"pb_claims_{y}", 0) + d.get(f"pd_claims_{y}", 0) + m.get(f"mc_claims_{y}", 0))
                                         for y in YEARS}) if (b or d or m) else "",
+            "paid_per_claim_2024": _ppc(b, d, m, 2024), "paid_per_claim_2020": _ppc(b, d, m, 2020),
             "aware_category": a.get("aware_category", ""), "aware_class": a.get("aware_class", ""),
             "eml_2025": "" if in_eml is None else ("TRUE" if in_eml else "FALSE"),
             "epa_waste_code": e.get("epa_waste_code", ""), "epa_substance": e.get("epa_substance", ""),
@@ -201,6 +202,13 @@ def build(ms: pd.DataFrame, files: dict) -> pd.DataFrame:
             "context_note": "context sources, not on the case's approved list; matched by ingredient name",
         })
     return pd.DataFrame(rows, columns=COLUMNS)
+
+
+def _ppc(b, d, m, y):
+    """Public programs paid per claim (total spending / claims): a public price proxy, not a selling price."""
+    sp = sum(x.get(f"{p}spending_{y}", 0) for x, p in ((b, "pb_"), (d, "pd_"), (m, "mc_")))
+    cl = sum(x.get(f"{p}claims_{y}", 0) for x, p in ((b, "pb_"), (d, "pd_"), (m, "mc_")))
+    return round(sp / cl, 2) if cl > 0 and sp > 0 else ""
 
 
 def signature(files: dict) -> str:

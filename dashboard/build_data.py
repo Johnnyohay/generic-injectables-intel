@@ -198,7 +198,7 @@ def main():
         "meta.json": meta,
         "changes.json": changes(sh),
         "context.json": pack(ctx, ["molecule", "dosage_form_group", "partb_claims_2024", "partb_benes_2024", "partb_spending_2024",
-                                   "partb_claims_cagr_20_24", "partd_claims_2024", "medicaid_claims_2024", "claims_years",
+                                   "partb_claims_cagr_20_24", "partd_claims_2024", "medicaid_claims_2024", "claims_years", "paid_per_claim_2024", "paid_per_claim_2020",
                                    "aware_category", "aware_class", "eml_2025", "epa_waste_code", "epa_substance", "context_sources"]),
     }
     OUT.mkdir(exist_ok=True)
