@@ -328,3 +328,11 @@ def test_every_config_change_is_in_changelog():
     text = (config.CONFIG_DIR / "CHANGELOG.md").read_text()
     assert f"config hash: {h}" in text, (
         f"config/ changed. Add an entry to config/CHANGELOG.md with date, what changed, why, and 'config hash: {h}'.")
+
+
+def test_context_name_keys():
+    from engine import context
+    assert context.key("Piperacillin Sodium/Tazobactam Sod") == "PIPERACILLIN|TAZOBACTAM"
+    assert context.key("PIPERACILLIN SODIUM; TAZOBACTAM SODIUM") == "PIPERACILLIN|TAZOBACTAM"
+    assert context.base("Vancomycin HCl") == "VANCOMYCIN"
+    assert context.base("CALCIUM GLUCONATE") == "CALCIUM GLUCONATE"     # a cation first word is kept

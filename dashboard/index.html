@@ -163,6 +163,11 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
 .chg button{display:block;border:0;background:none;padding:2px 0;color:var(--ink);font:12.5px inherit;text-align:left;cursor:pointer}
 .chg button:hover{text-decoration:underline}
 .chg em{font-style:normal;color:var(--mute)}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 120px 2.2em;gap:8px;align-items:center;font-size:12.5px;margin:4px 0}
+.sl input{width:100%;accent-color:var(--acc)}.sl b{text-align:right;font-variant-numeric:tabular-nums}
+.sc3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.sc{background:var(--card2);border-radius:14px;padding:12px 14px}.sc>b{display:block;margin-bottom:6px}
+.sc.best>b{color:var(--acc)}.sc.worst>b{color:var(--red)}
 .ask-b{margin-left:auto;border:0;border-radius:999px;background:var(--acc);color:#fff;font:600 13px/1 inherit;padding:10px 16px;cursor:pointer}
 .ask{position:fixed;right:16px;bottom:16px;top:16px;width:min(420px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.18);display:flex;flex-direction:column;z-index:50}
 .ask[hidden]{display:none}
@@ -195,6 +200,7 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
     <nav class="nav" role="tablist" aria-label="Views">
       <button role="tab" data-v="overview">Overview</button>
       <button role="tab" data-v="opps">Opportunities</button>
+      <button role="tab" data-v="sim">Simulate</button>
       <button role="tab" data-v="short">Shortages</button>
       <button role="tab" data-v="comp">Competition</button>
       <button role="tab" data-v="world">World</button>
@@ -240,6 +246,12 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
         <div class="meter" id="st-meter"></div>
         <div class="legend" id="st-leg"></div>
         <p class="note" id="st-rel" style="margin:10px 0 0;font-size:12px"></p>
+      </article>
+
+      <article class="card c12">
+        <div class="hd"><h2>Beyond supply: are the openings worth it?</h2><button class="sel" data-go="sim">Simulate a drug</button></div>
+        <p class="q" id="ctx-q"></p>
+        <div class="chg" id="ctx"></div>
       </article>
 
       <article class="card c12">
@@ -307,6 +319,11 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
           <div class="hd"><h2>Points spread</h2></div>
           <p class="q" id="hs-q"></p>
           <div class="cols" id="hs" style="height:140px"></div><div class="xl" id="hs-x"></div>
+        </article>
+        <article class="card">
+          <div class="hd"><h2>What if the rules counted differently?</h2></div>
+          <p class="q" id="wi-q"></p>
+          <div id="wi"></div>
         </article>
         <article class="card">
           <div class="hd"><h2>Where the top 5 score</h2></div>
@@ -400,6 +417,42 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
         <div class="hd"><h2>Signal log</h2></div>
         <div class="scroll"><table class="stack" id="t-signals"><thead></thead><tbody></tbody></table></div>
         <div class="pager" id="pg-signals"></div>
+      </article>
+    </section>
+
+    <section class="grid view" id="v-sim" hidden style="align-items:start">
+      <article class="card c12">
+        <div class="hd"><h2>Simulate a launch</h2><input class="sel" id="sim-d" list="sim-l" style="min-width:min(420px,60vw);font-size:14px" aria-label="Drug group" placeholder="Type a drug"><datalist id="sim-l"></datalist></div>
+        <p class="q" id="sim-h" style="margin:0"></p>
+      </article>
+      <article class="card c6">
+        <div class="hd"><h2>Forecast: patterns and seasons</h2></div>
+        <p class="q" id="fc-q"></p><div id="fc"></div>
+        <p class="q" id="fc-d" style="margin-top:12px"></p>
+      </article>
+      <article class="card c6">
+        <div class="hd"><h2>Monte Carlo: will the gap still be open?</h2></div>
+        <p class="q" id="mc-q"></p><div id="mc"></div><div id="mc-s" style="margin-top:10px"></div>
+        <p class="note">Each run draws how long the shortage lasts (from resolved FDA shortages that lasted at least as long as this one so far) and when rivals enter (from earlier cases where a new generic followed a shortage). Assumptions, not a promise.</p>
+      </article>
+      <article class="card c12">
+        <div class="hd"><h2>Scenario planning: worst, base, best</h2></div>
+        <p class="q" id="sc-q"></p><div id="sc"></div>
+        <p class="note">Move the sliders to set each scenario. "Even share" = 1 divided by the number of companies selling. Claims are public-program claims (Medicare, Medicaid), not all US use, and not sales.</p>
+      </article>
+      <article class="card c7">
+        <div class="hd"><h2>Market attractiveness and competitive advantage</h2></div>
+        <p class="q" id="ge-q"></p><div id="ge"></div>
+      </article>
+      <article class="card c5">
+        <div class="hd"><h2>Set the matrix</h2></div>
+        <p class="q">How much each market factor counts (the % is this drug's value):</p><div id="ge-a"></div>
+        <p class="q" style="margin-top:12px">Your company's strengths (0 to 10):</p><div id="ge-v"></div>
+      </article>
+      <article class="card c12">
+        <div class="hd"><h2>Beyond supply: demand, ethics, environment</h2><span class="aib">Context sources</span></div>
+        <p class="q" id="cx-q"></p><div id="cx"></div>
+        <p class="note">Sources: CMS Medicare Part B, Part D and Medicaid Spending by Drug (latest year: 2024), WHO AWaRe 2025, WHO Essential Medicines List 2025, EPA hazardous waste P and U lists. Not on the case's approved source list. Matched by ingredient name. No price data is used.</p>
       </article>
     </section>
 
@@ -875,9 +928,10 @@ document.addEventListener('click', (e) => {
 
 function render() {
   compute(); header();
-  if (S.view === 'overview') { story(); changes(); insights(); worldMini(); map(); gap(); shortlist(); leaving(); crowding(); }
+  if (S.view === 'overview') { story(); ctxCard(); changes(); insights(); worldMini(); map(); gap(); shortlist(); leaving(); crowding(); }
   if (S.view === 'world') world();
-  if (S.view === 'opps') opps();
+  if (S.view === 'opps') { opps(); whatIf(); }
+  if (S.view === 'sim') simulate();
   if (S.view === 'short') shortages();
   if (S.view === 'comp') competition();
   if (S.view === 'signals') signals();
@@ -895,6 +949,8 @@ function showView(v, push) {
 let OPEN = null, LAST = null;
 function openGroup(id) {
   const r = D.groups.find((x) => x.id === id); if (!r) return;
+  SIM.id = id;            // the marked drug is the one the Simulate view runs
+  if (S.view === 'sim') setTimeout(simulate, 0);
   const cases = D.precedents.filter((c) => c.molecule === r.molecule && c.dosage_form_group === r.dosage_form_group).sort((a, b) => num(a.rank) - num(b.rank));
   const sh = D.shortages.filter((s) => s.gid === id && ['current', 'discontinuing'].includes(s.status_std));
   const f = (l, v) => v ? `<dt>${l}</dt><dd>${esc(v)}</dd>` : '';
@@ -907,6 +963,7 @@ function openGroup(id) {
       <div><b>${esc(r.n_holders_rx)}</b><span>active RX generic holders (average ${esc(r.holders_average)})</span></div>
       <div><b>${esc(r.fda_shortage_records)}</b><span>current FDA shortage records</span></div>
     </div>
+    <p style="margin:12px 0 0"><button class="ask-b" style="margin:0" data-simgo="${esc(r.id)}">Run the 3 simulations for this drug</button></p>
     <h3>Why these points <span style="font-weight:400;color:var(--mute)">(Inferred)</span></h3>
     <ul class="why">${r.parts.map((p) => `<li><b>${p.pts}</b><span>${esc(p.text)}</span></li>`).join('') || '<li><b>0</b><span>No rule applies.</span></li>'}</ul>
     <h3>Three competitor counts</h3>
@@ -970,6 +1027,20 @@ document.addEventListener('keydown', (e) => {
 });
 $('#scrim').addEventListener('click', closeGroup);
 $('#d-close').addEventListener('click', closeGroup);
+document.addEventListener('input', (e) => {
+  const t = e.target; if (!t.matches || !t.matches('input[type=range]')) return;
+  const b = t.parentElement.querySelector('b'); if (b) b.textContent = t.value;
+});
+document.addEventListener('change', (e) => {
+  const t = e.target; if (!t.matches) return;
+  if (t.matches('[data-w]')) { WT[t.dataset.w] = +t.value; reweigh(); page0(); render(); }
+  else if (t.matches('[data-s]')) { setSim(t.dataset.s, t.value); simulate(); }
+  else if (t.id === 'sim-d') { const v = t.value.split(' | '); const r = D.groups.find((g) => tc(g.molecule) === v[0] && (!v[1] || g.dosage_form_group === v[1])) || findGroup(v[0])[0]; if (r) { SIM.id = r.id; simulate(); } }
+});
+document.addEventListener('click', (e) => {
+  const sg = e.target.closest('[data-simgo]'); if (sg) { SIM.id = sg.dataset.simgo; closeGroup(); showView('sim', true); window.scrollTo({top: 0}); return; }
+  if (e.target.id === 'wi-r') { Object.assign(WT, W0); reweigh(); page0(); render(); }
+});
 window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
 const tip = $('#tip');
 document.addEventListener('mousemove', (e) => {
@@ -1075,8 +1146,158 @@ async function ask(q, sample) {
   $('#ask-f').addEventListener('submit', (e) => { e.preventDefault(); const q = $('#ask-q').value; $('#ask-q').value = ''; ask(q, sample); });
 }).catch(() => {});
 
+/* ---------- What-if rule weights (Opportunities) ---------- */
+const W0 = {change: 2, gap: 2, leaving: 1, entry: 1, holders: 2, simple: 1};
+const WT = {...W0};
+const maxPts = () => Object.values(WT).reduce((a, b) => a + b, 0);
+function reweigh() { D.groups.forEach((r) => { r.lp = r.parts.reduce((a, x) => a + (x.p ? Math.round(x.pts / W0[x.p.k] * WT[x.p.k]) : x.pts), 0); }); COLOR_RESET(); }
+function COLOR_RESET() { Object.keys(COLOR).forEach((k) => delete COLOR[k]); D.groups.slice().sort(ord).slice(0, 5).forEach((r, i) => { COLOR[r.id] = i; }); }
+function whatIf() {
+  const base = D.groups.slice().sort((a, b) => num(b.launch_potential) - num(a.launch_potential) || a.molecule.localeCompare(b.molecule)).slice(0, 5).map((r) => r.id);
+  const now = D.groups.slice().sort(ord).slice(0, 5), changed = now.filter((r) => !base.includes(r.id));
+  const same = Object.keys(W0).every((k) => WT[k] === W0[k]);
+  $('#wi-q').innerHTML = same ? 'Move a slider to change how much each rule counts. Every chart and list on the page updates.' :
+    `Max now <span class="ans">${maxPts()}</span> points (was 9). ${changed.length ? `<span class="ans">${changed.length}</span> new in the top 5: ${changed.map((r) => esc(shortName(r.molecule))).join(', ')}.` : 'The top 5 stays the same.'}`;
+  $('#wi').innerHTML = PARTS.map((p) => `<label class="sl"><span>${esc(p.name)}</span><input type="range" min="0" max="4" step="1" value="${WT[p.k]}" data-w="${p.k}" aria-label="${esc(p.name)} weight"><b>${WT[p.k]}</b></label>`).join('') + `<button class="linkb" id="wi-r" ${same ? 'hidden' : ''}>Back to the engine's weights</button>`;
+}
+
+/* ---------- Simulate: forecast, Monte Carlo, scenarios, GE matrix ---------- */
+const SIM = {id: '', ttm: 30, speed: 1, adv: {make: 5, port: 5, chan: 5, api: 5}, aw: {need: 2, gap: 2, rivals: 2, leave: 1, size: 2, growth: 1, ethic: 1, env: 1},
+  sc: {worst: {riv: 3, res: 6, g: -10, exit: 0}, base: {riv: 1, res: 18, g: 0, exit: 0}, best: {riv: 0, res: 36, g: 10, exit: 1}}};
+const CTX = () => D.ctxMap || {};
+const ctxOf = (r) => CTX()[r.id] || {};
+const rng = (seed) => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const hashS = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
+const qtl = (a, q) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(q * s.length))] : 0; };
+const YR = 3.15576e10;
+function durations() {
+  if (D._dur) return D._dur;
+  const seen = new Set(), out = [];
+  D.shortages.forEach((s) => { if (s.status_std !== 'resolved' || !s.ip || !s.ud) return; const k = s.gid + s.ip; if (seen.has(k)) return; seen.add(k); const y = (new Date(s.ud) - new Date(s.ip)) / YR; if (y > 0 && y < 20) out.push(y); });
+  return (D._dur = out);
+}
+function entryTimes(r) {
+  const own = D.precedents.filter((p) => p.molecule === r.molecule && p.dosage_form_group === r.dosage_form_group).map((p) => +p.years_to_entry).filter((x) => x > 0);
+  const all = D.precedents.map((p) => +p.years_to_entry).filter((x) => x > 0);
+  return {own, all};
+}
+function claims(r) { const c = ctxOf(r); let y = {}; try { y = JSON.parse(c.claims_years || '{}'); } catch (e) { y = {}; } return y; }
+function claimsNow(r) { const y = claims(r); return y['2024'] || 0; }
+function growth(r) { const y = claims(r), a = y['2020'], b = y['2024']; return a > 0 && b > 0 ? Math.pow(b / a, 0.25) - 1 : 0; }
+function monteCarlo(r) {
+  const N = 4000, rnd = rng(hashS(r.id)), dur = durations(), {own, all} = entryTimes(r);
+  const age = yes(r.on_fda_list) && r.shortage_first_posted ? Math.max(0, (new Date(D.meta.run_date) - new Date(r.shortage_first_posted)) / YR) : null;
+  const longer = age != null ? dur.filter((d) => d > age) : [];
+  const L = SIM.ttm / 12, h0 = num(r.n_holders_rx), g = growth(r), c0 = claimsNow(r);
+  const res = {open: 0, short: 0, riv12: 0, riv24: 0, rivals: [], window: [], cap: []};
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
+  for (let i = 0; i < N; i++) {
+    let rem = age == null ? 0 : longer.length ? pick(longer) - age : -Math.log(1 - rnd()) * (dur.length ? dur.reduce((a, b) => a + b, 0) / dur.length : 2);
+    const pool = own.length && rnd() < 0.5 ? own : all;
+    let t = (pool.length ? pick(pool) : 3) * (0.6 + rnd() * 0.8) / SIM.speed, n = 0, first = Infinity, k = 0;
+    while (t < L + 3 && k++ < 12) { if (t < L) n++; first = Math.min(first, t); t += (pool.length ? pick(pool) : 3) * (0.6 + rnd() * 0.8) / SIM.speed; }
+    if (first <= 1) res.riv12++; if (first <= 2) res.riv24++;
+    const leave = r.leaving && rnd() < 0.7 ? 1 : 0, rivals = Math.max(0, h0 + n - leave);
+    const shortAtLaunch = rem > L, gapOpen = shortAtLaunch && first > L;
+    if (shortAtLaunch) res.short++; if (gapOpen) res.open++;
+    res.rivals.push(rivals); res.window.push(Math.max(0, Math.min(rem, first) - L) * 12);
+    res.cap.push(c0 * Math.pow(1 + g, 2024 - 2024 + L + 1.5) / (rivals + 1));
+  }
+  Object.assign(res, {N, age, L, c0, g, h0, nDur: longer.length || dur.length, nOwn: own.length, nAll: all.length});
+  return res;
+}
+function histo(vals, bins, fmtX) {
+  const mx = Math.max(1, ...vals), w = mx / bins, c = Array(bins).fill(0); vals.forEach((v) => { c[Math.min(bins - 1, Math.floor(v / w))]++; });
+  const top = Math.max(1, ...c);
+  return `<div class="cols" style="height:110px">${c.map((v, i) => `<div class="cb" data-tip="${fmtX(i * w)} to ${fmtX((i + 1) * w)}: ${pct(v, vals.length)}% of runs"><i style="height:${v / top * 100}%;background:var(--acc)"></i></div>`).join('')}</div><div class="xl"><span>0</span><span style="margin-left:auto">${fmtX(mx)}</span></div>`;
+}
+function attract(r) {
+  const c = ctxOf(r), cl = claimsNow(r), all = D._clRank || (D._clRank = D.groups.map(claimsNow).filter((x) => x > 0).sort((a, b) => a - b));
+  const rank = cl > 0 ? all.filter((x) => x <= cl).length / all.length : 0, g = growth(r), h = num(r.n_holders_rx), avg = num(r.holders_average) || 4;
+  const f = {need: yes(r.on_fda_list) ? 1 : 0, gap: r.parts.some((x) => x.p && x.p.k === 'gap') ? 1 : 0, rivals: h >= 1 ? Math.max(0, Math.min(1, (avg - h + 1) / avg)) : 0.3,
+    leave: r.leaving ? 1 : 0, size: rank, growth: Math.max(0, Math.min(1, 0.5 + g * 5)), ethic: (c.eml_2025 === 'TRUE' ? 0.6 : 0) + (['Access', 'Reserve'].includes(c.aware_category) ? 0.4 : 0), env: c.epa_waste_code ? 0 : 1};
+  const wsum = Object.values(SIM.aw).reduce((a, b) => a + b, 0) || 1;
+  return {score: Object.keys(f).reduce((a, k) => a + f[k] * SIM.aw[k], 0) / wsum * 10, f};
+}
+function advantage(r, mine) {
+  const simple = r.parts.some((x) => x.p && x.p.k === 'simple') ? 1 : 0, cases = D.precedents.filter((p) => p.molecule === r.molecule);
+  const surv = cases.some((p) => num(p.entrant_package_codes) > 0) ? 1 : cases.length ? 0.4 : 0.5, dea = r.dea_schedule ? 0.3 : 1;
+  const u = mine ? SIM.adv : {make: 5, port: 5, chan: 5, api: 5};
+  const user = (u.make + u.port + u.chan + u.api) / 40;
+  return {score: (simple * 0.2 + surv * 0.15 + dea * 0.15 + user * 0.5) * 10, simple, surv, dea};
+}
+function scen(r, s) {
+  const L = SIM.ttm / 12, h = Math.max(0, num(r.n_holders_rx) + s.riv * Math.min(1, L / 2) - s.exit), c0 = claimsNow(r), g = (s.g === 0 ? growth(r) * 100 : s.g) / 100;
+  const share = 1 / (h + 1), cap = c0 * Math.pow(1 + g, L + 1.5) * share, win = Math.max(0, s.res - SIM.ttm);
+  return {h, share, cap, win, open: win > 0 && s.riv * Math.min(1, L / 2) < 1};
+}
+function simulate() {
+  const r = D.groups.find((x) => x.id === SIM.id) || D.groups.slice().sort(ord)[0]; if (!r) return;
+  SIM.id = r.id;
+  $('#sim-d').value = `${tc(r.molecule)} | ${r.dosage_form_group}`;
+  const c = ctxOf(r), mc = monteCarlo(r), A = attract(r), V = advantage(r, true);
+  $('#sim-h').innerHTML = `<span class="ans">${esc(shortName(r.molecule))}</span>, ${esc(r.dosage_form_group)}: ${r.lp} points, ${esc(r.n_holders_rx)} RX holders, ${yes(r.on_fda_list) ? `on the FDA shortage list since ${esc(r.shortage_first_posted || 'n/a')}` : 'not on the FDA shortage list'}. ${isReal(r) ? 'A real opening.' : ''} Click any drug on the dashboard to load it here.`;
+  // forecast + seasonality
+  const seen = new Set(), months = Array(12).fill(0), yrs = new Set();
+  D.shortages.forEach((s) => { if (!s.ip) return; const k = s.gid + s.ip; if (seen.has(k)) return; seen.add(k); const d = new Date(s.ip); if (isNaN(d)) return; months[d.getUTCMonth()]++; yrs.add(d.getUTCFullYear()); });
+  const ny = Math.max(1, yrs.size), avg = months.reduce((a, b) => a + b, 0) / 12, peak = months.indexOf(Math.max(...months)), MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const start = new Date(D.meta.run_date).getUTCMonth() + 1;
+  const next = Array.from({length: 12}, (_, i) => (start + i) % 12);
+  $('#fc-q').innerHTML = `New FDA shortage postings peak in <span class="ans">${MN[peak]}</span> (${Math.round(months[peak] / (avg || 1) * 100)}% of an average month), over ${ny} years of records. Expected next 12 months, by month:`;
+  const top = Math.max(1, ...months);
+  $('#fc').innerHTML = `<div class="cols" style="height:110px">${next.map((m) => `<div class="cb" data-tip="${MN[m]}: about ${(months[m] / ny).toFixed(1)} new shortage postings a year (seasonal pattern, not a promise)"><i style="height:${months[m] / top * 100}%;background:${m === peak ? 'var(--acc)' : 'var(--gray)'}"></i></div>`).join('')}</div><div class="xl">${next.map((m) => `<span>${MN[m][0]}</span>`).join('')}</div>`;
+  $('#fc-d').innerHTML = `For this drug: a new rival in 12 months in <span class="ans">${pct(mc.riv12, mc.N)}%</span> of runs, in 24 months in <span class="ans">${pct(mc.riv24, mc.N)}%</span>. Pattern from ${mc.nOwn ? `${mc.nOwn} earlier cases of this drug and ` : ''}${mc.nAll} earlier cases where a new generic followed a shortage.`;
+  // monte carlo
+  $('#mc-q').innerHTML = `In <span class="ans">${pct(mc.open, mc.N)}%</span> of ${fmt(mc.N)} runs the gap is still open when you launch in ${SIM.ttm} months (shortage still on and no new rival). Median rivals at launch: <span class="ans">${qtl(mc.rivals, 0.5)}</span> (10% to 90%: ${qtl(mc.rivals, 0.1)} to ${qtl(mc.rivals, 0.9)}).`;
+  $('#mc').innerHTML = `<p class="note" style="margin:0 0 4px">Months the gap stays open after your launch</p>${histo(mc.window, 12, (v) => Math.round(v) + ' mo')}` +
+    (mc.c0 ? `<p class="note" style="margin:12px 0 4px">Claims a year you could serve (your even share): 10% <b>${fmt(Math.round(qtl(mc.cap, 0.1)))}</b>, median <b>${fmt(Math.round(qtl(mc.cap, 0.5)))}</b>, 90% <b>${fmt(Math.round(qtl(mc.cap, 0.9)))}</b>. From ${fmt(mc.c0)} public-program claims in 2024.</p>` : '<p class="note">No CMS claims matched this drug, so no volume result.</p>');
+  $('#mc-s').innerHTML = slider('ttm', 'Your time to market (months)', 6, 60, 1, SIM.ttm) + slider('speed', 'Rival speed (x the past cases)', 0.5, 2, 0.1, SIM.speed);
+  // scenarios
+  const S3 = ['worst', 'base', 'best'].map((k) => [k, scen(r, SIM.sc[k])]);
+  $('#sc-q').innerHTML = `Base case: <span class="ans">${S3[1][1].h.toFixed(1)}</span> rivals at launch and a <span class="ans">${Math.round(S3[1][1].share * 100)}%</span> even share${claimsNow(r) ? ` of about ${fmt(Math.round(S3[1][1].cap))} claims a year` : ''}. ${S3[1][1].open ? 'The gap is still open at launch.' : 'The gap is closed by launch.'}`;
+  $('#sc').innerHTML = `<div class="sc3">${S3.map(([k, x]) => `<div class="sc ${k}"><b>${k[0].toUpperCase() + k.slice(1)}</b>
+    ${slider('sc.' + k + '.riv', 'New rivals in 2 years', 0, 6, 1, SIM.sc[k].riv)}${slider('sc.' + k + '.res', 'Shortage lasts (months)', 0, 60, 3, SIM.sc[k].res)}
+    ${slider('sc.' + k + '.g', 'Demand growth a year (%, 0 = data)', -30, 30, 5, SIM.sc[k].g)}${slider('sc.' + k + '.exit', 'Companies leaving', 0, 3, 1, SIM.sc[k].exit)}
+    <dl class="facts" style="margin-top:8px"><dt>Rivals at launch</dt><dd>${x.h.toFixed(1)}</dd><dt>Even share</dt><dd>${Math.round(x.share * 100)}%</dd><dt>Claims a year</dt><dd>${claimsNow(r) ? fmt(Math.round(x.cap)) : 'no data'}</dd><dt>Open window after launch</dt><dd>${x.win} months</dd></dl></div>`).join('')}</div>`;
+  // GE matrix
+  const pts = D.groups.filter((g) => isReal(g) && g.id !== r.id).map((g) => ({g, a: attract(g).score, v: advantage(g, false).score}));
+  const Wd = 340, Hd = 300, P = 30, X = (v) => P + v / 10 * (Wd - P - 8), Y = (v) => Hd - P - v / 10 * (Hd - P - 8);
+  const zone = (a, v) => (a + v) >= 13 ? 'Invest and grow' : (a + v) >= 8 ? 'Selective' : 'Harvest or skip';
+  const cell = (i, j) => { const s = i + j; return s >= 3 ? 'var(--accl)' : s === 2 ? 'var(--card2)' : 'var(--grayl)'; };
+  $('#ge-q').innerHTML = `Attractiveness <span class="ans">${A.score.toFixed(1)}</span> of 10, your advantage <span class="ans">${V.score.toFixed(1)}</span> of 10: <span class="ans">${zone(A.score, V.score)}</span>. Grey dots: the other real openings, with your sliders at the middle.`;
+  $('#ge').innerHTML = `<svg viewBox="0 0 ${Wd} ${Hd}" width="100%" role="img" aria-label="Market attractiveness and competitive advantage matrix">
+    ${[0, 1, 2].map((i) => [0, 1, 2].map((j) => `<rect x="${X(i * 10 / 3) + 1}" y="${Y((j + 1) * 10 / 3) + 1}" width="${X(10 / 3) - X(0) - 2}" height="${Y(0) - Y(10 / 3) - 2}" rx="6" fill="${cell(i, j)}"/>`).join('')).join('')}
+    <text x="${X(9.9)}" y="${Y(9.6)}" text-anchor="end" style="fill:var(--acc);font-weight:600">Invest</text><text x="${X(0.2)}" y="${Y(0.3)}">Skip</text>
+    ${pts.map((p) => `<circle cx="${X(p.v)}" cy="${Y(p.a)}" r="5" fill="var(--gray)" data-g="${esc(p.g.id)}" data-tip="${esc(shortName(p.g.molecule))}: attractiveness ${p.a.toFixed(1)}, advantage ${p.v.toFixed(1)}" style="cursor:pointer"/>`).join('')}
+    <circle cx="${X(V.score)}" cy="${Y(A.score)}" r="11" fill="${color(r) || 'var(--d0)'}" stroke="var(--card)" stroke-width="3"/><text x="${X(V.score) + 14}" y="${Y(A.score) + 4}" style="font-weight:600;fill:var(--ink)">${esc(shortName(r.molecule).slice(0, 20))}</text>
+    <text x="${(Wd + P) / 2}" y="${Hd - 6}" text-anchor="middle">Competitive advantage (yours)</text><text x="10" y="${Hd / 2}" transform="rotate(-90 10 ${Hd / 2})" text-anchor="middle">Market attractiveness</text></svg>`;
+  const AWN = {need: 'Shortage need', gap: 'Gap open', rivals: 'Few rivals', leave: 'Supply leaving', size: 'Claims volume', growth: 'Claims growth', ethic: 'Essential / stewardship', env: 'No hazardous waste'};
+  $('#ge-a').innerHTML = Object.keys(SIM.aw).map((k) => slider('aw.' + k, `${AWN[k]} (${Math.round(A.f[k] * 100)}%)`, 0, 3, 1, SIM.aw[k])).join('');
+  $('#ge-v').innerHTML = slider('adv.make', 'You can make this form', 0, 10, 1, SIM.adv.make) + slider('adv.port', 'Related products in your portfolio', 0, 10, 1, SIM.adv.port) + slider('adv.chan', 'Hospital and GPO access', 0, 10, 1, SIM.adv.chan) + slider('adv.api', 'Ingredient (API) supply secured', 0, 10, 1, SIM.adv.api) +
+    `<p class="note">From data: simple form ${V.simple ? 'yes' : 'no'}, earlier entrant still on the market ${V.surv === 1 ? 'yes' : V.surv === 0.4 ? 'no' : 'no case'}, DEA schedule ${r.dea_schedule ? esc(r.dea_schedule) : 'none'}.</p>`;
+  // context
+  const y = claims(r), ys = Object.keys(y).sort(), mx = Math.max(1, ...ys.map((k) => y[k]));
+  $('#cx-q').innerHTML = ys.length ? `Public-program claims (Medicare Part B, Part D, Medicaid): <span class="ans">${fmt(y['2024'] || 0)}</span> in 2024, ${growth(r) >= 0 ? 'up' : 'down'} <span class="ans">${Math.abs(Math.round(growth(r) * 100))}%</span> a year since 2020. All forms of the ingredient.` : 'No CMS claims matched this drug (matched by ingredient name).';
+  $('#cx').innerHTML = (ys.length ? `<div class="cols" style="height:90px">${ys.map((k) => `<div class="cb" data-tip="${k}: ${fmt(y[k])} claims">${`<em>${fmt(y[k])}</em>`}<i style="height:${y[k] / mx * 100}%;background:var(--acc)"></i></div>`).join('')}</div><div class="xl">${ys.map((k) => `<span>${k}</span>`).join('')}</div>` : '') +
+    `<dl class="facts" style="margin-top:12px"><dt>Ethics: WHO Essential Medicine</dt><dd>${c.eml_2025 === 'TRUE' ? 'Yes, on the 2025 list (access matters)' : c.eml_2025 === 'FALSE' ? 'Not found on the 2025 list' : 'no data'}</dd>
+    <dt>Ethics: antibiotic stewardship</dt><dd>${c.aware_category ? `WHO AWaRe ${esc(c.aware_category)} (${esc(c.aware_class)})${c.aware_category === 'Reserve' ? ': last resort, sell with stewardship' : c.aware_category === 'Watch' ? ': higher resistance risk' : ''}` : 'Not an antibiotic in AWaRe'}</dd>
+    <dt>Environment: disposal</dt><dd>${c.epa_waste_code ? `EPA hazardous waste ${esc(c.epa_waste_code)} (${esc(c.epa_substance)}): unused drug needs hazardous-waste disposal` : 'Not on the EPA P or U list (name match)'}</dd>
+    <dt>Medicare Part B 2024</dt><dd>${c.partb_claims_2024 ? `${fmt(c.partb_claims_2024)} claims, ${fmt(c.partb_benes_2024)} patients` : 'no data'}</dd>
+    <dt>Medicaid 2024</dt><dd>${c.medicaid_claims_2024 ? `${fmt(c.medicaid_claims_2024)} claims` : 'no data'}</dd></dl>`;
+}
+function slider(k, label, min, max, step, v) { return `<label class="sl"><span>${esc(label)}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-s="${k}" aria-label="${esc(label)}"><b>${v}</b></label>`; }
+function setSim(k, v) { const p = k.split('.'); let o = SIM; while (p.length > 1) o = o[p.shift()]; o[p[0]] = +v; }
+function ctxCard() {
+  const real = VIEW.filter(isReal), cx = real.map(ctxOf);
+  const withCl = real.filter((r) => claimsNow(r) > 0), eml = cx.filter((c) => c.eml_2025 === 'TRUE').length, epa = cx.filter((c) => c.epa_waste_code).length;
+  const aw = count(cx.filter((c) => c.aware_category), (c) => c.aware_category), grow = withCl.filter((r) => growth(r) > 0).length;
+  $('#ctx-q').innerHTML = real.length ? `Of the <span class="ans">${real.length}</span> real openings, <span class="ans">${eml}</span> are WHO essential medicines and <span class="ans">${withCl.length}</span> have public-program claims; claims grow for ${grow} of those. Context sources, not on the case's approved list.` : 'No real opening in this filter.';
+  $('#ctx').innerHTML = [['Essential medicine (WHO 2025)', eml, real.length], ['Have claims data (CMS)', withCl.length, real.length], ['Claims growing since 2020', grow, withCl.length], ['Hazardous waste (EPA)', epa, real.length]].map(([l, n, d]) => `<div><span class="k">${esc(l)}</span><b>${n}<small style="font-size:13px;color:var(--mute)"> of ${d}</small></b></div>`).join('') +
+    `<div><span class="k">Antibiotic stewardship (WHO AWaRe)</span>${aw.length ? aw.map(([k, v]) => `<em>${esc(k)} ${v}</em>`).join(' · ') : '<em>no antibiotic among them</em>'}</div>`;
+}
+
 const opt = (p) => getJSON(p).catch(() => null);
-Promise.all([getJSON('data/meta.json'), getJSON('data/groups.json'), getJSON('data/precedents.json'), getJSON('data/shortages.json'), opt('data/insights.json'), opt('data/radar.json'), opt('data/world.json'), opt('data/changes.json')]).then(([meta, g, pr, sh, ins, rad, wld, chg]) => {
+Promise.all([getJSON('data/meta.json'), getJSON('data/groups.json'), getJSON('data/precedents.json'), getJSON('data/shortages.json'), opt('data/insights.json'), opt('data/radar.json'), opt('data/world.json'), opt('data/changes.json'), opt('data/context.json')]).then(([meta, g, pr, sh, ins, rad, wld, chg, ctx]) => {
   D.meta = meta; D.changes = chg;
   D.insights = ins ? unpack(ins) : []; D.radar = rad ? unpack(rad) : []; D.world = wld;
   D.groups = unpack(g).map((r) => ({...r, id: r.molecule + '|' + r.dosage_form_group, lp: num(r.launch_potential), parts: parts(r.launch_potential_why),
@@ -1086,6 +1307,8 @@ Promise.all([getJSON('data/meta.json'), getJSON('data/groups.json'), getJSON('da
   D.groups.forEach((r) => { r.y = yes(r.on_fda_list) ? yrs(r.shortage_first_posted) : null; });
   D.groups.slice().sort(ord).slice(0, 5).forEach((r, i) => { COLOR[r.id] = i; });
   D.precedents = unpack(pr);
+  D.ctxMap = {}; (ctx ? unpack(ctx) : []).forEach((c) => { D.ctxMap[c.molecule + '|' + c.dosage_form_group] = c; });
+  $('#sim-l').innerHTML = D.groups.slice().sort(ord).map((r) => `<option value="${esc(tc(r.molecule) + ' | ' + r.dosage_form_group)}">`).join('');
   D.shortages = unpack(sh).filter((s) => s.group_molecule).map((s) => ({...s, gid: s.group_molecule + '|' + s.group_form, ud: usDate(s.update_date), dd: usDate(s.discontinued_date), ip: usDate(s.initial_posting_date)}));
   const classes = [...new Set(D.groups.flatMap((r) => r.classes))].sort();
   $('#f-class').insertAdjacentHTML('beforeend', classes.map((c) => `<option>${esc(c)}</option>`).join(''));

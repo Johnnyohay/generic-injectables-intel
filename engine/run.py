@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import adapt, ai, companies, dq, join, radar, raw, signals
+from . import adapt, ai, companies, context, dq, join, radar, raw, signals
 from .config import DATA_DIR, active_areas, config_files_hash, enabled_sources, load, scope_hash
 
 
@@ -195,7 +195,15 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
 
     # Owner rule (Dec 14): refresh on change. Rebuild, write BigQuery and start the AI run + dashboard export only
     # when a source (FDA or radar), the config or the engine code changed since the last complete build.
+    # context sources (claims, ethics, environment; owner decision Dec 14): cached, never block the run
+    ctx_log, ctx_files = [], {}
+    if not offline and (cfg["rules"].get("context") or {}).get("enabled"):
+        ctx_files = context.fetch(cfg, data_dir / "context", ctx_log)
+        for name, status in ctx_log:
+            print(f"context {name}: {status}")
     build_sig = _signature(state, files)
+    if ctx_files:
+        build_sig["_context"] = context.signature(ctx_files)
     changed = sorted(k for k in build_sig if build_sig.get(k) != (state.get("_built") or {}).get(k))
     if not offline and not os.environ.get("FORCE_SOURCES", "").strip() and not changed:
         print("No change at any source, in the config or in the code since the last build: nothing to refresh.")
@@ -223,6 +231,11 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
                                        radar.load(files[rsrc[0]], "sectors.json"), rsrc[1])
         joined["molecule_summary"] = radar.combine(ms)
         joined["radar_mentions"] = mentions
+    if ctx_files:
+        try:
+            joined["context_drug"] = context.build(joined["molecule_summary"], ctx_files)
+        except Exception as e:  # noqa: BLE001  context never stops the run
+            print(f"::warning::context sources not built: {type(e).__name__}: {e}")
 
     # The AI analyst runs in its own workflow after this run (owner decision Dec 14): python -m engine.analyst_run
 

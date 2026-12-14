@@ -134,6 +134,7 @@ def main():
     dq, info_rows, metrics = rows(sh, "dq_report"), rows(sh, "run_info"), rows(sh, "run_metrics")
     ins, geo, mentions = rows_or_empty(sh, "ai_insights"), rows_or_empty(sh, "radar_geo"), rows_or_empty(sh, "radar_mentions")
     ins.sort(key=lambda r: float(r.get("rank") or 0))
+    ctx = rows_or_empty(sh, "context_drug")         # claims, ethics, environment (context sources)
     linked = {}
     for m in mentions:
         linked.setdefault(m.get("story_id"), set()).add(m.get("molecule", ""))
@@ -196,6 +197,9 @@ def main():
         "radar.json": pack(geo, GEO_COLS),
         "meta.json": meta,
         "changes.json": changes(sh),
+        "context.json": pack(ctx, ["molecule", "dosage_form_group", "partb_claims_2024", "partb_benes_2024", "partb_spending_2024",
+                                   "partb_claims_cagr_20_24", "partd_claims_2024", "medicaid_claims_2024", "claims_years",
+                                   "aware_category", "aware_class", "eml_2025", "epa_waste_code", "epa_substance", "context_sources"]),
     }
     OUT.mkdir(exist_ok=True)
     for name, obj in out.items():

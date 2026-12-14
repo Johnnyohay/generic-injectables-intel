@@ -89,6 +89,19 @@ ai:
 # Dec 14), never inside it. That workflow sets OLLAMA_READY=1 when the model answers.
 # 4B, not 9B: the runner has no GPU. The fact pack is kept short (about 1,900 tokens) for speed.
 # Other free options (need a free key): groq (GROQ_API_KEY), gemini (GEMINI_API_KEY). GitHub Models is retired.
+# Context sources (owner decision Dec 14): claims, ethics, environment. NOT on the case's approved list.
+# Labels and simulation inputs only: no effect on scope, joins, points or signals. See engine/context.py.
+context:
+  enabled: true
+  cache_days: 7
+  cms_catalog: https://data.cms.gov/data.json
+  cms_partb_title: Medicare Part B Spending by Drug
+  cms_partd_title: Medicare Part D Spending by Drug
+  cms_medicaid_title: Medicaid Spending by Drug
+  who_aware_xlsx: https://iris.who.int/bitstreams/a8c53afc-fa43-4883-9a59-21a9e069f40c/download
+  who_eml_pdf: https://iris.who.int/bitstreams/17642505-ecd3-4940-a691-4f1dfa0d835a/download
+  epa_261_33_xml: https://www.ecfr.gov/api/versioner/v1/full/2026-12-01/title-40.xml?part=261&section=261.33
+
 analyst:
   enabled: true
   provider: ollama               # ollama (free, no key), groq or gemini (free key), xai or anthropic (paid)

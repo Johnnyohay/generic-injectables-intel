@@ -9,7 +9,7 @@ import pandas as pd
 
 MACHINE_TABS = ["molecule_summary", "package", "product", "application", "shortage_fda", "label_facts",
                 "run_info", "run_metrics", "dq_report", "reconciliation", "recall", "radar_mentions", "precedents", "ingredient_key_review",
-                "ai_insights", "radar_geo"]
+                "ai_insights", "radar_geo", "context_drug"]
 HUMAN_TABS = {
     "company_map": ["clean_name", "canonical_name", "suggested_by", "status", "approved_by", "approved_on", "note"],
     # Owner decision Dec 9: ASHP is entered by hand only (no API, no scraping, no copied text).

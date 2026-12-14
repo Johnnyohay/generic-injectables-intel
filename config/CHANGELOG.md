@@ -4,6 +4,14 @@ Every change to `config/*.yaml` needs an entry here: date, what changed, why, an
 config hash (`python -c "from engine.config import config_files_hash as h; print(h())"`).
 A test fails when the current hash is not listed. Newest entry first.
 
+## 2026-12-14 (e): context sources for claims, ethics and environment (owner decision)
+- rules.yaml context: CMS Medicare Part B, Part D and Medicaid Spending by Drug (claims, beneficiaries, units, total
+  spending; no per-unit price), WHO AWaRe 2025, WHO Essential Medicines List 2025, EPA hazardous waste P and U lists
+  (40 CFR 261.33). NOT on the case's approved list: shown as context and used as simulation inputs only; no effect
+  on scope, joins, points or signals (not in the scope hash). Table context_drug. NIOSH hazardous drugs list not
+  added: cdc.gov refuses automated downloads.
+- config hash: 1da5308f02d0
+
 ## 2026-12-14 (d): repo made public (owner decision)
 - Comments only: the owner's first name replaced by "owner" in rules.yaml and sources.yaml. No rule changed.
 - config hash: c2b4e2b7976e
