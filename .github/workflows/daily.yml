@@ -3,7 +3,12 @@ name: daily-intelligence-run
 on:
   schedule:
     - cron: "17 11 * * *"     # once a day, 11:17 UTC (6:17 AM Boston in winter)
-  workflow_dispatch: {}        # "Run workflow" button for a manual run
+  workflow_dispatch:            # "Run workflow" button for a manual run
+    inputs:
+      force_sources:
+        description: "Resync: download these sources even if unchanged (all, or ids: ndc, shortages_fda, orange_book, drugs_at_fda, ndc_excluded)"
+        required: false
+        default: ""
 
 permissions:
   contents: write              # to commit the daily snapshot (the engine's memory)
@@ -35,6 +40,7 @@ jobs:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           SHEET_ID: ${{ secrets.SHEET_ID }}
           BQ_DATASET: intel                 # BigQuery copy of every table (engine/bq.py)
+          FORCE_SOURCES: ${{ inputs.force_sources }}    # resync on request; empty on the daily schedule
           OPENFDA_API_KEY: ${{ secrets.OPENFDA_API_KEY }}     # optional
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }} # optional, only if ai.enabled
           GH_TOKEN: ${{ github.token }}     # G1: restore the previous day's raw from release raw-archive

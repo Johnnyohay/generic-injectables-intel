@@ -6,6 +6,7 @@
                                        # taken from the folder name (data/raw/2026-12-04) or --date
 """
 import argparse
+import os
 import json
 import shutil
 import time
@@ -52,7 +53,9 @@ def _fetch(srcs, raw_root: Path, offline: bool, state: dict, today: str, log: li
                 version = raw.probe(src)
                 old = state.get(sid) if isinstance(state.get(sid), dict) else {}
                 cached = cache_root / sid
-                if version and old.get("version") == version and cached.is_dir() and any(cached.iterdir()):
+                force = {x.strip() for x in os.environ.get("FORCE_SOURCES", "").split(",") if x.strip()}
+                if ("all" not in force and sid not in force) and version and old.get("version") == version \
+                        and cached.is_dir() and any(cached.iterdir()):
                     d.mkdir(parents=True, exist_ok=True)
                     for f in cached.iterdir():
                         shutil.copy2(f, d / f.name)
