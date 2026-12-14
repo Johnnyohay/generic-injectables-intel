@@ -124,7 +124,8 @@ def pack(recs, cols):
 
 
 def main():
-    info = json.loads(KEY.read_text())
+    # in GitHub (analyst.yml) the key comes from the secret; on the Mac from the file outside the repo
+    info = json.loads(os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON") or KEY.read_text())
     creds = service_account.Credentials.from_service_account_info(
         info, scopes=["https://www.googleapis.com/auth/bigquery.readonly"])
     sh = bigquery.Client(project=info["project_id"], credentials=creds)

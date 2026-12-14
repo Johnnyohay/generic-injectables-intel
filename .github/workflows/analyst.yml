@@ -46,10 +46,14 @@ jobs:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           BQ_DATASET: intel
         run: python -m engine.analyst_run
-      - name: Commit the story tags and the points file
+      - name: Export the dashboard data from BigQuery (owner rule Dec 14: the dashboard follows every data update)
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: python dashboard/build_data.py
+      - name: Commit the story tags, the points file and the dashboard data
         run: |
           git config user.name "intelligence-bot"
           git config user.email "intelligence-bot@users.noreply.github.com"
-          git add data/snapshots
+          git add data/snapshots dashboard/data
           git diff --cached --quiet || git commit -m "AI analyst $(date -u +%F)"
           git pull --rebase -q && git push
