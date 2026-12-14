@@ -336,3 +336,17 @@ def test_context_name_keys():
     assert context.key("PIPERACILLIN SODIUM; TAZOBACTAM SODIUM") == "PIPERACILLIN|TAZOBACTAM"
     assert context.base("Vancomycin HCl") == "VANCOMYCIN"
     assert context.base("CALCIUM GLUCONATE") == "CALCIUM GLUCONATE"     # a cation first word is kept
+
+
+def test_license_levels():
+    import pandas as pd
+    from engine import context
+    row = lambda m, dea="", cls="": next(pd.DataFrame([{"molecule": m, "dosage_form_group": "x", "dea_schedule": dea,
+                                                         "therapeutic_classes": cls}]).itertuples())
+    ip = {"NEWDRUG": {"patents": {("123", "2031-01-01", True)}, "excl": set()}}
+    assert context.licenses(row("SUFENTANIL", "CII"), "SUFENTANIL", {}, "2026-12-14")["license_level"] == "high"
+    assert context.licenses(row("LORAZEPAM", "CIV"), "LORAZEPAM", {}, "2026-12-14")["license_level"] == "medium"
+    assert context.licenses(row("TECHNETIUM TC-99M SESTAMIBI"), "X", {}, "2026-12-14")["license_level"] == "high"
+    r = context.licenses(row("NEWDRUG"), "NEWDRUG", ip, "2026-12-14")
+    assert r["license_level"] == "high" and r["license_until"] == "2031-01-01"
+    assert context.licenses(row("WATER"), "WATER", {}, "2026-12-14")["license_level"] == "low"

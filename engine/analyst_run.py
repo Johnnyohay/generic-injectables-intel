@@ -15,6 +15,7 @@ from . import analyst, bq, radar
 from .config import DATA_DIR, enabled_sources, load
 
 READ = ["molecule_summary", "shortage_fda", "radar_mentions"]
+OPTIONAL = ["context_drug"]          # license levels (Dec 14); missing on the first run
 
 
 def read_tables(c) -> dict:
@@ -23,6 +24,12 @@ def read_tables(c) -> dict:
     for t in READ:
         rows = c.query(f"SELECT * FROM `{bq._ds(c)}.{t}`").result()
         out[t] = pd.DataFrame([{k: "" if v is None else str(v) for k, v in r.items()} for r in rows])
+    for t in OPTIONAL:
+        try:
+            rows = c.query(f"SELECT molecule, dosage_form_group, license_level, license_barriers FROM `{bq._ds(c)}.{t}`").result()
+            out[t] = pd.DataFrame([{k: "" if v is None else str(v) for k, v in r.items()} for r in rows])
+        except Exception as e:  # noqa: BLE001
+            print(f"{t} not read: {type(e).__name__}")
     return out
 
 

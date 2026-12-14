@@ -233,7 +233,9 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
         joined["radar_mentions"] = mentions
     if ctx_files:
         try:
-            joined["context_drug"] = context.build(joined["molecule_summary"], ctx_files)
+            ob = files.get("orange_book") or []
+            joined["context_drug"] = context.build(joined["molecule_summary"], {**ctx_files, "today": today,
+                                                   "ob_zip": next((f for f in ob if str(f).endswith(".zip")), None)})
         except Exception as e:  # noqa: BLE001  context never stops the run
             print(f"::warning::context sources not built: {type(e).__name__}: {e}")
 

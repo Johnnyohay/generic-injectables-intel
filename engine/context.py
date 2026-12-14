@@ -24,7 +24,12 @@ COLUMNS = ["molecule", "dosage_form_group", "match_key",
            "partb_claims_2024", "partb_benes_2024", "partb_spending_2024", "partb_claims_2020", "partb_claims_cagr_20_24",
            "partd_claims_2024", "medicaid_claims_2024", "medicaid_spending_2024", "claims_years",
            "paid_per_claim_2024", "paid_per_claim_2020", "aware_category", "aware_class", "eml_2025", "epa_waste_code", "epa_substance",
+           "license_level", "license_barriers", "license_until",
            "context_sources", "context_note"]
+BLOCKING_EXCL = {"NCE", "ODE", "ODE*", "PC", "CGT", "GAIN", "PED"}   # block or delay a generic; others are labeling
+RADIO = re.compile(r"TECHNETIUM|FLUDEOXYGLUCOSE|GALLIUM|INDIUM|THALLOUS|RUBIDIUM|LUTETIUM|XENON|SAMARIUM|STRONTIUM CHLORIDE SR|"
+                   r"RADIUM|IOBENGUANE I|SODIUM IODIDE I|FLORBETA|FLUTEMETAMOL|PIFLUFOLASTAT|FLUCICLOVINE|AMMONIA N|CHOLINE C|"
+                   r"\bF[ -]?18\b|\bTC[ -]?99M\b|\bGA[ -]?68\b|\bCU[ -]?64\b|\bZR[ -]?89\b")
 SALTS = {"HYDROCHLORIDE", "HCL", "DIHYDROCHLORIDE", "SODIUM", "SOD", "POTASSIUM", "SULFATE", "MESYLATE", "CITRATE",
          "TARTRATE", "BITARTRATE", "PHOSPHATE", "ACETATE", "SUCCINATE", "MALEATE", "FUMARATE", "BROMIDE", "LACTATE",
          "DISODIUM", "MONOHYDRATE", "DIHYDRATE", "TRIHYDRATE", "ANHYDROUS", "HYCLATE", "TROMETHAMINE", "MEGLUMINE",
@@ -167,11 +172,77 @@ def fetch(cfg: dict, folder: Path, log: list) -> dict:
     }
 
 
+def _date(t):
+    try:
+        return pd.to_datetime(t, format="%b %d, %Y").date().isoformat()
+    except (ValueError, TypeError):
+        return ""
+
+
+def orange_book_ip(ob_zip, today: str) -> dict:
+    """match key -> {'patents': [(no, date, substance)], 'excl': [(code, date)]}, unexpired, injectable products only."""
+    import zipfile
+    out = {}
+    if not ob_zip or not Path(ob_zip).exists():
+        return out
+    z = zipfile.ZipFile(ob_zip)
+    rd = lambda n: pd.read_csv(io.BytesIO(z.read(next(x for x in z.namelist() if x.lower().endswith(n)))), sep="~", dtype=str).fillna("")
+    prod, pat, exc = rd("products.txt"), rd("patent.txt"), rd("exclusivity.txt")
+    prod = prod[prod["DF;Route"].str.upper().str.contains("INJECT")]
+    keymap = {}
+    for r in prod.itertuples():
+        keymap.setdefault((r.Appl_Type, r.Appl_No, r.Product_No), key(r.Ingredient, sep=r";"))
+    for r in pat.itertuples():
+        k, d = keymap.get((r.Appl_Type, r.Appl_No, r.Product_No)), _date(r.Patent_Expire_Date_Text)
+        if k and d > today and r.Delist_Flag != "Y":
+            out.setdefault(k, {"patents": set(), "excl": set()})["patents"].add((r.Patent_No, d, r.Drug_Substance_Flag == "Y"))
+    for r in exc.itertuples():
+        k, d = keymap.get((r.Appl_Type, r.Appl_No, r.Product_No)), _date(r.Exclusivity_Date)
+        if k and d > today:
+            out.setdefault(k, {"patents": set(), "excl": set()})["excl"].add((r.Exclusivity_Code, d))
+    return out
+
+
+def licenses(r, k: str, ip: dict, today: str) -> dict:
+    """How hard the licenses and permits are to work with this drug: high, medium or low, with the reasons.
+    From Orange Book patents and exclusivities, the DEA schedule, radioactive ingredients and cancer-drug handling."""
+    bars, level, until = [], 0, ""
+    six = (pd.Timestamp(today) + pd.Timedelta(days=183)).date().isoformat()
+    dea = str(getattr(r, "dea_schedule", "") or "").upper()
+    if "CII" in dea.split("; ") or dea.strip() == "CII":
+        bars.append("DEA Schedule II: DEA registration and a yearly DEA production quota"); level = 2
+    elif dea:
+        bars.append(f"DEA {dea}: DEA registration and security rules"); level = max(level, 1)
+    if RADIO.search(str(r.molecule).upper()):
+        bars.append("Radioactive: NRC or state radioactive materials license"); level = 2
+    x = ip.get(k, {})
+    subs = sorted(p for p in x.get("patents", ()) if p[2])
+    other = sorted(p for p in x.get("patents", ()) if not p[2])
+    if subs:
+        bars.append(f"Drug substance patent {subs[-1][0]} until {subs[-1][1]}: needs a license or a patent challenge"); level = 2
+        until = max(until, subs[-1][1])
+    if other:
+        bars.append(f"{len(other)} product or use patent(s), last until {other[-1][1]}: design around, carve out or license")
+        level = max(level, 1); until = max(until, other[-1][1])
+    block = sorted(e for e in x.get("excl", ()) if e[0].split("-")[0] in BLOCKING_EXCL)
+    if block:
+        last = block[-1]
+        bars.append(f"Exclusivity {last[0]} until {last[1]}: no generic approval before then")
+        level = max(level, 2 if last[1] > six else 1); until = max(until, last[1])
+    elif x.get("excl"):
+        bars.append("Labeling exclusivity only: a label carve-out may be needed"); level = max(level, 1)
+    if "Oncology" in str(getattr(r, "therapeutic_classes", "")):
+        bars.append("Cancer drug: hazardous-drug handling and containment (USP 800)"); level = max(level, 1)
+    return {"license_level": ["low", "medium", "high"][level], "license_barriers": "; ".join(bars), "license_until": until}
+
+
 def build(ms: pd.DataFrame, files: dict) -> pd.DataFrame:
     pb = claims(files["partb"], "pb_", False)
     pd_ = claims(files["partd"], "pd_", True)
     mc = claims(files["medicaid"], "mc_", True)
     aw, ep, eml = aware(files["aware"]), epa(files["epa"]), eml_text(files["eml"])
+    today = files.get("today") or pd.Timestamp.utcnow().date().isoformat()
+    ip = orange_book_ip(files.get("ob_zip"), today)
     rows = []
     for r in ms.itertuples():
         k = key(r.molecule)
@@ -198,6 +269,7 @@ def build(ms: pd.DataFrame, files: dict) -> pd.DataFrame:
             "aware_category": a.get("aware_category", ""), "aware_class": a.get("aware_class", ""),
             "eml_2025": "" if in_eml is None else ("TRUE" if in_eml else "FALSE"),
             "epa_waste_code": e.get("epa_waste_code", ""), "epa_substance": e.get("epa_substance", ""),
+            **licenses(r, k, ip, today),
             "context_sources": "; ".join(srcs),
             "context_note": "context sources, not on the case's approved list; matched by ingredient name",
         })
@@ -216,6 +288,8 @@ def signature(files: dict) -> str:
     h = hashlib.sha256()
     for k in sorted(files):
         p = files[k]
+        if k == "today":
+            continue
         if p and Path(p).exists():
             h.update(k.encode() + Path(p).read_bytes()[:2_000_000])
     return h.hexdigest()[:12]

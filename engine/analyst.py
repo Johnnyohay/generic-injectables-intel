@@ -216,6 +216,10 @@ def fact_pack(joined: dict, prev_ms, geo: pd.DataFrame, today: str, prev_day: st
                           .str.strip().replace("", "none").value_counts().head(n).items()}
     yes = lambda c: col(c).str.upper().eq("TRUE")
     top = ms.sort_values(["lp", "molecule"], ascending=[False, True]).head(8)
+    lic = {}
+    cd = joined.get("context_drug")
+    if cd is not None and not cd.empty and "license_level" in cd:
+        lic = {(r.molecule, r.dosage_form_group): (r.license_level, r.license_barriers) for r in cd.itertuples()}
     facts = {
         "run_date": today,
         "totals": {
@@ -234,10 +238,19 @@ def fact_pack(joined: dict, prev_ms, geo: pd.DataFrame, today: str, prev_day: st
             f"{short(r.molecule)} | {r.dosage_form_group} | {r.lp} points | {getattr(r, 'n_holders_rx', '')} RX holders | "
             f"on FDA list: {'yes' if str(getattr(r, 'on_fda_list', '')).upper() == 'TRUE' else 'no'} | "
             f"first posted {getattr(r, 'shortage_first_posted', '') or 'n/a'} | trend {getattr(r, 'trend', '') or 'none'} | "
-            f"driver {getattr(r, 'shortage_driver', '') or 'n/a'}"
+            f"driver {getattr(r, 'shortage_driver', '') or 'n/a'} | "
+            f"license {lic.get((r.molecule, r.dosage_form_group), ('not checked',))[0]}"
             for r in top.itertuples()],
         "counts": {"trend": cnt("trend"), "shortage_driver": cnt("shortage_driver"), "supply_label": cnt("supply_label", 4)},
     }
+    if lic:
+        # Owner rule (Dec 14): raise drugs where licenses are hard to get (DEA Schedule II, radioactive, patents, exclusivity)
+        real = ms[_real(ms)[1]] if len(ms) else ms
+        keys = list(dict.fromkeys([(r.molecule, r.dosage_form_group) for r in top.itertuples()] +
+                                  [(r.molecule, r.dosage_form_group) for r in real.itertuples()]))
+        facts["hard_licenses_top_and_real_openings"] = [
+            f"{short(m)} ({f}): {lic[(m, f)][0]}: {lic[(m, f)][1].split(';')[0]}" for m, f in keys
+            if (m, f) in lic and lic[(m, f)][0] == "high"][:8]
     if "status_std" in sh and "company_name" in sh:
         d = sh[sh.status_std == "discontinuing"]
         facts["companies_discontinuing_most_records"] = {str(k): int(v) for k, v in d.company_name.value_counts().head(5).items()}
@@ -316,6 +329,8 @@ INSIGHT_SYSTEM = (
     "Write 3 to 6 insights a launch team cannot see at a glance on the dashboard: which named drugs to study first and why, "
     "which supply risk is rising, which rivals moved, what changed since the last run, what the news means for supply. "
     "Each insight must connect at least two facts and name at least one drug or company. "
+    "If hard_licenses_top_and_real_openings is not empty, one insight must raise it: name the drugs and the license "
+    "they need (for example a DEA Schedule II quota), and say it slows or blocks entry. "
     "The dashboard already shows the totals in dashboard_already_shows (real openings, drug groups on the shortage list, "
     "groups scoring 7 or more). Do NOT write an insight about those totals and do not put those numbers in a headline. "
     "Use bottom_line_facts only as background to pick the drugs. "
