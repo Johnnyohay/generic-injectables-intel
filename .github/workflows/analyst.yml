@@ -44,7 +44,6 @@ jobs:
       - name: Tag new radar stories and write the insights
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-          SHEET_ID: ${{ secrets.SHEET_ID }}
           BQ_DATASET: intel
         run: python -m engine.analyst_run
       - name: Commit the story tags and the points file

@@ -1,7 +1,7 @@
 """Run the engine: raw -> adapted -> joined -> signals -> outputs.
 
-  python -m engine.run                 # full run, writes CSVs and (if secrets set) the Google Sheet
-  python -m engine.run --no-sheets     # local run, CSV output only
+  python -m engine.run                 # full run, writes CSVs and (if BQ_DATASET is set) BigQuery
+  python -m engine.run --no-sheets     # local run, CSV output only (flag kept; there is no Sheet now)
   python -m engine.run --offline DIR   # use raw files already in DIR (no downloads); the day is
                                        # taken from the folder name (data/raw/2026-12-04) or --date
 """
@@ -188,12 +188,7 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
     snap_dir = data_dir / "snapshots"
     log = []
 
-    sheet = None
-    if use_sheets:
-        from . import sheets
-        sheet = sheets.open_sheet()
-        sheets.ensure_human_tabs(sheet)
-
+    # Owner decision Dec 14: BigQuery is the only database. No Google Sheet read or write.
     # ---- RAW ----
     fallbacks = []
     files = _fetch(srcs, raw_root, bool(offline), state, today, log, fallbacks, data_dir / "raw_cache")
@@ -204,8 +199,8 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
         _stop(data_dir, today, pd.DataFrame(report, columns=dq.COLUMNS), pd.DataFrame(columns=dq.RECON_COLUMNS))
 
     # ---- ADAPTED + JOINED ----
-    ashp_df = sheets.read_ashp(sheet) if sheet is not None else _local_ashp(data_dir)
-    company_map = sheets.read_company_map(sheet) if sheet is not None else _local_csv(data_dir / "company_map.csv")
+    ashp_df = _local_ashp(data_dir)
+    company_map = _local_csv(data_dir / "company_map.csv")
     adapted, joined = _build(cfg, srcs, files, ashp_df, company_map, raw_root, bool(offline), log, data_dir, today)
     _write_csvs(adapted, data_dir / "adapted")
     joined["label_facts"] = ai.fill_gaps(joined["label_facts"], cfg)
@@ -277,22 +272,8 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
             "companies_raw_names": int(joined["product"].labeler_name_raw.nunique()), "scope_change": scope_change}
     signals.save_snapshot(joined, snap_dir, today, meta)
     status_change.append(snap_dir, changes)      # only after a run with no BLOCK
-    if sheet is not None:
-        # a fresh connection: the first one can be idle for many minutes during the downloads
-        for attempt in range(3):
-            try:
-                sheet = sheets.open_sheet()
-                sheets.write_tables(sheet, dict(joined, dq_report=report, reconciliation=recon), run_info, metrics)
-                sheets.append_signals(sheet, sig)
-                break
-            except Exception as e:
-                import requests
-                if attempt == 2 or not isinstance(e, (requests.exceptions.ConnectionError, ConnectionError)):
-                    raise
-                time.sleep(10 * (attempt + 1))
     _write_bq(data_dir, today, joined, report, recon, run_info, metrics, sig,
-              {"ashp_manual": ashp_df, "company_map": company_map,
-               "verification_log": sheets.read_tab(sheet, "verification_log") if sheet is not None else None})
+              {"ashp_manual": ashp_df, "company_map": company_map})
     state_file.parent.mkdir(parents=True, exist_ok=True)
     state_file.write_text(json.dumps(state, indent=2))
     print(run_info.to_string(index=False))
@@ -302,8 +283,7 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
 
 
 def _write_bq(data_dir: Path, today: str, joined, report, recon, run_info, metrics, sig, human: dict):
-    """BigQuery copy (only when BQ_DATASET is set). A failure does not stop the run: the Sheet and the
-    snapshot are already written. It leaves data/bq_failed, and the workflow fails after the commit."""
+    """BigQuery write (only when BQ_DATASET is set). On a failure the snapshot is already saved. It leaves data/bq_failed, and the workflow fails after the commit."""
     from . import bq
     marker = data_dir / "bq_failed"
     marker.unlink(missing_ok=True)

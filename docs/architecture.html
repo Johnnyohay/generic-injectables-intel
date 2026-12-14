@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Engine Architecture</title>
-<meta name="claude:search" content="A technical architecture page for a daily drug market intelligence engine. A line diagram shows public FDA data and a news radar flowing through a daily data run, three data layers and six guardrails into BigQuery and a Google Sheet, then a separate AI run that writes checked insights, and a dashboard. Sections list every source and how often it changes, the ranking formula, the AI analyst, labels, key figures, storage and the daily schedule. Similar to a system design document or data pipeline diagram.">
+<meta name="claude:search" content="A technical architecture page for a daily drug market intelligence engine. A line diagram shows public FDA data and a news radar flowing through a daily data run, three data layers and six guardrails into BigQuery, then a separate AI run that writes checked insights, and a dashboard. Sections list every source and how often it changes, the ranking formula, the AI analyst, labels, key figures, storage and the daily schedule. Similar to a system design document or data pipeline diagram.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -73,11 +73,11 @@ tr[id] td:first-child{scroll-margin-top:20px}
 <section class="band">
  <div class="wrap">
   <h1>Generic injectables engine: architecture, sources, ranking and AI analyst</h1>
-  <p class="lede">BigQuery is the database. Two runs a day fill it. 1) The data run downloads only the FDA sources that changed, joins them, checks them with six guardrails and writes BigQuery. 2) The AI run then reads BigQuery and writes checked insights and news tags back. The dashboard is an export of BigQuery. A Google Sheet gets a read-only copy of the same tables for people who prefer a spreadsheet. Cost: $0.</p>
+  <p class="lede">BigQuery is the database. Two runs a day fill it. 1) The data run downloads only the FDA sources that changed, joins them, checks them with six guardrails and writes BigQuery. 2) The AI run then reads BigQuery and writes checked insights and news tags back. The dashboard is an export of BigQuery. There is no Google Sheet. Cost: $0.</p>
   <div class="figs">
    <div><b>5</b><span>FDA and NLM sources</span></div>
    <div><b>21</b><span>news and academic feeds (radar)</span></div>
-   <div><b>2</b><span>runs: data, then AI</span></div>
+   <div><b>1</b><span>database: BigQuery</span></div>
    <div><b>6</b><span>guardrails</span></div>
    <div><b>732</b><span>drug groups ranked</span></div>
    <div><b>19</b><span>real openings (Dec 13)</span></div>
@@ -86,7 +86,7 @@ tr[id] td:first-child{scroll-margin-top:20px}
 
   <figure style="margin:0">
    <div class="dia">
-   <svg viewBox="0 0 1100 620" role="img" aria-label="Pipeline: five FDA and NLM sources and a radar hub feed a daily data run. The run writes raw, adapted and joined layers, checks them with guardrails, and on pass writes BigQuery and a Google Sheet. A separate AI run reads BigQuery and the radar stories and writes insights and news tags back to BigQuery. The dashboard is exported from BigQuery. On BLOCK the data run stops.">
+   <svg viewBox="0 0 1100 620" role="img" aria-label="Pipeline: five FDA and NLM sources and a radar hub feed a daily data run. The run writes raw, adapted and joined layers, checks them with guardrails, and on pass writes BigQuery. A separate AI run reads BigQuery and the radar stories and writes insights and news tags back to BigQuery. The dashboard is exported from BigQuery. On BLOCK the data run stops.">
     <defs>
      <marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker>
      <marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker>
@@ -258,12 +258,11 @@ const N={
  gr:{x:672,y:224,a:'Guardrails',b:'G1 to G6, dq.py'},
  repo:{x:672,y:100,a:'Repo + cache',b:'snapshots, raw copies'},
  ai:{x:672,y:507,a:'AI run',b:'Qwen 3.5 4B, after data'},
- sh:{x:851,y:224,a:'Google Sheet',b:'copy, read-only'},
  bq:{x:851,y:507,a:'BigQuery',b:'dataset intel'},
  dash:{x:1014,y:507,a:'Dashboard',b:'export of BigQuery'}};
-const GO={ndc:'src-ndc',sho:'src-shortages',ob:'src-orange-book',daf:'src-drugs-at-fda',dm:'src-dailymed',news:'src-news',acad:'src-academic',hub:'st-hub',run:'st-run',raw:'st-raw',ad:'st-adapted',jn:'st-joined',gr:'guardrails',repo:'storage',ai:'ai',sh:'st-sheet',bq:'st-bq',dash:'st-dashboard'};
+const GO={ndc:'src-ndc',sho:'src-shortages',ob:'src-orange-book',daf:'src-drugs-at-fda',dm:'src-dailymed',news:'src-news',acad:'src-academic',hub:'st-hub',run:'st-run',raw:'st-raw',ad:'st-adapted',jn:'st-joined',gr:'guardrails',repo:'storage',ai:'ai',bq:'st-bq',dash:'st-dashboard'};
 const W=186,H=48,WS=126;
-const wd=k=>(['sh','bq','dash'].includes(k)?WS:['run','hub','raw','ad','jn','gr','repo','ai'].includes(k)?150:W);
+const wd=k=>(['bq','dash'].includes(k)?WS:['run','hub','raw','ad','jn','gr','repo','ai'].includes(k)?150:W);
 const B=k=>{const n=N[k],h=n.h||H,w=wd(k);return{l:n.x-w/2,r:n.x+w/2,t:n.y-h/2,b:n.y+h/2}};
 const T=[],L=[];
 const COL={k:'var(--ink)',b:'var(--blue)',g:'var(--mut)',a:'var(--grn)'},MK={k:'mk',b:'mb',g:'mg',a:'ma'},DA={k:'',b:'stroke-dasharray="6 4"',g:'stroke-dasharray="2 4"',a:''};
@@ -278,7 +277,7 @@ ln(`M${B('acad').r} ${N.acad.y} C ${B('acad').r+18} ${N.acad.y}, ${HB.l-18} ${N.
 lb(117,592,'RSS','middle','var(--blue)');
 ln(`M${N.hub.x} ${HB.t} L${N.hub.x} ${R.b+1}`,'b');
 lb(N.hub.x+8,430,'updates.json, daily','start','var(--blue)');
-const A=B('raw'),D=B('ad'),J=B('jn'),G=B('gr'),P=B('repo'),S=B('sh'),Q=B('dash'),BQ=B('bq'),AI=B('ai');
+const A=B('raw'),D=B('ad'),J=B('jn'),G=B('gr'),P=B('repo'),Q=B('dash'),BQ=B('bq'),AI=B('ai');
 ln(`M${R.r} ${N.run.y-46} C ${R.r+20} ${N.run.y-46}, ${A.l-20} ${N.raw.y}, ${A.l-1} ${N.raw.y}`,'k');
 lb(N.raw.x,66,'save as received');
 ln(`M${N.raw.x} ${A.b} L${N.raw.x} ${D.t-1}`,'k'); lb(N.raw.x+8,166,'remap','start');
@@ -286,7 +285,6 @@ ln(`M${N.ad.x} ${D.b} L${N.ad.x} ${J.t-1}`,'k'); lb(N.ad.x+8,290,'join','start')
 ln(`M${J.r} ${N.jn.y} C ${J.r+40} ${N.jn.y}, ${N.gr.x} ${N.jn.y}, ${N.gr.x} ${G.b+1}`,'k'); lb(622,372,'check');
 ln(`M${A.r} ${N.raw.y} L${P.l-1} ${N.raw.y}`,'g'); lb((A.r+P.l)/2+4,66,'stored copy');
 ln(`M${N.gr.x} ${G.t} L${N.gr.x} ${P.b+1}`,'g'); lb(N.gr.x+8,166,'snapshot','start');
-ln(`M${G.r} ${N.gr.y} L${S.l-1} ${N.gr.y}`,'k'); lb((G.r+S.l)/2,214,'copy');
 ln(`M${G.r} ${N.gr.y+14} C ${G.r+22} ${N.gr.y+14}, ${BQ.l-26} ${N.bq.y-14}, ${BQ.l-1} ${N.bq.y-14}`,'k'); lb(760,300,'PASS: write','middle');
 ln(`M${HB.r} ${N.hub.y} L${AI.l-1} ${N.ai.y}`,'b'); lb((HB.r+AI.l)/2,N.ai.y-8,'stories','middle','var(--blue)');
 ln(`M${BQ.l} ${N.bq.y+12} L${AI.r+1} ${N.ai.y+12}`,'a'); lb((AI.r+BQ.l)/2,N.ai.y+30,'read tables','middle','var(--grn)');
@@ -412,10 +410,9 @@ rows('steps',[
  ['Joined','join.py, insights.py, radar.py, signals.py','Joins all sources; builds the drug groups, labels, launch potential, trend, precedents, signals','data/joined/*.csv'],
  ['Guardrails','dq.py','Columns, counts, freshness, reconciliation','dq_report, reconciliation'],
  ['BigQuery (database)','bq.py, service account','Current tables replaced each run; daily history of 4 tables; signal log appended. See rows: table, Preview tab','dataset intel'],
- ['Sheet copy','Sheets API, service account','Read-only copy of the BigQuery tables, for spreadsheet users','Google Sheet'],
- ['AI run','GitHub Actions (analyst.yml), after a successful data run','Tags new radar stories, writes checked insights (see AI analyst)','ai_insights, radar_geo'],
+  ['AI run','GitHub Actions (analyst.yml), after a successful data run','Tags new radar stories, writes checked insights (see AI analyst)','ai_insights, radar_geo'],
  ['Dashboard','Claude artifact','Read-only export of BigQuery (dashboard/build_data.py), published on request','A copy of one run']],
- (r,i)=>`<tr id="st-${['hub','run','raw','adapted','joined','guards','bq','sheet','ai','dashboard'][i]}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="mono">${esc(r[3])}</td></tr>`);
+ (r,i)=>`<tr id="st-${['hub','run','raw','adapted','joined','guards','bq','ai','dashboard'][i]}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="mono">${esc(r[3])}</td></tr>`);
 
 /* ---------- guardrails, schedule, storage ---------- */
 rows('guards',[
@@ -426,9 +423,9 @@ rows('guards',[
  ['G5','Reconciliation: every record counted from download to output'],
  ['G6','No push unless all tests pass and there is no BLOCK']],
  r=>`<tr><td class="mono">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`);
-rows('time',[['11:00','Radar hub collects news and articles'],['11:17','Data run: tests, change checks, downloads of changed sources only'],['+ 4 min','Remap, join, checks; BigQuery and Sheet written on PASS; snapshot commit'],['then','AI run starts (only after a successful data run): news tags, insights'],['on failure','GitHub issue opens; next good run closes it'],['on request','Dashboard export from BigQuery and publish']],
+rows('time',[['11:00','Radar hub collects news and articles'],['11:17','Data run: tests, change checks, downloads of changed sources only'],['+ 4 min','Remap, join, checks; BigQuery written on PASS; snapshot commit'],['then','AI run starts (only after a successful data run): news tags, insights'],['on failure','GitHub issue opens; next good run closes it'],['on request','Dashboard export from BigQuery and publish']],
  r=>`<li><b>${esc(r[0])}</b><span>${esc(r[1])}</span></li>`);
-rows('stores',[['BigQuery (dataset intel)','current tables, daily history, signal log, AI tables','Owner; read-only key for the dashboard export'],['GitHub repo','code, config, snapshots, state, dashboard','Public'],['Release raw-archive','one tar.gz per day','Public'],['Actions cache','stored copy of each FDA source, AI model files','Workflows only'],['Google Sheet','read-only copy of the tables','Team only'],['learning-hub repo','radar JSON','Public'],['GitHub Secrets','service account key, Sheet ID','Owner only']],
+rows('stores',[['BigQuery (dataset intel)','current tables, daily history, signal log, AI tables','Owner; read-only key for the dashboard export'],['GitHub repo','code, config, snapshots, state, dashboard','Public'],['Release raw-archive','one tar.gz per day','Public'],['Actions cache','stored copy of each FDA source, AI model files','Workflows only'],['learning-hub repo','radar JSON','Public'],['GitHub Secrets','service account key','Owner only']],
  r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`);
 }
 </script>

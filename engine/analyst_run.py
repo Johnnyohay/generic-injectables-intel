@@ -1,6 +1,6 @@
 """The AI analyst as its own run (owner decision Dec 14): it starts after the daily data run and
 never delays or stops it. It reads the data run's tables from BigQuery, reads today's radar stories,
-then writes radar_geo and ai_insights to BigQuery and the Sheet.
+then writes radar_geo and ai_insights to BigQuery.
 
   python -m engine.analyst_run              # needs BQ_DATASET + GOOGLE_SERVICE_ACCOUNT_JSON, and the model
 """
@@ -48,11 +48,6 @@ def main(today: str = None):
     out = {k: joined[k] for k in ("radar_geo", "ai_insights") if k in joined and not joined[k].empty}
     bq.write_current(c, out)
     bq.append_history(c, today, {"ai_insights": out.get("ai_insights")})
-    try:                                       # the Sheet copy is a convenience; BigQuery is the database
-        from . import sheets
-        sheets.write_tables(sheets.open_sheet(), out, None, None)
-    except Exception as e:                     # noqa: BLE001
-        print(f"::warning::Sheet not updated by the AI run: {type(e).__name__}: {e}")
     return 0
 
 
