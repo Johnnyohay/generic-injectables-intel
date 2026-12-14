@@ -404,7 +404,7 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
           <li>Orange Book is monthly; NDC listings are self-reported.</li>
           <li id="exits"></li>
           <li>This page is a copy of one engine run, read from the engine's BigQuery tables.</li>
-          <li>AI analyst: a free open model (Qwen 3.5, 4B) runs inside the daily engine run. It writes the insights and tags the news by country. Code checks every number and drug name against the data and drops the rest. It never changes the points or the signals. Not verified by a person.</li>
+          <li>AI analyst: a free open model runs once a day after the data run. It writes the insights and tags the news by country. Code checks every number and drug name against the data and drops the rest. It never changes the points or the signals. Not verified by a person.</li>
         </ul>
       </article>
     </section>
@@ -731,7 +731,7 @@ function groupFor(m) { const k = String(m).toUpperCase(); return D.groups.filter
 function insights() {
   const I = D.insights || [];
   const m = I[0] || {};
-  $('#ai-b').textContent = I.length ? `AI analyst · ${m.model || m.provider || ''}`.replace(/ · $/, '') : 'AI analyst';
+  $('#ai-b').textContent = 'AI-written, checked by code';
   if (!I.length) {
     $('#ai-q').textContent = 'The AI analyst has not run yet. It runs in the daily engine run once its API key is set.';
     $('#ai').innerHTML = ''; return;
