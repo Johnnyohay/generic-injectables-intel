@@ -178,13 +178,13 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
 .flow8 li{background:var(--card2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;font-size:12.5px}
 .flow8 .n{font-size:11px;color:var(--mute)}.flow8 em{font-style:normal;font-weight:600;font-size:14px}.flow8 small{color:var(--mute)}
 .dtab td.n i{display:inline-block;min-width:22px;text-align:center;border-radius:6px;font-style:normal;font-weight:600;font-size:12px;padding:1px 4px}
-.ds5{background:var(--accl);color:var(--acc)}.ds3{background:var(--card2);color:var(--ink)}.ds1{background:#fde8e8;color:var(--red)}.ds0{color:var(--mute)}
+.ds5{background:var(--accl);color:var(--acc)}.ds3{background:var(--card2);color:var(--ink)}.ds1{background:var(--grayl);color:var(--mute)}.ds0{color:var(--mute)}
 .dtab tr.ev td{background:var(--card2)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:4px 10px;font:12.5px inherit;color:var(--ink);cursor:pointer}.chip em{color:var(--mute);font-style:normal}
 .hb{display:grid;grid-template-columns:minmax(0,13em) 1fr 3em;gap:10px;align-items:center;font-size:13px;margin:6px 0}.hb i{height:10px;background:var(--card2);border-radius:5px;overflow:hidden}.hb u{display:block;height:100%}.hb b{text-align:right}
 .sc3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
 .sc{background:var(--card2);border-radius:14px;padding:12px 14px}.sc>b{display:block;margin-bottom:6px}
-.sc.best>b{color:var(--acc)}.sc.worst>b{color:var(--red)}
+.sc.best>b{color:var(--acc)}.sc.worst>b{color:var(--ink)}
 .ask-b{margin-left:auto;border:0;border-radius:999px;background:var(--acc);color:#fff;font:600 13px/1 inherit;padding:10px 16px;cursor:pointer}
 .ask{position:fixed;right:16px;bottom:16px;top:16px;width:min(420px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.18);display:flex;flex-direction:column;z-index:50}
 .ask[hidden]{display:none}
@@ -437,33 +437,28 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
 
     <section class="grid view" id="v-dec" hidden style="align-items:start">
       <article class="card c12">
-        <div class="hd"><h2>The engine's recommendation</h2><span class="aib">Rules decide, people approve</span></div>
+        <div class="hd"><h2>Top of the ranking today</h2></div>
         <p class="q" id="dc-q" style="font-size:15px"></p><div id="dc"></div>
       </article>
       <article class="card c12">
-        <div class="hd"><h2>How it got there: 8 steps, same rules for every product</h2></div>
+        <div class="hd"><h2>How it got there: same rules for every product</h2></div>
         <ol class="flow8" id="df"></ol>
       </article>
-      <article class="card c4">
-        <div class="hd"><h2>What decides the score</h2></div>
-        <p class="q">Weights from the team's shared sheet. Each criterion scores 5, 3 or 1.</p>
-        <div class="pie" id="dw8"></div>
-      </article>
-      <article class="card c8">
-        <div class="hd"><h2>Where the data is missing</h2></div>
+      <article class="card c12">
+        <div class="hd"><h2>What decides the score, and how much data we have</h2></div>
         <p class="q" id="dg-q"></p><div id="dg"></div>
-        <p class="note">Team inputs (config/inputs/): ASHP shortages, Vizient Essential Medications level, licensing contacts, Channel fit (Role 4 agent, Stage A), unit cost, approvals.</p>
       </article>
       <article class="card c12">
         <div class="hd"><h2>Every product line, ranked</h2></div>
         <p class="q" id="dr-q"></p><div class="scroll" id="dr"></div>
-        <p class="note">The six signal rules (Opportunities) stay as signals, not a gate: every in-scope line is scored. Grey rows fail a cutoff.</p>
+        <p class="note">Faded rows fail a cutoff. Click a row for its evidence.</p>
       </article>
     </section>
 
     <section class="grid view" id="v-sim" hidden style="align-items:start">
       <article class="card c12">
-        <div class="hd"><h2>Simulate a launch</h2><select class="sel" id="sim-d" style="min-width:min(420px,60vw);font-size:14px" aria-label="Drug to simulate"></select></div>
+        <div class="hd"><h2>Simulate a launch</h2></div>
+        <select class="sel" id="sim-d" style="width:min(480px,100%);font-size:14px;margin-bottom:8px" aria-label="Drug to simulate"></select>
         <p class="q" id="sim-h" style="margin:0"></p>
       </article>
       <article class="card c6">
@@ -474,7 +469,7 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
       <article class="card c6">
         <div class="hd"><h2>Monte Carlo: will the gap still be open?</h2></div>
         <p class="q" id="mc-q"></p><div id="mc"></div><div id="mc-s" style="margin-top:10px"></div>
-        <p class="note">Each run draws how long the shortage lasts (from resolved FDA shortages that lasted at least as long as this one so far) and when rivals enter (from earlier cases where a new generic followed a shortage). Assumptions, not a promise.</p>
+        <p class="note">Based on past FDA shortages and past rival entries. Not a promise.</p>
       </article>
       <article class="card c12">
         <div class="hd"><h2>Scenario planning: worst, base, best</h2></div>
@@ -521,7 +516,6 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
         <p class="q" id="cp-q"></p><div id="cp"></div>
         <p class="note">Built by rules from this drug's data: shortage, companies leaving, WHO stewardship class, essential medicine, EPA waste list. Buyers: GPOs, wholesalers, hospital pharmacy. No patient (DTC) promotion. Costs and share gains are assumptions.</p>
       </article>
-      <article class="card c12"><p class="note" style="margin:0">Price proxy: public programs paid per claim (CMS total spending divided by claims). It is not a selling price and it is not on the case's approved source list. Shown as context only.</p></article>
     </section>
 
     <section class="grid view method" id="v-method" hidden>
@@ -1460,7 +1454,7 @@ function gtm() {
     P.be ? `Breakeven in month <span class="ans">${P.be}</span> after launch; 3-year profit <span class="ans">${usd(P.yrs.reduce((a, b) => a + b, 0))}</span> with ${P.camp.filter((x) => x.on).length} campaigns and a ${Math.round(P.share * 100)}% share.` :
     `<span class="ans" style="color:var(--red)">No breakeven in 3 years</span>: you need ${fmt(Math.round(P.beUnits))} claims to cover ${usd(P.fixed)} of fixed and promotion cost; the market is ${fmt(Math.round(P.mkt0))} claims a year.`) : 'No public price proxy for this drug (no CMS spending matched). Price-based results are not available.');
   // price vs cost
-  const parts = [['Making the drug', P.unit.make, 'var(--d0)'], ['Freight and cold chain', P.unit.freight, 'var(--d1)'], ['Wholesaler fee', P.unit.whl, 'var(--d2)'], ['GPO admin fee', P.unit.gpo, 'var(--d3)'], ['Margin', Math.max(0, P.margin), 'var(--acc)']];
+  const parts = [['Making the drug', P.unit.make, 'var(--dn)'], ['Freight and cold chain', P.unit.freight, 'var(--gray)'], ['Wholesaler fee', P.unit.whl, 'var(--grayl)'], ['GPO admin fee', P.unit.gpo, 'var(--grayl)'], ['Margin', Math.max(0, P.margin), P.margin / (P.price || 1) >= 0.2 ? 'var(--acc)' : 'var(--red)']];
   const mx = Math.max(P.price, P.varCost) || 1;
   $('#pc-q').innerHTML = P.proxy ? `Price <span class="ans">${usd(P.price)}</span> a claim (${G.price}% of the ${usd(P.proxy)} public programs paid in 2024${num(ctxOf(r).paid_per_claim_2020) ? `; ${usd(num(ctxOf(r).paid_per_claim_2020))} in 2020` : ''}). Cost <span class="ans">${usd(P.varCost)}</span>, margin <span class="ans">${usd(P.margin)}</span> (${Math.round(P.margin / (P.price || 1) * 100)}%).` : 'No price proxy.';
   $('#pc').innerHTML = `<div class="stackbar">${parts.map(([l, v, col]) => `<i style="width:${v / mx * 100}%;background:${col}" data-tip="${l}: ${usd(v)} a claim"></i>`).join('')}</div><div class="legend">${parts.map(([l, v, col]) => `<span><i style="background:${col}"></i>${l} ${usd(v)}</span>`).join('')}</div>` +
@@ -1496,30 +1490,21 @@ function decision() {
   const X = D.decision; if (!X || !X.lines || !X.lines.length) { $('#dc-q').textContent = 'The decision engine has not run yet. It runs with the next data run.'; return; }
   const R = X.result || {}, L = X.lines.slice().sort((a, b) => num(a.rank) - num(b.rank)), W = (X.rules || {}).weights || {};
   const t = L.find((l) => l.line_id === R.top_line) || L[0], pass = L.filter((l) => String(l.passes_cutoffs).toLowerCase() === 'true');
-  const col = R.decision === 'Recommend' ? 'var(--acc)' : R.decision === 'Recommend with caution' ? 'var(--d2)' : 'var(--red)';
-  $('#dc-q').innerHTML = `<span class="ans" style="color:${col}">${esc(R.decision || '')}:</span> <span class="ans">${esc(lineName(t))}</span>. ${esc(R.reason_ai || R.reason_rule || '')}`;
-  const sc = num(t.score), lo = num(t.score_low), hi = num(t.score_high);
-  $('#dc').innerHTML = `<div class="rng"><i style="left:${lo}%;width:${Math.max(1, hi - lo)}%"></i><b style="left:${sc}%"></b><span style="left:0">0</span><span style="left:100%">100</span></div>
-    <div class="three" style="margin-top:14px"><div><b>${sc}</b><span>points of 100 (missing data counts as 1)</span></div><div><b>${lo} to ${hi}</b><span>range if the missing data scores 1 or 5</span></div><div><b>${Math.round(num(t.coverage) * 100)}%</b><span>data coverage (weight with data)</span></div></div>
-    <dl class="facts" style="margin-top:12px"><dt>Who decided</dt><dd>The rule. ${R.reason_ai ? 'The AI wrote the reason; code checked that it adds no number.' : 'Reason text from the rule.'}</dd>
-    <dt>Rules</dt><dd>Locked as hash ${esc(R.rules_hash || '')}. A change needs a CHANGELOG entry. Limits marked PROPOSAL wait for the team.</dd>
-    <dt>Market size</dt><dd>${esc(R.market_size || 'unknown')}</dd><dt>CMS data</dt><dd>${esc(R.cms_label || '')}</dd></dl>`;
+  const sc = num(t.score), lo = num(t.score_low), hi = num(t.score_high), nx = L.find((l) => l.line_id === R.second_line);
+  $('#dc-q').innerHTML = `<span class="ans">${esc(lineName(t))}</span>: ${sc} of 100 points${hi > lo ? ` (${lo} to ${hi} while data is missing)` : ''}, ${Math.round(num(t.coverage) * 100)}% data.${nx ? ` Next: ${esc(lineName(nx))}, ${nx.score}.` : ''}`;
+  $('#dc').innerHTML = `<div class="rng"><i style="left:${lo}%;width:${Math.max(1, hi - lo)}%"></i><b style="left:${sc}%"></b>${nx ? `<b style="left:${num(nx.score)}%;background:var(--gray)"></b>` : ''}<span style="left:0">0</span><span style="left:100%">100</span></div>
+    <p class="note" style="margin-top:10px">${esc(R.cms_label || '')} Market size: unknown.</p>`;
   // flow
   const flags = L.filter((l) => l.check_flags).length;
   const steps = [['Scope', `${L.length} product lines`, 'Anti-infectives; vial, powder vial, IV bag; generic path'], ['Product line', `${new Set(L.map((l) => l.molecule)).size} molecules split`, 'by format and strength'],
     ['Evidence', `${Math.round(L.reduce((a, l) => a + num(l.coverage), 0) / L.length * 100)}% coverage`, 'average weight with data'], ['Check', `${flags} lines flagged`, 'units, dates, source conflicts'],
-    ['Cutoffs', `${pass.length} of ${L.length} pass`, `${((X.rules || {}).cutoffs || []).length} yes/no tests`], ['Score', '100 points', 'weighted, with range'], ['Recommend', esc(R.decision || ''), 'the rule decides'], ['Approve', R.approval ? 'recorded' : 'waiting', 'the team']];
+    ['Cutoffs', `${pass.length} of ${L.length} pass`, `${((X.rules || {}).cutoffs || []).length} yes/no tests`], ['Score', '100 points', 'weighted, with range'], ['Result', esc(R.decision || ''), 'the rule decides']];
   $('#df').innerHTML = steps.map(([n, v, d], i) => `<li><span class="n">${i + 1}</span><b>${n}</b><em>${v}</em><small>${d}</small></li>`).join('');
-  // weights
-  const wr = CRIT.map(([k, n]) => [n, num(W[k])]).sort((a, b) => b[1] - a[1]), wc = wr.map((_, i) => PAL[i] || 'var(--dn)');
-  $('#dw8').innerHTML = pieSVG(wr, wc, ['100', 'points']) + `<div class="lg">${wr.map(([k, v], i) => `<span><i style="background:${wc[i]}"></i>${esc(k)}<b>${v}</b></span>`).join('')}</div>`;
-  // coverage by criterion
-  const cov = CRIT.map(([k, n]) => [n, L.filter((l) => l[k + '_score'] !== '' && l[k + '_score'] != null).length]);
-  const gaps = cov.filter(([, v]) => v === 0).map(([n]) => n);
-  const syn = (k) => L.filter((l) => /SYNTHETIC/.test(l[k + '_source'] || '')).length;
-  const synTxt = ` Synthetic (private company data only): channel fit for ${syn('channel_fit')} lines, licensing openness for ${syn('licensing')}, unit cost in every margin.`;
-  $('#dg-q').innerHTML = (gaps.length ? `<span class="ans" style="color:var(--red)">${gaps.join(' and ')}</span> ${gaps.length > 1 ? 'have' : 'has'} no data for any line yet, so every score is a range. Fill the team inputs to close it.` : 'Every criterion has data for some lines.') + synTxt;
-  $('#dg').innerHTML = cov.map(([n, v]) => `<div class="hb"><span>${esc(n)} <small>(${num(W[CRIT.find((c) => c[1] === n)[0]])} pts)</small></span><i><u style="width:${pct(v, L.length)}%;background:${v ? 'var(--acc)' : 'var(--red)'}"></u></i><b>${pct(v, L.length)}%</b></div>`).join('');
+  // weights and coverage in one chart: bar length = points, filled part = lines with data
+  const syn = (k) => L.filter((l) => /SYNTHETIC/.test(l[k + '_source'] || '')).length, wmax = Math.max(...CRIT.map(([k]) => num(W[k])));
+  const rows = CRIT.map(([k, n]) => ({k, n, w: num(W[k]), c: L.filter((l) => l[k + '_score'] !== '' && l[k + '_score'] != null).length, y: syn(k)})).sort((a, b) => b.w - a.w);
+  $('#dg-q').innerHTML = `7 criteria, 100 points. Each scores 5, 3 or 1. Blue = real data, hatched = synthetic (private company data only), empty = no data.`;
+  $('#dg').innerHTML = rows.map((r) => `<div class="hb" title="${r.c} of ${L.length} lines have data; ${r.y} synthetic"><span>${esc(r.n)}</span><i style="width:${r.w / wmax * 100}%"><u style="width:${pct(r.c - r.y, L.length)}%;background:var(--acc);float:left"></u><u class="hatch" style="width:${pct(r.y, L.length)}%;float:left"></u></i><b>${r.w}</b></div>`).join('');
   // ranking
   const top = L.slice(0, 15);
   $('#dr-q').innerHTML = `${pass.length} lines pass the cutoffs. The top ${Math.min(15, L.length)} by points; the bar shows the range. Click a line for its evidence.`;
