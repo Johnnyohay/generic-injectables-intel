@@ -46,7 +46,7 @@ a{color:var(--acc)}
 .card{background:var(--card);border-radius:var(--r);padding:20px 22px;display:flex;flex-direction:column}
 .c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c9{grid-column:span 9}.c12{grid-column:span 12}
 .r2{grid-row:span 2}
-.kstrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px}.kstrip button{border:0;background:var(--card2);border-radius:12px;padding:8px 12px;text-align:left;cursor:pointer;color:var(--ink);display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:baseline}.kstrip button:hover{outline:2px solid var(--acc)}.kstrip small{grid-column:1/-1;color:var(--mute);font-size:12px}.kstrip b{font-size:20px;font-weight:600}.kstrip i{font-style:normal;font-size:12px;color:var(--acc)}.kstrip em{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--mute)}@media(max-width:700px){.kstrip{grid-template-columns:1fr 1fr}}
+.kstrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px}.kstrip>div{background:var(--card2);border-radius:12px;padding:8px 12px;display:grid}.kstrip button{border:0;background:var(--card2);border-radius:12px;padding:8px 12px;text-align:left;cursor:pointer;color:var(--ink);display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:baseline}.kstrip button:hover{outline:2px solid var(--acc)}.kstrip small{grid-column:1/-1;color:var(--mute);font-size:12px}.kstrip b{font-size:20px;font-weight:600}.kstrip i{font-style:normal;font-size:12px;color:var(--acc)}.kstrip em{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--mute)}@media(max-width:700px){.kstrip{grid-template-columns:1fr 1fr}}
 .tile{flex-direction:row;align-items:center;gap:16px;cursor:pointer;border:0;text-align:left}
 .tile .ic{flex:none;width:54px;height:54px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center}
 .tile .ic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -340,7 +340,7 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
           <p class="q" id="wi-q"></p>
           <div id="wi"></div>
         </article>
-        <article class="card">
+        <article class="card" hidden>
           <div class="hd"><h2>Where the top 5 score</h2></div>
           <p class="q" id="sp-q"></p>
           <div class="spider" id="sp"></div>
@@ -350,14 +350,16 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
     </section>
 
     <section class="grid view" id="v-short" hidden>
-      <div class="card tile c3" style="cursor:default"><span><b id="sk-cur">0</b><span>Current shortage records</span><small>linked to the drug groups in this filter</small></span></div>
-      <div class="card tile c3" style="cursor:default"><span><b id="sk-un">0</b><span>Unavailable</span><small id="sk-un-s"></small></span></div>
-      <div class="card tile c3" style="cursor:default"><span><b id="sk-lim">0</b><span>Limited</span><small>available in part only</small></span></div>
-      <div class="card tile c3" style="cursor:default"><span><b id="sk-dis">0</b><span>Discontinuing</span><small>a company stops the product</small></span></div>
+      <div class="card c12 kstrip" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+        <div><small>Current shortage records</small><b id="sk-cur">0</b><em>in this filter</em></div>
+        <div><small>Unavailable</small><b id="sk-un">0</b><em id="sk-un-s"></em></div>
+        <div><small>Limited</small><b id="sk-lim">0</b><em>available in part only</em></div>
+        <div><small>Discontinuing</small><b id="sk-dis">0</b><em>a company stops the product</em></div>
+      </div>
       <article class="card c4">
         <div class="hd"><h2>Why supply breaks</h2></div>
         <p class="q" id="cz-q"></p>
-        <div id="cz" class="pie"></div>
+        <div id="cz"></div>
       </article>
       <article class="card c4">
         <div class="hd"><h2>How old are the shortages?</h2></div>
@@ -403,18 +405,18 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
         <p class="q" id="wc-q"></p>
         <div id="wc"></div>
       </article>
-      <article class="card c4">
+      <article class="card c6">
         <div class="hd"><h2 id="wt-t">What the news is about</h2></div>
         <p class="q" id="wt-q"></p>
-        <div class="pie" id="wt"></div>
+        <div id="wt"></div>
       </article>
-      <article class="card c4">
+      <article class="card c4" hidden>
         <div class="hd"><h2>Each country's focus</h2></div>
         <p class="q" id="wsp-q"></p>
         <div class="spider" id="wsp"></div>
         <div class="legend" id="wsp-leg"></div>
       </article>
-      <article class="card c4">
+      <article class="card c6">
         <div class="hd"><h2>How close is it to our market?</h2></div>
         <p class="q" id="wr-q"></p>
         <div class="pie" id="wr"></div>
@@ -529,7 +531,7 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
         <div class="hd"><h2>Data and limits</h2></div>
         <ul id="checks"></ul>
         <ul>
-          <li>Public FDA data only: no sales, price or volume data.</li>
+          <li>Approved FDA sources, plus context sources: CMS (outpatient claims and price proxy), Vizient, ASHP, WHO, EPA. Synthetic values are labeled.</li>
           <li>FDA gives no availability for about 3 in 10 shortage records; we show "unknown".</li>
           <li>Orange Book is monthly; NDC listings are self-reported.</li>
           <li id="exits"></li>
@@ -851,7 +853,7 @@ function shortages() {
   $('#ag').innerHTML = ys.map((y) => `<div class="cb" data-tip="${y}: ${yr[y]} current records first posted">${yr[y] ? `<em>${yr[y]}</em>` : ''}<i style="height:${yr[y] / ymax * 100}%;background:var(--acc)"></i></div>`).join('');
   $('#ag-x').innerHTML = ys.map((y) => `<span>'${y.slice(2)}</span>`).join('');
   const av = ['unavailable', 'limited', 'available', 'unknown'].map((k) => [k, cur.filter((s) => (s.availability_std || 'unknown') === k).length]);
-  const st = ['background:var(--ink)', '', 'background:var(--gray)', 'background:var(--grayl)'];
+  const st = ['background:var(--acc)', '', 'background:var(--gray)', 'background:var(--grayl)'];
   $('#av-q').innerHTML = cur.length ? `In <span class="ans">${pct(av[0][1] + av[1][1], cur.length)}%</span> of current records the product is unavailable or limited.` : '';
   $('#av').innerHTML = `<div class="meter" style="height:56px;margin:6px 0 10px">${av.map(([k, v], i) => v ? `<i class="${i === 1 ? 'hatch' : ''}" style="flex:${v};${st[i]}" data-tip="${k}: ${v} records"></i>` : '').join('')}</div><div class="legend">${av.map(([k, v], i) => `<span><i class="${i === 1 ? 'hatch' : ''}" style="${st[i]}"></i>${k} ${v}</span>`).join('')}</div>`;
   table('short');
@@ -861,7 +863,7 @@ function competition() {
   on.forEach((r) => String(r.holders || '').split(';').map((x) => x.trim()).filter(Boolean).forEach((x) => { const c = co(x); (h[c] = h[c] || new Set()).add(r.id); }));
   const rows = Object.entries(h).sort((a, b) => b[1].size - a[1].size).slice(0, 10);
   $('#ho-q').innerHTML = rows.length ? `<span class="ans">${esc(rows[0][0])}</span> holds approvals in ${rows[0][1].size} of the ${on.length} drug groups on the list. The top 3 together cover ${new Set(rows.slice(0, 3).flatMap((x) => [...x[1]])).size}.` : 'No drug group on the list here.';
-  $('#ho').innerHTML = hbars(rows.map(([k, v]) => [k, v.size, `${k}: ${v.size} drug groups on the FDA list`]), 'var(--ink)');
+  $('#ho').innerHTML = hbars(rows.map(([k, v]) => [k, v.size, `${k}: ${v.size} drug groups on the FDA list`]), 'var(--acc)');
   const cf = VIEW.filter((r) => r.holder_conflict);
   $('#cf-q').innerHTML = `<span class="ans">${fmt(cf.length)}</span> drug groups have a holder that Orange Book marks discontinued while its packages are still listed in NDC. A person must check these before use.`;
   table('conf');
@@ -933,11 +935,10 @@ function pieSVG(entries, colors, center) {
   }).join('');
   return `<svg viewBox="0 0 150 150" role="img">${arcs}<text x="75" y="72" text-anchor="middle" style="font-size:22px;font-weight:600;fill:var(--ink)">${esc(center[0])}</text><text x="75" y="90" text-anchor="middle">${esc(center[1])}</text></svg>`;
 }
-function pie(el, entries, center) {
+function pie(el, entries) {   // a ranked bar list in one colour; 'other' and 'no reason' stay gray
   const top = entries.slice(0, 6), rest = entries.slice(6).reduce((a, x) => a + x[1], 0);
-  const rows = rest ? top.concat([['other', rest]]) : top, tot = rows.reduce((a, x) => a + x[1], 0);
-  const cols = rows.map((_, i) => PAL[i] || 'var(--dn)');
-  $(el).innerHTML = rows.length ? pieSVG(rows, cols, center) + `<div class="lg">${rows.map(([k, v], i) => `<span><i style="background:${cols[i]}"></i>${esc(k)}<b>${pct(v, tot)}%</b></span>`).join('')}</div>` : '<p class="empty">Nothing here.</p>';
+  const rows = rest ? top.concat([['all others', rest]]) : top, tot = rows.reduce((a, x) => a + x[1], 0), mx = Math.max(1, ...rows.map((x) => x[1]));
+  $(el).innerHTML = rows.length ? rows.map(([k, v]) => `<div class="hb"><span>${esc(k)}</span><i><u style="width:${v / mx * 100}%;background:${/^(other|all others|no reason|not given)/i.test(k) ? 'var(--gray)' : 'var(--acc)'}"></u></i><b>${pct(v, tot)}%</b></div>`).join('') : '<p class="empty">Nothing here.</p>';
 }
 function spiderSVG(axes, series) {
   const W = 320, H = 260, cx = 160, cy = 130, R = 92, n = axes.length;
