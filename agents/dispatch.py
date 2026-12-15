@@ -44,8 +44,8 @@ def check(task: dict, reg: dict) -> list:
 def run_agent(task: dict, reg: dict) -> str:
     """The single hook for a future provider (for example xAI Grok). Not connected: returns the queued status."""
     p = reg["provider"]
-    if p.get("name", "none") == "none":
-        return "queued: no agent provider is connected yet (agents/registry.yaml provider.name = none)"
+    if not p.get("connected"):
+        return f"queued: the {p.get('name', 'agent')} bot is not connected yet (agents/registry.yaml provider.connected = false)"
     raise NotImplementedError(f"provider {p['name']} is named but not built; see agents/registry.yaml")
 
 

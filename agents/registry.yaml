@@ -1,16 +1,18 @@
 # Agent registry (owner decision Dec 14): groundwork for a future swarm of agents.
-# Every action on the dashboard maps to one task type here. Each task type names the agent that will run it.
-# Today NO agent is connected (provider: none). Tasks are queued and wait. Connecting a provider (for example
-# xAI Grok) needs an API key that the owner adds as a GitHub secret; the engine never creates keys.
+# Every task the dashboard computes (brief, license check, simulations, logistics, breakeven, campaigns) maps to one
+# task type here, and each task type names the agent that will run it. Target: a Grok (xAI) bot that one day runs
+# a swarm of these agents. Today it is NOT connected (provider.connected: false): no button on the dashboard, no key.
+# Connecting needs an xAI API key that the owner adds as a GitHub secret (may cost money: owner approval first).
 #
-# Task life: dashboard button -> task JSON (agents/task.schema.json) -> GitHub issue with label agent-task
-# -> .github/workflows/agents.yml -> agents/dispatch.py checks it -> status comment.
+# Task life when connected: task JSON (agents/task.schema.json) -> GitHub issue with label agent-task
+# -> .github/workflows/agents.yml -> agents/dispatch.py checks it -> run_agent() calls Grok -> status comment.
 # Outward actions (send, bid, publish, buy) always stop at human approval.
 
 provider:
-  name: none              # future: grok (xAI API), claude, local (Ollama). Not connected.
-  model: ""
-  secret_name: ""         # future: the GitHub secret that holds the key, for example XAI_API_KEY
+  name: grok              # xAI Grok bot (target). Other options later: claude, local (Ollama).
+  connected: false        # true only after the owner adds the key and approves the cost
+  model: ""               # set when connected
+  secret_name: XAI_API_KEY  # GitHub secret name to use; the secret does not exist yet
   max_cost_usd_per_day: 0 # $0 project: any value above 0 needs the owner's approval
 
 orchestrator:

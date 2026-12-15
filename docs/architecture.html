@@ -141,12 +141,12 @@ tr[id] td:first-child{scroll-margin-top:20px}
 <section class="band">
  <div class="wrap">
   <h2 id="agents">Agent swarm: groundwork</h2>
-  <p>Every action on the dashboard has a <b>Send to agent</b> button (14 buttons, 10 task types). It builds a task in one standard format (<code>agents/task.schema.json</code>: drug, data, slider values, expected output, approval gate) and opens it as a GitHub issue with the label <code>agent-task</code>. The workflow <code>agents.yml</code> runs <code>agents/dispatch.py</code>, which checks the task against <code>agents/registry.yaml</code> and comments its status. <b>No agent is connected</b> (provider: none), so valid tasks wait in the queue. $0, no key.</p>
+  <p>Target: a <b>Grok (xAI) bot</b> that one day runs a swarm of agents doing the dashboard's tasks. Today only the groundwork exists, in the engine, not on the dashboard: <code>agents/registry.yaml</code> maps each dashboard task (brief, license check, simulations, logistics, breakeven, campaigns) to an agent; <code>agents/task.schema.json</code> is the one task format; <code>agents/dispatch.py</code> checks a task and has the single hook <code>run_agent()</code> for Grok; <code>agents.yml</code> queues tasks sent as GitHub issues with the label <code>agent-task</code>. <b>Not connected</b>: no key, $0.</p>
   <ul>
    <li><b>Orchestrator</b>: launch_plan, splits "launch this drug" into the tasks below.</li>
    <li><b>Read and draft only</b>: analyst (opportunity_brief, simulation_review), monitor (shortage_watch), licensing (license_check), finance (breakeven_review).</li>
    <li><b>Act outside, stop for approval</b>: logistics (logistics_plan), contracting (gpo_bid, wholesaler_stocking), campaigns (campaign_build).</li>
-   <li><b>To connect a provider later</b> (for example xAI Grok): the owner adds the key as a GitHub secret, sets <code>provider</code> in the registry, and the one hook <code>run_agent()</code> in dispatch.py calls it. This needs the owner's approval because it can cost money.</li>
+   <li><b>To connect Grok later</b>: the owner adds the key as the GitHub secret XAI_API_KEY, sets <code>provider.connected: true</code> in the registry, and the one hook <code>run_agent()</code> in dispatch.py calls it. This needs the owner's approval because it can cost money.</li>
   </ul>
  </div>
 </section>
