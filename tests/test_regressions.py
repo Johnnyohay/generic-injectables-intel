@@ -362,3 +362,11 @@ def test_agent_tasks():
     assert not dispatch.dispatch(__import__("json").dumps(t))[0]          # outward agent needs approval
     t.update(human_approval=True, agent="analyst")
     assert not dispatch.dispatch(__import__("json").dumps(t))[0]          # wrong agent for the task type
+
+
+def test_workflows_parse():
+    """Dec 15: YAML typos stopped the daily and AI runs for a day without anyone seeing it."""
+    import glob
+    import yaml
+    for f in glob.glob(".github/workflows/*.yml"):
+        assert isinstance(yaml.safe_load(open(f)), dict), f

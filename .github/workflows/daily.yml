@@ -78,7 +78,8 @@ jobs:
         if: steps.engine.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run analyst.yml --ref main -f reason="changed: ${{ steps.engine.outputs.changed_sources }}"
+        run: |
+          gh workflow run analyst.yml --ref main -f reason="changed: ${{ steps.engine.outputs.changed_sources }}"
       - name: Tell the owner when the run fails (one open issue at a time)
         if: failure()
         env:
