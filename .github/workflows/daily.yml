@@ -39,7 +39,8 @@ jobs:
           key: raw-cache-${{ github.run_id }}
           restore-keys: raw-cache-
       - name: Run engine                    # exits non-zero on a BLOCK in dq_report: nothing written, no push
-        id: engine        env:
+        id: engine
+        env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           BQ_DATASET: intel                 # BigQuery copy of every table (engine/bq.py)
           FORCE_SOURCES: ${{ inputs.force_sources }}    # resync on request; empty on the daily schedule

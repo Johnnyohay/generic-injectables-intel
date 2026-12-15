@@ -49,7 +49,7 @@ jobs:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           BQ_DATASET: intel
         run: python -m engine.analyst_run
-      - name: Export the dashboard data from BigQuery (owner rule Dec 14: the dashboard follows every data update)
+      - name: "Export the dashboard data from BigQuery (owner rule Dec 14: the dashboard follows every data update)"
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: python dashboard/build_data.py
