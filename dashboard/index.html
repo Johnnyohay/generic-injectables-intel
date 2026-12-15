@@ -551,7 +551,7 @@ function runEngine() {
   if (running) return; running = true;
   const btn = $('#run-btn'); btn.disabled = true; btn.classList.remove('pulse');
   rescore();
-  const P = PIPE(), lis = $$('#pipe li'), bar = $('#run-p'), msg = $('#run-s'), dt = RM ? 0 : 380;
+  const P = PIPE(), lis = $$('#pipe li'), bar = $('#run-p'), msg = $('#run-s'), dt = RM ? 0 : 110;
   lis.forEach((li) => { li.className = ''; li.querySelector('em').textContent = ''; }); bar.style.width = '0';
   P.forEach((s, i) => setTimeout(() => {
     lis.forEach((x, j) => { x.classList.toggle('on', j === i); x.classList.toggle('done', j < i); });
@@ -562,8 +562,8 @@ function runEngine() {
     ST.ran = true; sessionStorage.setItem('radar.ran', '1'); running = false; btn.disabled = false; btn.textContent = 'Run again';
     ST.line = D.lines[0].line_id; nav();
     msg.textContent = `Done. ${D.lines.filter((l) => l.ok).length} of ${D.lines.length} lines pass the cutoffs. Opening the findings.`;
-    setTimeout(() => go('find'), RM ? 0 : 900);
-  }, P.length * dt + 200);
+    setTimeout(() => go('find'), RM ? 0 : 250);
+  }, P.length * dt + 120);
 }
 
 /* 2 findings */
