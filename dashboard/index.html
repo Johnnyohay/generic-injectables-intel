@@ -46,6 +46,7 @@ a{color:var(--acc)}
 .card{background:var(--card);border-radius:var(--r);padding:20px 22px;display:flex;flex-direction:column}
 .c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c9{grid-column:span 9}.c12{grid-column:span 12}
 .r2{grid-row:span 2}
+.kstrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:8px}.kstrip button{border:0;background:var(--card2);border-radius:12px;padding:8px 12px;text-align:left;cursor:pointer;color:var(--ink);display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:baseline}.kstrip button:hover{outline:2px solid var(--acc)}.kstrip small{grid-column:1/-1;color:var(--mute);font-size:12px}.kstrip b{font-size:20px;font-weight:600}.kstrip i{font-style:normal;font-size:12px;color:var(--acc)}.kstrip em{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--mute)}@media(max-width:700px){.kstrip{grid-template-columns:1fr 1fr}}
 .tile{flex-direction:row;align-items:center;gap:16px;cursor:pointer;border:0;text-align:left}
 .tile .ic{flex:none;width:54px;height:54px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center}
 .tile .ic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -254,10 +255,18 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
 
   <main id="app" hidden>
     <section class="grid view" id="v-overview">
-      <button class="card tile dark c3" data-t="lp7" aria-pressed="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V9m6 10V5m6 14v-7m4 7H2"/></svg></span><span><b id="k-top">0</b><span>Strong signals</span><small id="k-top-s">score 7 or more of 9 points</small></span></button>
-      <button class="card tile c3" data-t="short" aria-pressed="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 7v6m0 4v.5"/><circle cx="12" cy="12" r="10"/></svg></span><span><b id="k-short">0</b><span>On the FDA shortage list</span><small id="k-short-s"></small></span></button>
-      <button class="card tile c3" data-t="leave" aria-pressed="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/></svg></span><span><b id="k-leave">0</b><span>Have a company leaving</span><small id="k-leave-s"></small></span></button>
-      <article class="card story c3">
+      <nav class="card c12 kstrip" aria-label="Key numbers">
+        <button data-kgo="dec"><small>Engine pick</small><b id="k-pick">...</b><em id="k-pick-s"></em><i>Decision &rarr;</i></button>
+        <button data-kgo="opps" data-kt="lp7"><small>Strong signals</small><b id="k-top">0</b><em id="k-top-s"></em><i>Ranking &rarr;</i></button>
+        <button data-kgo="short" data-kt="short"><small>On the FDA shortage list</small><b id="k-short">0</b><em id="k-short-s"></em><i>Shortages &rarr;</i></button>
+        <button data-kgo="comp" data-kt="leave"><small>A company is leaving</small><b id="k-leave">0</b><em id="k-leave-s"></em><i>Competition &rarr;</i></button>
+      </nav>
+      <article class="card c8">
+        <div class="hd"><h2>What the data says</h2></div>
+        <p class="q" id="ai-q"></p>
+        <ul class="ins" id="ai"></ul>
+      </article>
+      <article class="card story c4">
         <div class="hd"><h2>The bottom line</h2></div>
         <div class="big" id="st-big"></div>
         <p class="q" id="st-sub" style="margin-bottom:12px"></p>
@@ -266,18 +275,7 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
         <p class="note" id="st-rel" style="margin:10px 0 0;font-size:12px"></p>
       </article>
 
-      <article class="card c7">
-        <div class="hd"><h2>What the data says</h2></div>
-        <p class="q" id="ai-q"></p>
-        <ul class="ins" id="ai"></ul>
-      </article>
-      <article class="card c5 world">
-        <div class="hd"><h2>Where is pharma news happening?</h2><button class="sel" data-go="world">Open the world view</button></div>
-        <p class="q" id="wm-q"></p>
-        <div id="wm"></div>
-        <div class="ramp" id="wm-r"></div>
-        <div id="wm-c" style="margin-top:10px"></div>
-      </article>
+
 
       <article class="card c5">
         <div class="hd"><h2>Opportunity map</h2><select class="sel" id="map-y" aria-label="Vertical axis"><option value="yrs">Years on the list</option><option value="rec">Shortage records</option></select></div>
@@ -320,6 +318,13 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
         <div class="hd"><h2>Are the openings worth it?</h2><button class="sel" data-go="sim">Simulate a drug</button></div>
         <p class="q" id="ctx-q"></p>
         <div id="ctx"></div>
+      </article>
+      <article class="card c12 world">
+        <div class="hd"><h2>Where is pharma news happening?</h2><button class="sel" data-go="world">Open the world view</button></div>
+        <p class="q" id="wm-q"></p>
+        <div id="wm"></div>
+        <div class="ramp" id="wm-r"></div>
+        <div id="wm-c" style="margin-top:10px"></div>
       </article>
     </section>
 
@@ -646,6 +651,9 @@ function header() {
   const lrec = D.shortages.filter((s) => s.status_std === 'discontinuing' && IDS.has(s.gid));
   $('#k-leave').textContent = fmt(VIEW.filter(TOG.leave).length);
   $('#k-leave-s').textContent = `${fmt(lrec.length)} discontinuation records at FDA`;
+  const X = D.decision || {}, R = X.result || {}, T = (X.lines || []).find((l) => l.line_id === R.top_line);
+  $('#k-pick').textContent = T ? `${tc(T.molecule)} ${T.format} ${T.strength}` : 'not run yet';
+  $('#k-pick-s').textContent = T ? `${R.decision}: ${T.score} of 100, ${Math.round(num(T.coverage) * 100)}% data` : '';
 }
 const isReal = (r) => yes(r.on_fda_list) && r.trend === 'opening' && num(r.n_holders_rx) >= 1 && num(r.n_holders_rx) <= 3;
 const KINDS = [['new shortage', 'Added to the FDA shortage list'], ['shortage ended', 'Off the FDA shortage list'], ['new rival', 'New rival (more RX holders)'], ['rival left', 'A rival left (fewer RX holders)'], ['company leaving', 'A company started to leave'], ['points up', 'Points up'], ['points down', 'Points down'], ['new group', 'New drug group'], ['group gone', 'Drug group gone']];
@@ -1089,6 +1097,7 @@ $('#gap-by').addEventListener('change', (e) => { S.gapBy = e.target.value; gap()
 $('#reset').addEventListener('click', () => { Object.assign(S, {q: '', cls: '', form: '', mkt: '', status: ''}); S.t.clear(); ['#q', '#f-class', '#f-form', '#f-mkt', '#f-status'].forEach((s) => { $(s).value = ''; }); page0(); render(); });
 document.addEventListener('click', (e) => {
   const nb = e.target.closest('.nav button'); if (nb) return showView(nb.dataset.v, true);
+  const kg = e.target.closest('[data-kgo]'); if (kg) { if (kg.dataset.kt && !S.t.has(kg.dataset.kt)) { S.t.add(kg.dataset.kt); page0(); render(); } showView(kg.dataset.kgo, true); window.scrollTo({top: 0}); return; }
   const go = e.target.closest('[data-go]'); if (go) { showView(go.dataset.go, true); window.scrollTo({top: 0}); return; }
   const t = e.target.closest('[data-t]'); if (t) return toggle(t.dataset.t);
   const hf = e.target.closest('.hrow[data-f]'); if (hf) { const k = hf.dataset.f, v = hf.dataset.val; S[k] = S[k] === v ? '' : v; $(k === 'cls' ? '#f-class' : '#f-form').value = S[k]; page0(); return render(); }
@@ -1502,7 +1511,7 @@ function decision() {
   $('#dc').innerHTML = `<div class="rng"><i style="left:${lo}%;width:${Math.max(1, hi - lo)}%"></i><b style="left:${sc}%"></b><span style="left:0">0</span><span style="left:100%">100</span></div>
     <div class="three" style="margin-top:14px"><div><b>${sc}</b><span>points of 100 (missing data counts as 1)</span></div><div><b>${lo} to ${hi}</b><span>range if the missing data scores 1 or 5</span></div><div><b>${Math.round(num(t.coverage) * 100)}%</b><span>data coverage (weight with data)</span></div></div>
     <dl class="facts" style="margin-top:12px"><dt>Who decided</dt><dd>The rule. ${R.reason_ai ? 'The AI wrote the reason; code checked that it adds no number.' : 'Reason text from the rule.'}</dd>
-    <dt>Team approval</dt><dd>${R.approval ? esc(R.approval) : '<b style="color:var(--d2)">Not approved yet.</b> Record accept or challenge, with why, in config/inputs/decision_log.csv.'}</dd>
+    <dt>Team approval</dt><dd>${R.approval ? esc(R.approval) : '<b style="color:var(--d2)">Not approved yet.</b> The team tells Claude in chat: accept or challenge, and why. Claude records it and the next run shows it here.'}</dd>
     <dt>Rules</dt><dd>Locked as hash ${esc(R.rules_hash || '')}. A change needs a CHANGELOG entry. Limits marked PROPOSAL wait for the team.</dd>
     <dt>Market size</dt><dd>${esc(R.market_size || 'unknown')}</dd><dt>CMS data</dt><dd>${esc(R.cms_label || '')}</dd></dl>`;
   // flow

@@ -127,7 +127,7 @@ tr[id] td:first-child{scroll-margin-top:20px}
    <li><b>Cutoffs</b>: four yes/no tests: generic path open, no DEA II or radioactive license, coverage 50% or more (proposal), margin after channel fees 20% or more (Role 4 rule).</li>
    <li><b>Score</b> (never the AI): 100 points; each criterion 5, 3 or 1 x its weight. Missing data counts 1; the range shows 1 to 5.</li>
    <li><b>Recommend</b>: the rule names the top line and the decision (Recommend, with caution when the range overlaps the next product, or Not enough data). The AI analyst writes the reason; code drops it if it adds a number.</li>
-   <li><b>Approve</b>: the team records accept or challenge, and why, in <code>config/inputs/decision_log.csv</code>.</li>
+   <li><b>Approve</b>: the team tells Claude in chat (accept or challenge, and why). Claude writes it to <code>config/inputs/decision_log.csv</code>; no team member edits files.</li>
   </ol>
   <p class="note">Inputs in <code>config/inputs/</code>: ASHP shortages, Vizient Essential Medications List, licensing contacts, channel fit (Role 4 starting evidence), unit cost, approvals. <b>Synthetic, labeled SYNTHETIC</b> (owner rule: private company data only): unit cost per container, channel fit answers for lines with no Role 4 answer, and openness to license. A team row replaces each one. AI results: BigQuery table <code>ai_lookup</code>, written by the AI run, used by the next data run. CMS data is an outpatient proxy. Client market size: unknown.</p>
  </div>
