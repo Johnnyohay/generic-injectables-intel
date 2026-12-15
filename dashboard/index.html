@@ -179,6 +179,7 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
 .dtab td.n i{display:inline-block;min-width:22px;text-align:center;border-radius:6px;font-style:normal;font-weight:600;font-size:12px;padding:1px 4px}
 .ds5{background:var(--accl);color:var(--acc)}.ds3{background:var(--card2);color:var(--ink)}.ds1{background:#fde8e8;color:var(--red)}.ds0{color:var(--mute)}
 .dtab tr.ev td{background:var(--card2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:4px 10px;font:12.5px inherit;color:var(--ink);cursor:pointer}.chip em{color:var(--mute);font-style:normal}
 .hb{display:grid;grid-template-columns:minmax(0,13em) 1fr 3em;gap:10px;align-items:center;font-size:13px;margin:6px 0}.hb i{height:10px;background:var(--card2);border-radius:5px;overflow:hidden}.hb u{display:block;height:100%}.hb b{text-align:right}
 .sc3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
 .sc{background:var(--card2);border-radius:14px;padding:12px 14px}.sc>b{display:block;margin-bottom:6px}
@@ -265,18 +266,6 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
         <p class="note" id="st-rel" style="margin:10px 0 0;font-size:12px"></p>
       </article>
 
-      <article class="card c12">
-        <div class="hd"><h2>Beyond supply: are the openings worth it?</h2><button class="sel" data-go="sim">Simulate a drug</button></div>
-        <p class="q" id="ctx-q"></p>
-        <div class="chg" id="ctx"></div>
-      </article>
-
-      <article class="card c12">
-        <div class="hd"><h2>Since the last run</h2><span class="aib" id="chg-d"></span></div>
-        <p class="q" id="chg-q"></p>
-        <div class="chg" id="chg"></div>
-      </article>
-
       <article class="card c7">
         <div class="hd"><h2>What the data says</h2></div>
         <p class="q" id="ai-q"></p>
@@ -321,6 +310,16 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
         <p class="q" id="cr-q"></p>
         <div class="cols" id="cr"></div><div class="xl" id="cr-x"></div>
         <div class="legend"><span><i style="background:var(--acc)"></i>Thin: 1 to 3 holders</span><span><i style="background:var(--gray)"></i>4 or more</span><span><i style="background:repeating-linear-gradient(135deg,var(--mute) 0 2px,var(--grayl) 2px 8px)"></i>No RX generic holder</span></div>
+      </article>
+      <article class="card c6">
+        <div class="hd"><h2>What changed since the last run?</h2><span class="aib" id="chg-d"></span></div>
+        <p class="q" id="chg-q"></p>
+        <div id="chg"></div>
+      </article>
+      <article class="card c6">
+        <div class="hd"><h2>Are the openings worth it?</h2><button class="sel" data-go="sim">Simulate a drug</button></div>
+        <p class="q" id="ctx-q"></p>
+        <div id="ctx"></div>
       </article>
     </section>
 
@@ -465,7 +464,7 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
 
     <section class="grid view" id="v-sim" hidden style="align-items:start">
       <article class="card c12">
-        <div class="hd"><h2>Simulate a launch</h2><input class="sel" id="sim-d" list="sim-l" style="min-width:min(420px,60vw);font-size:14px" aria-label="Drug group" placeholder="Type a drug"><datalist id="sim-l"></datalist></div>
+        <div class="hd"><h2>Simulate a launch</h2><select class="sel" id="sim-d" style="min-width:min(420px,60vw);font-size:14px" aria-label="Drug to simulate"></select></div>
         <p class="q" id="sim-h" style="margin:0"></p>
       </article>
       <article class="card c6">
@@ -656,9 +655,13 @@ function changes() {
   if (!C.prev) { $('#chg-q').textContent = 'Only one run with points so far. Changes show from the next run.'; $('#chg').innerHTML = ''; return; }
   const by = KINDS.map(([k, l]) => [k, l, it.filter((x) => x.kind === k)]).filter((x) => x[2].length);
   const real = it.filter((x) => { const r = D.groups.find((g) => g.id === x.molecule + '|' + x.form); return r && isReal(r); });
-  $('#chg-q').innerHTML = !it.length ? `No change in this filter since ${esc(C.prev)}: same shortage list, holders, exits and points.` :
-    `<span class="ans">${it.length} change${it.length === 1 ? '' : 's'}</span> since ${esc(C.prev)}. ${real.length ? `${real.length} touch a real opening.` : 'None touches a real opening.'} Click a drug for its detail.`;
-  $('#chg').innerHTML = by.map(([k, l, xs]) => `<div><span class="k">${esc(l)}</span><b>${xs.length}</b>${xs.slice(0, 4).map((x) => `<button data-g="${esc(x.molecule + '|' + x.form)}">${esc(shortName(x.molecule))} <em>${esc(x.text)}</em></button>`).join('')}${xs.length > 4 ? `<em>+ ${xs.length - 4} more</em>` : ''}</div>`).join('');
+  const GOOD = {'new shortage': 1, 'rival left': 1, 'company leaving': 1, 'points up': 1};
+  $('#chg-q').innerHTML = !it.length ? `No change since ${esc(C.prev)}.` :
+    `<span class="ans">${it.length}</span> change${it.length === 1 ? '' : 's'} since ${esc(C.prev)}; <span class="ans">${it.filter((x) => GOOD[x.kind]).length}</span> open room for a new supplier. ${real.length} touch a real opening.`;
+  const mx = Math.max(1, ...by.map((x) => x[2].length));
+  $('#chg').innerHTML = by.map(([k, l, xs]) => `<div class="hb" title="${esc(xs.slice(0, 8).map((x) => shortName(x.molecule)).join(', '))}"><span>${esc(l)}</span><i><u style="width:${xs.length / mx * 100}%;background:${GOOD[k] ? 'var(--acc)' : 'var(--gray)'}"></u></i><b>${xs.length}</b></div>`).join('') +
+    `<div class="legend" style="margin:8px 0"><span><i style="background:var(--acc)"></i>Opens room for a new supplier</span><span><i style="background:var(--gray)"></i>Closes room, or neutral</span></div>` +
+    `<div class="chips">${it.filter((x) => GOOD[x.kind]).slice(0, 8).map((x) => `<button class="chip" data-g="${esc(x.molecule + '|' + x.form)}">${esc(shortName(x.molecule))} <em>${esc(x.kind)}</em></button>`).join('')}</div>`;
 }
 function story() {
   const on = VIEW.filter(TOG.short), open = on.filter((r) => r.trend === 'opening'), rivals = on.filter((r) => r.trend === 'opening, rivals entering');
@@ -1101,17 +1104,43 @@ document.addEventListener('keydown', (e) => {
 });
 $('#scrim').addEventListener('click', closeGroup);
 $('#d-close').addEventListener('click', closeGroup);
-document.addEventListener('input', (e) => {
-  const t = e.target; if (!t.matches || !t.matches('input[type=range]')) return;
-  const b = t.parentElement.querySelector('b'); if (b) b.textContent = t.value;
-});
-document.addEventListener('change', (e) => {
-  const t = e.target; if (!t.matches) return;
+// Live sliders (Dec 15): every move recomputes. While a slider is dragged, a container that holds it is patched in
+// place (same elements, new text and sizes), so the drag never breaks.
+let DRAG = null, RAF = 0;
+const IH = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+function morph(a, b) {
+  const an = [...a.childNodes], bn = [...b.childNodes];
+  for (let i = 0; i < Math.max(an.length, bn.length); i++) {
+    const x = an[i], y = bn[i];
+    if (!y) { if (x !== DRAG && !(x.contains && x.contains(DRAG))) x.remove(); continue; }
+    if (!x) { a.appendChild(y.cloneNode(true)); continue; }
+    if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName) { if (x.contains && x.contains(DRAG)) continue; a.replaceChild(y.cloneNode(true), x); continue; }
+    if (x.nodeType === 3) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; continue; }
+    if (x.nodeType !== 1) continue;
+    if (x !== DRAG) {
+      [...x.attributes].forEach((at) => { if (!y.hasAttribute(at.name)) x.removeAttribute(at.name); });
+      [...y.attributes].forEach((at) => { if (x.getAttribute(at.name) !== at.value) x.setAttribute(at.name, at.value); });
+    }
+    morph(x, y);
+  }
+}
+Object.defineProperty(Element.prototype, 'innerHTML', {configurable: true, get() { return IH.get.call(this); },
+  set(v) { if (DRAG && this.contains(DRAG)) { const t = document.createElement('template'); IH.set.call(t, v); morph(this, t.content); } else IH.set.call(this, v); }});
+function slide(t) {
   if (t.matches('[data-w]')) { WT[t.dataset.w] = +t.value; reweigh(); page0(); render(); }
   else if (t.matches('[data-s^="g."]')) { G[t.dataset.s.slice(2)] = +t.value; gtm(); }
   else if (t.matches('[data-s]')) { setSim(t.dataset.s, t.value); simulate(); }
+}
+document.addEventListener('input', (e) => {
+  const t = e.target; if (!t.matches || !t.matches('input[type=range]')) return;
+  const b = t.parentElement.querySelector('b'); if (b) b.textContent = t.value;
+  DRAG = t; cancelAnimationFrame(RAF); RAF = requestAnimationFrame(() => { slide(t); });
+});
+document.addEventListener('change', (e) => {
+  const t = e.target; if (!t.matches) return;
+  if (t.matches('input[type=range]')) { cancelAnimationFrame(RAF); slide(t); DRAG = null; }
   else if (t.matches('[data-camp]')) { G.on[t.dataset.camp] = t.checked; gtm(); }
-  else if (t.id === 'sim-d') { const v = t.value.split(' | '); const r = D.groups.find((g) => tc(g.molecule) === v[0] && (!v[1] || g.dosage_form_group === v[1])) || findGroup(v[0])[0]; if (r) { SIM.id = r.id; simulate(); } }
+  else if (t.id === 'sim-d') { SIM.id = t.value; simulate(); if (typeof gtm === 'function') gtm(); }
 });
 document.addEventListener('click', (e) => {
   const sg = e.target.closest('[data-simgo]'); if (sg) { SIM.id = sg.dataset.simgo; closeGroup(); showView(sg.dataset.to || 'sim', true); window.scrollTo({top: 0}); return; }
@@ -1313,9 +1342,9 @@ function scen(r, s) {
 function simulate() {
   const r = D.groups.find((x) => x.id === SIM.id) || D.groups.slice().sort(ord)[0]; if (!r) return;
   SIM.id = r.id;
-  $('#sim-d').value = `${tc(r.molecule)} | ${r.dosage_form_group}`;
+  $('#sim-d').value = r.id;
   const c = ctxOf(r), mc = monteCarlo(r), A = attract(r), V = advantage(r, true);
-  $('#sim-h').innerHTML = `<span class="ans">${esc(shortName(r.molecule))}</span>, ${esc(r.dosage_form_group)}: ${r.lp} points, ${esc(r.n_holders_rx)} RX holders, ${yes(r.on_fda_list) ? `on the FDA shortage list since ${esc(r.shortage_first_posted || 'n/a')}` : 'not on the FDA shortage list'}. ${isReal(r) ? 'A real opening.' : ''} ${lic(r).level === 'high' ? `<span class="ans" style="color:var(--red)">Hard license: ${esc(lic(r).bars[0])}.</span>` : ''} Click any drug on the dashboard to load it here.`;
+  $('#sim-h').innerHTML = `<span class="ans">${esc(shortName(r.molecule))}</span>, ${esc(r.dosage_form_group)}: ${r.lp} points, ${esc(r.n_holders_rx)} RX holders, ${yes(r.on_fda_list) ? `on the FDA shortage list since ${esc(r.shortage_first_posted || 'n/a')}` : 'not on the FDA shortage list'}. ${isReal(r) ? 'A real opening.' : ''} ${lic(r).level === 'high' ? `<span class="ans" style="color:var(--red)">Hard license: ${esc(lic(r).bars[0])}.</span>` : ''} Pick another drug in the list above, or click any drug on the dashboard.`;
   // forecast + seasonality
   const seen = new Set(), months = Array(12).fill(0), yrs = new Set();
   D.shortages.forEach((s) => { if (!s.ip) return; const k = s.gid + s.ip; if (seen.has(k)) return; seen.add(k); const d = new Date(s.ip); if (isNaN(d)) return; months[d.getUTCMonth()]++; yrs.add(d.getUTCFullYear()); });
@@ -1370,9 +1399,14 @@ function ctxCard() {
   const real = VIEW.filter(isReal), cx = real.map(ctxOf);
   const withCl = real.filter((r) => claimsNow(r) > 0), eml = cx.filter((c) => c.eml_2025 === 'TRUE').length, epa = cx.filter((c) => c.epa_waste_code).length;
   const aw = count(cx.filter((c) => c.aware_category), (c) => c.aware_category), grow = withCl.filter((r) => growth(r) > 0).length, hard = real.filter((r) => lic(r).level === 'high');
-  $('#ctx-q').innerHTML = real.length ? `Of the <span class="ans">${real.length}</span> real openings, <span class="ans">${eml}</span> are WHO essential medicines and <span class="ans">${withCl.length}</span> have public-program claims; claims grow for ${grow} of those. ${hard.length ? `<span class="ans" style="color:var(--red)">${hard.length} need a hard license</span>: ${hard.map((r) => `${esc(shortName(r.molecule))} (${esc(licShort(lic(r).bars[0]))})`).join(', ')}.` : 'None needs a hard license.'} Context sources, not on the case's approved list.` : 'No real opening in this filter.';
-  $('#ctx').innerHTML = [['Hard license (DEA II, radioactive, patent)', hard.length, real.length], ['Essential medicine (WHO 2025)', eml, real.length], ['Have claims data (CMS)', withCl.length, real.length], ['Claims growing since 2020', grow, withCl.length], ['Hazardous waste (EPA)', epa, real.length]].map(([l, n, d]) => `<div><span class="k">${esc(l)}</span><b>${n}<small style="font-size:13px;color:var(--mute)"> of ${d}</small></b></div>`).join('') +
-    `<div><span class="k">Antibiotic stewardship (WHO AWaRe)</span>${aw.length ? aw.map(([k, v]) => `<em>${esc(k)} ${v}</em>`).join(' · ') : '<em>no antibiotic among them</em>'}</div>`;
+  if (!real.length) { $('#ctx-q').textContent = 'No real opening in this filter.'; $('#ctx').innerHTML = ''; return; }
+  $('#ctx-q').innerHTML = `<span class="ans">${real.length}</span> real openings. <span class="ans">${grow}</span> have growing public claims${hard.length ? `; <span class="ans" style="color:var(--red)">${hard.length}</span> need a hard license` : ''}.`;
+  const bar = (l, n, d, c) => `<div class="hb"><span>${esc(l)}</span><i><u style="width:${pct(n, d)}%;background:${c}"></u></i><b>${n}/${d}</b></div>`;
+  const gr = withCl.map((r) => [r, growth(r)]).sort((a, b) => claimsNow(b[0]) - claimsNow(a[0])).slice(0, 8), gm = Math.max(0.01, ...gr.map(([, g]) => Math.abs(g)));
+  $('#ctx').innerHTML = bar('Growing claims (2020 to 2024)', grow, withCl.length, 'var(--acc)') + bar('WHO essential medicine', eml, real.length, 'var(--acc)') +
+    bar('Have public claims data', withCl.length, real.length, 'var(--gray)') + bar('Hard license needed', hard.length, real.length, 'var(--red)') + bar('Hazardous waste (EPA)', epa, real.length, 'var(--d2)') +
+    (gr.length ? `<p class="q" style="margin:12px 0 4px">Claims change per year, 2020 to 2024 (largest openings by claims):</p>` + gr.map(([r, g]) => `<div class="hb" data-g="${esc(r.id)}" style="cursor:pointer"><span>${esc(shortName(r.molecule))}</span><i><u style="width:${Math.abs(g) / gm * 100}%;background:${g > 0 ? 'var(--acc)' : g < 0 ? 'var(--red)' : 'var(--gray)'}"></u></i><b>${g > 0 ? '+' : ''}${Math.round(g * 100)}%</b></div>`).join('') : '') +
+    (aw.length ? `<p class="note" style="margin-top:8px">Antibiotic stewardship (WHO AWaRe): ${aw.map(([k, v]) => `${esc(k)} ${v}`).join(' · ')}. Context sources, not on the case's approved list.</p>` : '');
 }
 
 /* ---------- Go to market: logistics, breakeven, campaigns, profit ---------- */
@@ -1514,7 +1548,10 @@ Promise.all([getJSON('data/meta.json'), getJSON('data/groups.json'), getJSON('da
   D.groups.slice().sort(ord).slice(0, 5).forEach((r, i) => { COLOR[r.id] = i; });
   D.precedents = unpack(pr);
   D.ctxMap = {}; (ctx ? unpack(ctx) : []).forEach((c) => { D.ctxMap[c.molecule + '|' + c.dosage_form_group] = c; });
-  $('#sim-l').innerHTML = D.groups.slice().sort(ord).map((r) => `<option value="${esc(tc(r.molecule) + ' | ' + r.dosage_form_group)}">`).join('');
+  const opt = (r) => `<option value="${esc(r.id)}">${esc(tc(r.molecule))} | ${esc(r.dosage_form_group)}</option>`;
+  const decIds = [...new Set(((dec && dec.lines) || []).slice().sort((a, b) => num(a.rank) - num(b.rank)).map((l) => l.molecule + '|' + l.dosage_form_group))].filter((id) => D.groups.some((g) => g.id === id)).slice(0, 15);
+  $('#sim-d').innerHTML = (decIds.length ? `<optgroup label="Decision engine ranking">${decIds.map((id) => opt(D.groups.find((g) => g.id === id))).join('')}</optgroup>` : '') +
+    `<optgroup label="All drug groups, A to Z">${D.groups.slice().sort((a, b) => a.molecule.localeCompare(b.molecule)).map(opt).join('')}</optgroup>`;
   D.shortages = unpack(sh).filter((s) => s.group_molecule).map((s) => ({...s, gid: s.group_molecule + '|' + s.group_form, ud: usDate(s.update_date), dd: usDate(s.discontinued_date), ip: usDate(s.initial_posting_date)}));
   const classes = [...new Set(D.groups.flatMap((r) => r.classes))].sort();
   $('#f-class').insertAdjacentHTML('beforeend', classes.map((c) => `<option>${esc(c)}</option>`).join(''));
