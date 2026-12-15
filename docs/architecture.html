@@ -121,15 +121,15 @@ tr[id] td:first-child{scroll-margin-top:20px}
   <p>Team proposal, Dec 15. The six signal rules stay as signals (where is something changing). The decision runs the team's weighted criteria with fixed formulas (which one to launch). Rules: <code>config/decision.yaml</code>, locked by hash; a change needs a CHANGELOG entry. Code: <code>engine/decision.py</code>. Tables: <code>decision_lines</code>, <code>decision_result</code>. Dashboard tab: Decision.</p>
   <ol>
    <li><b>Scope</b> (fixed rule): Anti-infectives; vial, powder vial, IV bag; a generic path (an approval exists; no drug-substance patent or blocking exclusivity).</li>
-   <li><b>Product line</b> (fixed rule): molecule x format x strength, from the NDC package text. Rivals count only in the same format.</li>
-   <li><b>Evidence</b>: one value per criterion, with its source (CMS Part B 2024 vs 2022, FDA, Orange Book, team inputs).</li>
-   <li><b>Check</b> (fixed rule, a person reviews): unit mismatch, CMS price outlier, holder conflict between sources, FDA vs ASHP.</li>
-   <li><b>Cutoffs</b>: three yes/no tests (proposal): generic path open, no DEA II or radioactive license, coverage 50% or more.</li>
+   <li><b>Product line</b> (fixed rule, then the AI): molecule x format x total amount in one container, from the NDC package text. '1 g/20 mL' and '1 g/1' are one 1000 mg line; vial or powder vial follows most packages. Rivals count only in the same format. The AI matches names from the input lists that the rules cannot match; code keeps a match only when every word of it is in the input name.</li>
+   <li><b>Evidence</b> (fixed rule, then the AI): one value per criterion, with its source and its date. CMS Part B 2024 vs 2022, then Medicaid, then Part D; Vizient Essential Medications List (Jan 2026, public PDF) for scale; FDA shortage per line (package code, or the shortage text read by rules, then by the AI, and checked by code); ASHP current list (names and dates, read in a browser); Orange Book holders that left the drug for licensing.</li>
+   <li><b>Check</b> (fixed rule, a person reviews): unit mismatch, CMS price outlier, price per claim, holder conflict, FDA vs ASHP, old or future dates, ASHP entry not revised in 90 days.</li>
+   <li><b>Cutoffs</b>: four yes/no tests: generic path open, no DEA II or radioactive license, coverage 50% or more (proposal), margin after channel fees 20% or more (Role 4 rule).</li>
    <li><b>Score</b> (never the AI): 100 points; each criterion 5, 3 or 1 x its weight. Missing data counts 1; the range shows 1 to 5.</li>
    <li><b>Recommend</b>: the rule names the top line and the decision (Recommend, with caution when the range overlaps the next product, or Not enough data). The AI analyst writes the reason; code drops it if it adds a number.</li>
    <li><b>Approve</b>: the team records accept or challenge, and why, in <code>config/inputs/decision_log.csv</code>.</li>
   </ol>
-  <p class="note">Team inputs in <code>config/inputs/</code>: ASHP shortages (hand-entered), Vizient Essential Medications level, licensing contacts, Channel fit (Role 4, Stage A), unit cost, approvals. CMS data is an outpatient proxy. Client market size: unknown.</p>
+  <p class="note">Inputs in <code>config/inputs/</code>: ASHP shortages, Vizient Essential Medications List, licensing contacts, channel fit (Role 4 starting evidence), unit cost, approvals. <b>Synthetic, labeled SYNTHETIC</b> (owner rule: private company data only): unit cost per container, channel fit answers for lines with no Role 4 answer, and openness to license. A team row replaces each one. AI results: BigQuery table <code>ai_lookup</code>, written by the AI run, used by the next data run. CMS data is an outpatient proxy. Client market size: unknown.</p>
  </div>
 </section>
 
