@@ -1,0 +1,51 @@
+# Decision engine (team proposal "How the engine chooses one product", Dec 15).
+# The rules calculate; the AI only matches names and writes the reason. No product gets special treatment:
+# every in-scope product line runs through the same steps. Change a rule here only with a CHANGELOG entry
+# (guardrail G4); the rules hash is printed with every result, so a result always names the rules it used.
+# Values marked PROPOSAL are limits the team still has to confirm before the decision run.
+
+scope:                               # step 1, fixed rule
+  classes: [Anti-infectives]
+  formats: [vial, powder vial, IV bag]   # Wave 1
+  generic_path: true                 # an approved generic (ANDA) or reference drug exists, and no unexpired
+                                     # drug-substance patent or blocking exclusivity
+
+weights:                             # step 6, from the team's shared sheet; must add up to 100
+  demand_stability: 20
+  scale: 10
+  price_signal: 20
+  entry_gap: 15
+  shortage_signal: 5
+  licensing: 15
+  channel_fit: 15
+
+bands:                               # score 5 / 3 / 1. Limits: PROPOSAL, team to confirm
+  demand_stability: {five_min: 0.90, three_min: 0.60}        # CMS units latest year / two years before
+  scale: {five_min: 5000, three_min: 1000}                   # CMS patients, latest year
+  price_signal: {five_min: 20.0, three_min: 5.0}             # $ per vial or bag
+  entry_gap: {five_max: 2, three_max: 4, zero_holders_score: 5}  # active generic holders, same format.
+                                     # zero_holders_score: NOT in the proposal (it starts at 1 holder); team to confirm
+  shortage_signal: {fda_max_holders: 4}
+  vizient_levels: {low: 1, medium: 3, high: 5}
+  margin: {five_min: null, three_min: null}   # when unit cost exists: margin replaces price. Limits not set yet
+
+cutoffs:                             # step 5, three yes/no tests. PROPOSAL: the team document does not name them
+  - {id: generic_path_open, text: "A generic path is open (no unexpired drug-substance patent or blocking exclusivity)"}
+  - {id: no_hard_permit, text: "No DEA Schedule II quota or radioactive materials license needed"}
+  - {id: coverage_min, text: "Data coverage is 50% or more", min: 0.50}
+
+decision:                            # step 7. PROPOSAL
+  min_coverage: 0.60                 # below: "Not enough data"
+  clear_lead: true                   # top's low end must be above #2's high end, else "Recommend with caution"
+
+labels:
+  cms: "CMS data is outpatient (Medicare Part B, Part D, Medicaid): a proxy. It does not show hospital inpatient volume."
+  market_size: "Client market size of $35 to 100 million: unknown. No public source shows it."
+
+inputs:                              # team inputs, files in config/inputs/ (hand-entered, in our own words)
+  ashp: config/inputs/ashp_manual.csv
+  vizient: config/inputs/vizient_eml.csv
+  licensing_contacts: config/inputs/licensing_contacts.csv
+  channel_fit: config/inputs/channel_fit.csv
+  unit_cost: config/inputs/unit_cost.csv
+  approvals: config/inputs/decision_log.csv

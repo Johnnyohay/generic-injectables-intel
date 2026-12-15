@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import adapt, ai, companies, context, dq, join, radar, raw, signals
+from . import adapt, ai, companies, context, decision, dq, join, radar, raw, signals
 from .config import DATA_DIR, active_areas, config_files_hash, enabled_sources, load, scope_hash
 
 
@@ -238,6 +238,15 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
                                                    "ob_zip": next((f for f in ob if str(f).endswith(".zip")), None)})
         except Exception as e:  # noqa: BLE001  context never stops the run
             print(f"::warning::context sources not built: {type(e).__name__}: {e}")
+    # decision engine (team proposal Dec 15): every in-scope product line, same rules, score + coverage + range
+    try:
+        joined["decision_lines"], joined["decision_result"] = decision.build(
+            joined, joined.get("context_drug"), cfg, ctx_files.get("partb"), today,
+            next((f for f in (files.get("orange_book") or []) if str(f).endswith(".zip")), None))
+        r = joined["decision_result"].iloc[0]
+        print(f"decision: {r.get('decision')} | {r.get('top_line', '')} | rules {r.get('rules_hash', '')}")
+    except Exception as e:  # noqa: BLE001  the decision step never stops the data run
+        print(f"::warning::decision engine not run: {type(e).__name__}: {e}")
 
     # The AI analyst runs in its own workflow after this run (owner decision Dec 14): python -m engine.analyst_run
 
@@ -318,6 +327,10 @@ def _signature(state: dict, files: dict) -> dict:
     for f in sorted(Path(__file__).parent.glob("*.py")):
         h.update(f.read_bytes())
     sig["_code"] = h.hexdigest()[:12]
+    hi = hashlib.sha256()                       # Dec 15: team input files (ASHP, Vizient, channel fit, approvals)
+    for f in sorted((Path(__file__).resolve().parent.parent / "config" / "inputs").glob("*.csv")):
+        hi.update(f.name.encode() + f.read_bytes())
+    sig["_inputs"] = hi.hexdigest()[:12]
     return sig
 
 
@@ -356,6 +369,10 @@ def _stop(data_dir: Path, today: str, report: pd.DataFrame, recon: pd.DataFrame)
 
 
 def _local_ashp(data_dir: Path) -> pd.DataFrame:
+    """Dec 15: the hand-entered ASHP file lives in the repo (config/inputs), so the daily run reads it too."""
+    f = Path(__file__).resolve().parent.parent / "config" / "inputs" / "ashp_manual.csv"
+    if f.exists():
+        return pd.read_csv(f, dtype=str, comment="#").fillna("")
     return _local_csv(data_dir / "ashp_manual.csv")
 
 

@@ -1,0 +1,2 @@
+# ASHP shortages, entered by hand (owner decision Dec 9: no ASHP API, no scraping, notes in our own words).
+drug,presentation,supplier,availability_status,ashp_page_url,ashp_update_date,date_checked,notes_own_words,package_ndc

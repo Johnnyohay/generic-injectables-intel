@@ -1,0 +1,2 @@
+# Unit cost per vial or bag (Stage A). When filled and the margin limits are set, margin replaces price.
+molecule,format,unit_cost_usd,source_note

@@ -14,29 +14,32 @@ classes:
                            Macrolide, Quinolone, Fluoroquinolone, Tetracycline, Tetracycline-class,
                            Lincosamide, Polymyxin, Echinocandin, Azole, Monobactam, Oxazolidinone,
                            Sulfonamide Antibacterial, Glycylcycline, Beta Lactamase Inhibitor,
-                           beta-Lactamase Inhibitor, Nitroimidazole Antimicrobial, Rifamycin]
-    substances: []
+                           beta-Lactamase Inhibitor, Nitroimidazole Antimicrobial, Rifamycin,
+                           Nucleoside Analog DNA Polymerase Inhibitor, Pyrophosphate Analog DNA Polymerase Inhibitor,
+                           Neuraminidase Inhibitor, Cytomegalovirus]
+    substances: [LEVOFLOXACIN, ACYCLOVIR, FOSCARNET, GANCICLOVIR, PENTAMIDINE, COLISTIMETHATE, POLYMYXIN B,
+                 STREPTOMYCIN, CHLORAMPHENICOL, ERYTHROMYCIN LACTOBIONATE, DOXYCYCLINE, MINOCYCLINE]
     shortage_categories: [Anti-Infective, Antiviral]
   - name: Oncology
     pharm_class_keywords: [Alkylating Drug, Antimetabolite, Kinase Inhibitor, Topoisomerase Inhibitor,
                            Vinca Alkaloid, Platinum-based Drug, Anthracycline Topoisomerase Inhibitor,
                            Microtubule Inhibitor, Proteasome Inhibitor, Hypomethylating Agent,
                            Nucleoside Metabolic Inhibitor, Antineoplastic, Folate Analog Metabolic Inhibitor]
-    substances: []
+    substances: [CYCLOPHOSPHAMIDE, LEUCOVORIN CALCIUM, LEVOLEUCOVORIN, ARSENIC TRIOXIDE, LEUPROLIDE ACETATE, PLERIXAFOR, MESNA]
     shortage_categories: [Oncology]
   - name: Anesthesia and analgesia
     pharm_class_keywords: [Amide Local Anesthetic, Ester Local Anesthetic, General Anesthetic,
                            Opioid Agonist, Benzodiazepine, Neuromuscular Blocker,
                            Nondepolarizing Neuromuscular Blocker, Depolarizing Neuromuscular Blocker,
                            Central alpha-2 Adrenergic Agonist, Nonsteroidal Anti-inflammatory Drug]
-    substances: [PROPOFOL, ETOMIDATE, KETAMINE HYDROCHLORIDE]
+    substances: [PROPOFOL, ETOMIDATE, KETAMINE HYDROCHLORIDE, ACETAMINOPHEN]
     shortage_categories: [Anesthesia, Analgesia/Addiction]
   - name: Cardiovascular
     pharm_class_keywords: [Antiarrhythmic, beta-Adrenergic Blocker, Calcium Channel Blocker,
                            Vasodilator, Vasopressor, Catecholamine, alpha-Adrenergic Agonist,
                            Cardiac Glycoside, Loop Diuretic, alpha-1 Adrenergic Agonist,
                            beta-Adrenergic Agonist, Phosphodiesterase 3 Inhibitor, Adenosine Receptor Agonist]
-    substances: []
+    substances: [VASOPRESSIN, REGADENOSON]
     shortage_categories: [Cardiovascular]
   # Dec 14 (owner rule: no large "Unclassified" group): 7 more classes from the FDA pharmacologic class.
   - name: Hematology and anticoagulation
@@ -58,12 +61,12 @@ classes:
     pharm_class_keywords: [Corticosteroid, Androgen, Somatostatin Analog, GLP-1 Receptor Agonist,
                            Glucose-dependent Insulinotropic Polypeptide Receptor Agonist, l-Thyroxine, Progestin,
                            Estrogen, Estrogen Receptor Antagonist, Insulin, Bisphosphonate, Prostaglandin Analog]
-    substances: []
+    substances: [OXYTOCIN, CALCITONIN SALMON, GANIRELIX ACETATE, CETRORELIX]
     shortage_categories: [Endocrinology/Metabolism]
   - name: Neurology and psychiatry
     pharm_class_keywords: [Typical Antipsychotic, Atypical Antipsychotic, Phenothiazine, Anti-epileptic Agent,
                            Serotonin-1b and Serotonin-1d Receptor Agonist, Barbiturate]
-    substances: []
+    substances: [LEVETIRACETAM, LACOSAMIDE, BACLOFEN, METHOCARBAMOL, GLATIRAMER ACETATE, PHENYTOIN, FOSPHENYTOIN]
     shortage_categories: [Psychiatry, Neurology]
   - name: Gastrointestinal and antiemetics
     pharm_class_keywords: [Serotonin-3 Receptor Antagonist, Proton Pump Inhibitor, Histamine-2 Receptor Antagonist,
@@ -74,7 +77,7 @@ classes:
   - name: Medical imaging
     pharm_class_keywords: [Radioactive Diagnostic Agent, Radiographic Contrast Agent, Gadolinium-based Contrast Agent,
                            Ultrasound Contrast Agent, Diagnostic Dye]
-    substances: []
+    substances: [GADOPICLENOL, GADOQUATRANE, TECHNETIUM TC-99M]
     shortage_categories: [Medical Imaging]
   - name: Antidotes and reversal agents
     pharm_class_keywords: [Antidote, Opioid Antagonist, Oxidation-Reduction Agent, Cholinesterase Inhibitor,

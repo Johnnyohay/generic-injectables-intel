@@ -370,3 +370,23 @@ def test_workflows_parse():
     import yaml
     for f in glob.glob(".github/workflows/*.yml"):
         assert isinstance(yaml.safe_load(open(f)), dict), f
+
+
+def test_decision_product_line_and_score():
+    from engine import decision as d
+    assert d.container("25 VIAL in 1 CARTON (1-2-3)  / 2 mL in 1 VIAL") == ("VIAL", 2.0)
+    assert d.container("24 BAG in 1 CARTON (1)  / 50 mL in 1 BAG (2)")[0] == "BAG"
+    assert d.fmt("VIAL", "INJECTION, SOLUTION", "150 mg/mL") == "vial"
+    assert d.fmt("VIAL", "INJECTION", "1 g/1") == "powder vial"            # amount per container = powder
+    assert d.fmt("BAG", "INJECTION", "100 g/1") == "pharmacy bulk"
+    assert d.fmt("BAG", "INJECTION, SOLUTION", "900 mg/50mL") == "IV bag"
+    assert d.amount("500 mg/2 mL", 4) == (1000.0, "mg") and d.amount("1 g/1", None) == (1000.0, "mg")
+    assert d.hcpcs_unit("Injection, cefazolin sodium, 500 mg") == (500.0, "mg")
+    w = {"a": 60, "b": 40}
+    assert d.score_row({"a": 5, "b": None}, w) == (68.0, 0.6, 68.0, 100.0)  # missing b: low counts 1, high counts 5
+    assert d.band(0.95, 0.9, 0.6) == 5 and d.band(0.7, 0.9, 0.6) == 3 and d.band(0.1, 0.9, 0.6) == 1
+
+
+def test_decision_weights_add_to_100():
+    from engine import config
+    assert sum(config.load()["decision"]["weights"].values()) == 100

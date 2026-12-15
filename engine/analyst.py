@@ -474,6 +474,31 @@ def write_insights(cfg: dict, facts: dict, molecules: set, today: str) -> tuple:
     return pd.DataFrame(rows, columns=INSIGHT_COLUMNS), dropped
 
 
+REASON_SYSTEM = (
+    "You explain a product recommendation to a launch team in 2 or 3 short sentences, plain English. "
+    "A fixed rule already chose the product; do not change or question the choice. Use only the facts given. "
+    "Use every number exactly as given and add no new number. Do not use dashes. Return plain text only.")
+
+
+def write_reason(cfg: dict, result: dict, top: dict) -> str:
+    """Step 7 (team proposal Dec 15): the rule decides, the AI writes the reason. The reason is kept only when
+    every number in it is in the facts; else it is dropped and the dashboard shows the rule's text."""
+    facts = {"decision": result.get("decision"), "product": result.get("top_line"), "rule_text": result.get("reason_rule"),
+             "evidence": {k: v for k, v in top.items() if k.endswith(("_value", "_score", "_source")) and v not in ("", None)},
+             "score": top.get("score"), "range": [top.get("score_low"), top.get("score_high")], "coverage": top.get("coverage")}
+    try:
+        txt = ask(cfg, REASON_SYSTEM, json.dumps(facts, default=str), max_tokens=400).strip()
+    except Exception as e:  # noqa: BLE001
+        print(f"decision reason: model failed ({type(e).__name__})")
+        return ""
+    allowed = _numbers(json.dumps(facts, default=str)) | {str(int(float(top.get('coverage') or 0) * 100))}
+    extra = _numbers(txt) - allowed
+    if not txt or extra:
+        print(f"decision reason dropped: numbers not in the facts {sorted(extra)[:5]}")
+        return ""
+    return txt.replace("\u2014", ", ").replace("\u2013", " to ")
+
+
 def _clean(s) -> str:
     return re.sub("\\s*[\u2014\u2013]\\s*", ", ", str(s or "")).strip()
 

@@ -10,7 +10,7 @@ DATA_DIR = ROOT / "data"
 
 def load(config_dir: Path = CONFIG_DIR) -> dict:
     cfg = {}
-    for name in ("sources", "mappings", "schema", "rules", "dosage_form_groups", "therapeutic_classes"):
+    for name in ("sources", "mappings", "schema", "rules", "dosage_form_groups", "therapeutic_classes", "decision"):
         with open(config_dir / f"{name}.yaml", encoding="utf-8") as f:
             cfg[name] = yaml.safe_load(f)
     return cfg

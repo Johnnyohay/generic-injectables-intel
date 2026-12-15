@@ -53,6 +53,16 @@ def main(today: str = None):
     print(json.dumps(m))
     # an empty result (the model failed) keeps the last good table instead of blanking it
     out = {k: joined[k] for k in ("radar_geo", "ai_insights") if k in joined and not joined[k].empty}
+    # step 7 of the decision engine: the AI writes the reason for the rule's choice (checked: no new numbers)
+    try:
+        dr = pd.DataFrame([{k: "" if v is None else str(v) for k, v in r.items()} for r in c.query(f"SELECT * FROM `{bq._ds(c)}.decision_result`").result()])
+        dl = c.query(f"SELECT * FROM `{bq._ds(c)}.decision_lines` WHERE rank = 1").result()
+        top = next(({k: "" if v is None else str(v) for k, v in r.items()} for r in dl), None)
+        if len(dr) and top and dr.iloc[0].get("top_line"):
+            dr.loc[0, "reason_ai"] = analyst.write_reason(cfg, dr.iloc[0].to_dict(), top)
+            out["decision_result"] = dr
+    except Exception as e:  # noqa: BLE001  no decision table yet
+        print(f"decision reason skipped: {type(e).__name__}")
     bq.write_current(c, out)
     bq.append_history(c, today, {"ai_insights": out.get("ai_insights")})
     return 0

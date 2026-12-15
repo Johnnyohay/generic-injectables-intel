@@ -170,6 +170,16 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
 .camp{position:relative;display:flex;flex-direction:column;gap:4px;background:var(--card2);border-radius:14px;padding:14px 14px 12px;cursor:pointer;font-size:13px}
 .camp input{position:absolute;top:12px;right:12px;accent-color:var(--acc)}.camp .ic{color:var(--acc)}.camp em{font-style:normal;color:var(--mute);font-size:12px}
 .camp q{quotes:none;font-weight:500}.camp small{color:var(--mute);font-size:11.5px}.camp.off{opacity:.45}.camp.off .ic{color:var(--gray)}
+.rng{position:relative;height:14px;background:var(--card2);border-radius:7px;margin:18px 0 6px}.rng i{position:absolute;top:0;bottom:0;background:var(--accl);border-radius:7px}
+.rng b{position:absolute;top:-4px;width:4px;height:22px;margin-left:-2px;background:var(--acc);border-radius:2px}.rng span{position:absolute;top:18px;font-size:11px;color:var(--mute);transform:translateX(-50%)}
+.rng.sm{height:8px;margin:4px 0 2px;min-width:90px}.rng.sm b{top:-3px;height:14px}
+.flow8{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.flow8 li{background:var(--card2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;font-size:12.5px}
+.flow8 .n{font-size:11px;color:var(--mute)}.flow8 em{font-style:normal;font-weight:600;font-size:14px}.flow8 small{color:var(--mute)}
+.dtab td.n i{display:inline-block;min-width:22px;text-align:center;border-radius:6px;font-style:normal;font-weight:600;font-size:12px;padding:1px 4px}
+.ds5{background:var(--accl);color:var(--acc)}.ds3{background:var(--card2);color:var(--ink)}.ds1{background:#fde8e8;color:var(--red)}.ds0{color:var(--mute)}
+.dtab tr.ev td{background:var(--card2)}
+.hb{display:grid;grid-template-columns:minmax(0,13em) 1fr 3em;gap:10px;align-items:center;font-size:13px;margin:6px 0}.hb i{height:10px;background:var(--card2);border-radius:5px;overflow:hidden}.hb u{display:block;height:100%}.hb b{text-align:right}
 .sc3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
 .sc{background:var(--card2);border-radius:14px;padding:12px 14px}.sc>b{display:block;margin-bottom:6px}
 .sc.best>b{color:var(--acc)}.sc.worst>b{color:var(--red)}
@@ -204,6 +214,7 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
     <div class="brand"><span class="logo" aria-hidden="true"></span>Injectables Radar</div>
     <nav class="nav" role="tablist" aria-label="Views">
       <button role="tab" data-v="overview">Overview</button>
+      <button role="tab" data-v="dec">Decision</button>
       <button role="tab" data-v="opps">Opportunities</button>
       <button role="tab" data-v="sim">Simulate</button>
       <button role="tab" data-v="gtm">Go to market</button>
@@ -242,7 +253,7 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
 
   <main id="app" hidden>
     <section class="grid view" id="v-overview">
-      <button class="card tile dark c3" data-t="lp7" aria-pressed="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V9m6 10V5m6 14v-7m4 7H2"/></svg></span><span><b id="k-top">0</b><span>Shortlist</span><small id="k-top-s">score 7 or more of 9 points</small></span></button>
+      <button class="card tile dark c3" data-t="lp7" aria-pressed="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V9m6 10V5m6 14v-7m4 7H2"/></svg></span><span><b id="k-top">0</b><span>Strong signals</span><small id="k-top-s">score 7 or more of 9 points</small></span></button>
       <button class="card tile c3" data-t="short" aria-pressed="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 7v6m0 4v.5"/><circle cx="12" cy="12" r="10"/></svg></span><span><b id="k-short">0</b><span>On the FDA shortage list</span><small id="k-short-s"></small></span></button>
       <button class="card tile c3" data-t="leave" aria-pressed="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/></svg></span><span><b id="k-leave">0</b><span>Have a company leaving</span><small id="k-leave-s"></small></span></button>
       <article class="card story c3">
@@ -423,6 +434,32 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
         <div class="hd"><h2>Signal log</h2></div>
         <div class="scroll"><table class="stack" id="t-signals"><thead></thead><tbody></tbody></table></div>
         <div class="pager" id="pg-signals"></div>
+      </article>
+    </section>
+
+    <section class="grid view" id="v-dec" hidden style="align-items:start">
+      <article class="card c12">
+        <div class="hd"><h2>The engine's recommendation</h2><span class="aib">Rules decide, people approve</span></div>
+        <p class="q" id="dc-q" style="font-size:15px"></p><div id="dc"></div>
+      </article>
+      <article class="card c12">
+        <div class="hd"><h2>How it got there: 8 steps, same rules for every product</h2></div>
+        <ol class="flow8" id="df"></ol>
+      </article>
+      <article class="card c4">
+        <div class="hd"><h2>What decides the score</h2></div>
+        <p class="q">Weights from the team's shared sheet. Each criterion scores 5, 3 or 1.</p>
+        <div class="pie" id="dw8"></div>
+      </article>
+      <article class="card c8">
+        <div class="hd"><h2>Where the data is missing</h2></div>
+        <p class="q" id="dg-q"></p><div id="dg"></div>
+        <p class="note">Team inputs (config/inputs/): ASHP shortages, Vizient Essential Medications level, licensing contacts, Channel fit (Role 4 agent, Stage A), unit cost, approvals.</p>
+      </article>
+      <article class="card c12">
+        <div class="hd"><h2>Every product line, ranked</h2></div>
+        <p class="q" id="dr-q"></p><div class="scroll" id="dr"></div>
+        <p class="note">The six signal rules (Opportunities) stay as signals, not a gate: every in-scope line is scored. Grey rows fail a cutoff.</p>
       </article>
     </section>
 
@@ -964,6 +1001,7 @@ function render() {
   if (S.view === 'overview') { story(); ctxCard(); changes(); insights(); worldMini(); map(); gap(); shortlist(); leaving(); crowding(); }
   if (S.view === 'world') world();
   if (S.view === 'opps') { opps(); whatIf(); }
+  if (S.view === 'dec') decision();
   if (S.view === 'sim') simulate();
   if (S.view === 'gtm') gtm();
   if (S.view === 'short') shortages();
@@ -1077,6 +1115,7 @@ document.addEventListener('change', (e) => {
 });
 document.addEventListener('click', (e) => {
   const sg = e.target.closest('[data-simgo]'); if (sg) { SIM.id = sg.dataset.simgo; closeGroup(); showView(sg.dataset.to || 'sim', true); window.scrollTo({top: 0}); return; }
+  const dl = e.target.closest('[data-dl]'); if (dl) { DEC_OPEN = DEC_OPEN === dl.dataset.dl ? '' : dl.dataset.dl; decision(); return; }
   if (e.target.id === 'wi-r') { Object.assign(WT, W0); reweigh(); page0(); render(); }
 });
 window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
@@ -1414,8 +1453,54 @@ function gtm() {
   $('#cp').innerHTML = `<div class="camps">${P.camp.map((x) => `<label class="camp ${x.on ? '' : 'off'}"><input type="checkbox" data-camp="${esc(r.id + x.k)}" ${x.on ? 'checked' : ''}><span class="ic">${icon(x.ic)}</span><b>${esc(x.name)}</b><em>${esc(x.who)}</em><q>${esc(x.msg)}</q><small>${esc(x.ch)} · ${usd(x.cost * 1000)} · start month ${x.m} · +${x.lift} share points</small></label>`).join('')}</div>`;
 }
 
+/* ---------- Decision: how the engine chooses one product (team proposal Dec 15) ---------- */
+const CRIT = [['demand_stability', 'Demand stability'], ['scale', 'Scale'], ['price_signal', 'Price signal'], ['entry_gap', 'Entry gap'], ['shortage_signal', 'Shortage signal'], ['licensing', 'Licensing'], ['channel_fit', 'Channel fit']];
+let DEC_OPEN = '';
+const lineName = (l) => `${tc(l.molecule)}, ${l.format}, ${l.strength}`;
+const dotS = (s) => s === '' || s == null ? '<i class="ds0" title="no data">·</i>' : `<i class="ds${Math.round(+s) >= 5 ? 5 : Math.round(+s) >= 3 ? 3 : 1}">${+s % 1 ? (+s).toFixed(1) : s}</i>`;
+function decision() {
+  const X = D.decision; if (!X || !X.lines || !X.lines.length) { $('#dc-q').textContent = 'The decision engine has not run yet. It runs with the next data run.'; return; }
+  const R = X.result || {}, L = X.lines.slice().sort((a, b) => num(a.rank) - num(b.rank)), W = (X.rules || {}).weights || {};
+  const t = L.find((l) => l.line_id === R.top_line) || L[0], pass = L.filter((l) => String(l.passes_cutoffs).toLowerCase() === 'true');
+  const col = R.decision === 'Recommend' ? 'var(--acc)' : R.decision === 'Recommend with caution' ? 'var(--d2)' : 'var(--red)';
+  $('#dc-q').innerHTML = `<span class="ans" style="color:${col}">${esc(R.decision || '')}:</span> <span class="ans">${esc(lineName(t))}</span>. ${esc(R.reason_ai || R.reason_rule || '')}`;
+  const sc = num(t.score), lo = num(t.score_low), hi = num(t.score_high);
+  $('#dc').innerHTML = `<div class="rng"><i style="left:${lo}%;width:${Math.max(1, hi - lo)}%"></i><b style="left:${sc}%"></b><span style="left:0">0</span><span style="left:100%">100</span></div>
+    <div class="three" style="margin-top:14px"><div><b>${sc}</b><span>points of 100 (missing data counts as 1)</span></div><div><b>${lo} to ${hi}</b><span>range if the missing data scores 1 or 5</span></div><div><b>${Math.round(num(t.coverage) * 100)}%</b><span>data coverage (weight with data)</span></div></div>
+    <dl class="facts" style="margin-top:12px"><dt>Who decided</dt><dd>The rule. ${R.reason_ai ? 'The AI wrote the reason; code checked that it adds no number.' : 'Reason text from the rule.'}</dd>
+    <dt>Team approval</dt><dd>${R.approval ? esc(R.approval) : '<b style="color:var(--d2)">Not approved yet.</b> Record accept or challenge, with why, in config/inputs/decision_log.csv.'}</dd>
+    <dt>Rules</dt><dd>Locked as hash ${esc(R.rules_hash || '')}. A change needs a CHANGELOG entry. Limits marked PROPOSAL wait for the team.</dd>
+    <dt>Market size</dt><dd>${esc(R.market_size || 'unknown')}</dd><dt>CMS data</dt><dd>${esc(R.cms_label || '')}</dd></dl>`;
+  // flow
+  const flags = L.filter((l) => l.check_flags).length;
+  const steps = [['Scope', `${L.length} product lines`, 'Anti-infectives; vial, powder vial, IV bag; generic path'], ['Product line', `${new Set(L.map((l) => l.molecule)).size} molecules split`, 'by format and strength'],
+    ['Evidence', `${Math.round(L.reduce((a, l) => a + num(l.coverage), 0) / L.length * 100)}% coverage`, 'average weight with data'], ['Check', `${flags} lines flagged`, 'units, dates, source conflicts'],
+    ['Cutoffs', `${pass.length} of ${L.length} pass`, 'three yes/no tests'], ['Score', '100 points', 'weighted, with range'], ['Recommend', esc(R.decision || ''), 'the rule decides'], ['Approve', R.approval ? 'recorded' : 'waiting', 'the team']];
+  $('#df').innerHTML = steps.map(([n, v, d], i) => `<li><span class="n">${i + 1}</span><b>${n}</b><em>${v}</em><small>${d}</small></li>`).join('');
+  // weights
+  const wr = CRIT.map(([k, n]) => [n, num(W[k])]).sort((a, b) => b[1] - a[1]), wc = wr.map((_, i) => PAL[i] || 'var(--dn)');
+  $('#dw8').innerHTML = pieSVG(wr, wc, ['100', 'points']) + `<div class="lg">${wr.map(([k, v], i) => `<span><i style="background:${wc[i]}"></i>${esc(k)}<b>${v}</b></span>`).join('')}</div>`;
+  // coverage by criterion
+  const cov = CRIT.map(([k, n]) => [n, L.filter((l) => l[k + '_score'] !== '' && l[k + '_score'] != null).length]);
+  const gaps = cov.filter(([, v]) => v === 0).map(([n]) => n);
+  $('#dg-q').innerHTML = gaps.length ? `<span class="ans" style="color:var(--red)">${gaps.join(' and ')}</span> ${gaps.length > 1 ? 'have' : 'has'} no data for any line yet, so every score is a range. Fill the team inputs to close it.` : 'Every criterion has data for some lines.';
+  $('#dg').innerHTML = cov.map(([n, v]) => `<div class="hb"><span>${esc(n)} <small>(${num(W[CRIT.find((c) => c[1] === n)[0]])} pts)</small></span><i><u style="width:${pct(v, L.length)}%;background:${v ? 'var(--acc)' : 'var(--red)'}"></u></i><b>${pct(v, L.length)}%</b></div>`).join('');
+  // ranking
+  const top = L.slice(0, 15);
+  $('#dr-q').innerHTML = `${pass.length} lines pass the cutoffs. The top ${Math.min(15, L.length)} by points; the bar shows the range. Click a line for its evidence.`;
+  $('#dr').innerHTML = `<table class="stack dtab"><thead><tr><th>#</th><th>Product line</th><th>Points and range</th><th>Cover</th>${CRIT.map(([, n]) => `<th class="n" title="${n}">${n.split(' ')[0]}</th>`).join('')}<th></th></tr></thead><tbody>${top.map((l) => {
+    const pk = String(l.passes_cutoffs).toLowerCase() === 'true';
+    return `<tr data-dl="${esc(l.line_id)}" style="cursor:pointer${pk ? '' : ';opacity:.5'}"><td data-l="#">${l.rank}</td><td data-l="Product line"><b>${esc(tc(l.molecule))}</b><span class="s">${esc(l.format)}, ${esc(l.strength)}</span></td>
+    <td data-l="Points"><div class="rng sm"><i style="left:${num(l.score_low)}%;width:${Math.max(1, num(l.score_high) - num(l.score_low))}%"></i><b style="left:${num(l.score)}%"></b></div><small>${l.score} (${l.score_low} to ${l.score_high})</small></td>
+    <td data-l="Coverage">${Math.round(num(l.coverage) * 100)}%</td>${CRIT.map(([k, n]) => `<td class="n" data-l="${n}">${dotS(l[k + '_score'])}</td>`).join('')}<td>${l.check_flags ? `<span title="${esc(l.check_flags)}" style="color:var(--d2)">check</span>` : ''}${pk ? '' : `<span class="s">fails: ${esc(l.cutoffs_failed)}</span>`}</td></tr>` +
+    (DEC_OPEN === l.line_id ? `<tr class="ev"><td colspan="${5 + CRIT.length}"><dl class="facts">${CRIT.map(([k, n]) => `<dt>${n} (${num(W[k])} pts)</dt><dd>${dotS(l[k + '_score'])} ${l[k + '_value'] === '' ? '<i>no data</i>' : esc(String(l[k + '_value']))}<span class="s">${esc(l[k + '_source'])}</span></dd>`).join('')}
+      <dt>Generic holders, same format</dt><dd>${esc(l.generic_holders || 'none')}</dd>${l.check_flags ? `<dt>Check (a person reviews)</dt><dd>${esc(l.check_flags)}</dd>` : ''}</dl></td></tr>` : '');
+  }).join('')}</tbody></table>`;
+}
+
 const opt = (p) => getJSON(p).catch(() => null);
-Promise.all([getJSON('data/meta.json'), getJSON('data/groups.json'), getJSON('data/precedents.json'), getJSON('data/shortages.json'), opt('data/insights.json'), opt('data/radar.json'), opt('data/world.json'), opt('data/changes.json'), opt('data/context.json')]).then(([meta, g, pr, sh, ins, rad, wld, chg, ctx]) => {
+Promise.all([getJSON('data/meta.json'), getJSON('data/groups.json'), getJSON('data/precedents.json'), getJSON('data/shortages.json'), opt('data/insights.json'), opt('data/radar.json'), opt('data/world.json'), opt('data/changes.json'), opt('data/context.json'), opt('data/decision.json')]).then(([meta, g, pr, sh, ins, rad, wld, chg, ctx, dec]) => {
+  D.decision = dec;
   D.meta = meta; D.changes = chg;
   D.insights = ins ? unpack(ins) : []; D.radar = rad ? unpack(rad) : []; D.world = wld;
   D.groups = unpack(g).map((r) => ({...r, id: r.molecule + '|' + r.dosage_form_group, lp: num(r.launch_potential), parts: parts(r.launch_potential_why),

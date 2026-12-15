@@ -4,6 +4,18 @@ Every change to `config/*.yaml` needs an entry here: date, what changed, why, an
 config hash (`python -c "from engine.config import config_files_hash as h; print(h())"`).
 A test fails when the current hash is not listed. Newest entry first.
 
+## 2026-12-15 (a): decision engine (team proposal "How the engine chooses one product")
+- decision.yaml (new): scope (Anti-infectives; vial, powder vial, IV bag; generic path), product line = molecule x
+  format x strength, 7 weighted criteria (weights from the team sheet), 5/3/1 limits (PROPOSAL, team to confirm),
+  three cutoffs (PROPOSAL: the document does not name them), decision rule (PROPOSAL), labels (CMS outpatient proxy;
+  market size unknown), team input files in config/inputs/.
+- therapeutic_classes.yaml: antiviral DNA polymerase classes added; substances for products with no FDA class
+  (levofloxacin, acyclovir, foscarnet, cyclophosphamide, levetiracetam and others); salt forms now match.
+  Unclassified products 4,445 to 541 of 8,232.
+- ASHP hand-entry file moved into the repo (config/inputs/ashp_manual.csv): the Sheet tab was removed Dec 14,
+  so the daily run had no ASHP input.
+- config hash: 4939d15f30fb
+
 ## 2026-12-14 (f): price proxy for the go-to-market step (owner decision)
 - rules.yaml context comment: public programs paid per claim (CMS total spending / claims, 2020 and 2024) is used as
   a public price proxy for the breakeven and profit forecast. Not a selling price; pricing stays out of the case
