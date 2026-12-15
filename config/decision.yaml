@@ -33,10 +33,29 @@ cutoffs:                             # step 5, three yes/no tests. PROPOSAL: the
   - {id: generic_path_open, text: "A generic path is open (no unexpired drug-substance patent or blocking exclusivity)"}
   - {id: no_hard_permit, text: "No DEA Schedule II quota or radioactive materials license needed"}
   - {id: coverage_min, text: "Data coverage is 50% or more", min: 0.50}
+  - {id: margin_floor, text: "Margin after channel fees is 20% or more (Role 4 rule; fail removes the line, pending keeps it)"}
 
 decision:                            # step 7. PROPOSAL
   min_coverage: 0.60                 # below: "Not enough data"
   clear_lead: true                   # top's low end must be above #2's high end, else "Recommend with caution"
+
+synthetic:                           # Dec 15, owner: only private company data may be synthesized. Every use is labeled SYNTHETIC.
+  unit_cost_usd: {vial: 2.00, powder vial: 4.00, IV bag: 6.00}   # SYNTHETIC placeholder cost per container, not a quote.
+                                     # A row in config/inputs/unit_cost.csv replaces it.
+  margin_floor: 0.20                 # client rule (Dec 10): at least 20 to 25%
+  deductions:                        # Role 4 agent brief, Dec 13 (team assumptions, to verify)
+    gpo_fee: 0.015
+    wholesaler_fee: 0.03
+    returns_other: 0.02
+    medicaid_rebate: 0.13
+    medicaid_share: 0.05
+  licensing_many_holders: 8          # SYNTHETIC openness: ANDA holders that left the drug (no active listing at all).
+  licensing_some_holders: 2          # 8 or more = 5 points, 2 to 7 = 3, 0 or 1 = 1. More holders out = more likely one licenses.
+                                     # Cut points split the Dec 15 lines in about three equal groups.
+
+freshness_days:                      # step 4 date checks
+  ashp: 90                           # ASHP entry not revised for 90 days: flag
+  max_years: 3                       # evidence older than 3 years: flag
 
 labels:
   cms: "CMS data is outpatient (Medicare Part B, Part D, Medicaid): a proxy. It does not show hospital inpatient volume."

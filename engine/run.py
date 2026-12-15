@@ -204,6 +204,8 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
     build_sig = _signature(state, files)
     if ctx_files:
         build_sig["_context"] = context.signature(ctx_files)
+    ai_lookup = _ai_lookup(data_dir, offline)          # the AI run's checked name matches and text readings (Dec 15)
+    build_sig["_ai"] = decision.ai_lookup_hash(ai_lookup)
     changed = sorted(k for k in build_sig if build_sig.get(k) != (state.get("_built") or {}).get(k))
     if not offline and not os.environ.get("FORCE_SOURCES", "").strip() and not changed:
         print("No change at any source, in the config or in the code since the last build: nothing to refresh.")
@@ -242,7 +244,8 @@ def run(data_dir: Path, offline: Path = None, use_sheets: bool = True, today: st
     try:
         joined["decision_lines"], joined["decision_result"] = decision.build(
             joined, joined.get("context_drug"), cfg, ctx_files.get("partb"), today,
-            next((f for f in (files.get("orange_book") or []) if str(f).endswith(".zip")), None))
+            next((f for f in (files.get("orange_book") or []) if str(f).endswith(".zip")), None),
+            cms_files={k: ctx_files.get(k) for k in ("medicaid", "partd")}, ai_lookup=ai_lookup)
         r = joined["decision_result"].iloc[0]
         print(f"decision: {r.get('decision')} | {r.get('top_line', '')} | rules {r.get('rules_hash', '')}")
     except Exception as e:  # noqa: BLE001  the decision step never stops the data run
@@ -366,6 +369,22 @@ def _stop(data_dir: Path, today: str, report: pd.DataFrame, recon: pd.DataFrame)
     recon.to_csv(out / "reconciliation.csv", index=False)
     print(report[report.status == "BLOCK"].to_string(index=False))
     raise SystemExit(f"BLOCK in dq_report ({today}). Sheet not written, snapshot not saved.")
+
+
+def _ai_lookup(data_dir: Path, offline) -> pd.DataFrame:
+    """BigQuery table ai_lookup (written by the AI run), checked rows only. Local file data/ai_lookup.csv when offline."""
+    from . import bq
+    t = pd.DataFrame()
+    try:
+        if not offline and bq.enabled():
+            c = bq.client()
+            t = pd.DataFrame([{k: "" if v is None else str(v) for k, v in r.items()}
+                              for r in c.query(f"SELECT * FROM `{bq._ds(c)}.ai_lookup`").result()])
+    except Exception as e:  # noqa: BLE001  first run: no table yet
+        print(f"ai_lookup not read: {type(e).__name__}")
+    if not len(t) and (data_dir / "ai_lookup.csv").exists():
+        t = pd.read_csv(data_dir / "ai_lookup.csv", dtype=str).fillna("")
+    return t[t["checked"].str.upper() == "TRUE"] if len(t) else t
 
 
 def _local_ashp(data_dir: Path) -> pd.DataFrame:

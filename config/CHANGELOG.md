@@ -4,6 +4,22 @@ Every change to `config/*.yaml` needs an entry here: date, what changed, why, an
 config hash (`python -c "from engine.config import config_files_hash as h; print(h())"`).
 A test fails when the current hash is not listed. Newest entry first.
 
+## 2026-12-15 (b): public sources found, synthetic private data, AI jobs, gaps closed (owner request)
+- inputs/vizient_eml.csv: Vizient Essential Medications List, January 2026, a free public PDF on vizientinc.com.
+  229 injectables with the volume group (low, medium, high) and the resiliency score. Scale now uses it first.
+- inputs/ashp_manual.csv: 122 injectable entries from the public ASHP current shortages list, read in a normal
+  browser on 2026-12-15 (no bot check, no API). Only drug name and dates kept; notes in our own words.
+- inputs/channel_fit.csv: 5 rows from the team's Role 4 agent brief (Dec 13 starting evidence, hypotheses).
+- decision.yaml: synthetic block. Owner rule: only private company data may be synthesized, and it is labeled
+  SYNTHETIC. Unit cost per container (placeholder), channel fees (Role 4 brief), margin floor 20% (client rule),
+  licensing openness from holders that left the drug (cut points 8 and 2). New cutoff margin_floor (Role 4: fail
+  removes the line). freshness_days for the date checks.
+- Engine: one line per total amount in one container, majority format (the two ertapenem 1 g lines are one line);
+  every evidence field has a date; Medicaid then Part D fallbacks for demand and price; licensing counts only ANDA
+  holders with no active listing for the drug at all; FDA shortage per line (package code, or the text read by
+  rules, then by the AI). The AI matches names and reads shortage text; code checks each answer.
+- config hash: b62b66ef9b91
+
 ## 2026-12-15 (a): decision engine (team proposal "How the engine chooses one product")
 - decision.yaml (new): scope (Anti-infectives; vial, powder vial, IV bag; generic path), product line = molecule x
   format x strength, 7 weighted criteria (weights from the team sheet), 5/3/1 limits (PROPOSAL, team to confirm),

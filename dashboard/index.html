@@ -1475,7 +1475,7 @@ function decision() {
   const flags = L.filter((l) => l.check_flags).length;
   const steps = [['Scope', `${L.length} product lines`, 'Anti-infectives; vial, powder vial, IV bag; generic path'], ['Product line', `${new Set(L.map((l) => l.molecule)).size} molecules split`, 'by format and strength'],
     ['Evidence', `${Math.round(L.reduce((a, l) => a + num(l.coverage), 0) / L.length * 100)}% coverage`, 'average weight with data'], ['Check', `${flags} lines flagged`, 'units, dates, source conflicts'],
-    ['Cutoffs', `${pass.length} of ${L.length} pass`, 'three yes/no tests'], ['Score', '100 points', 'weighted, with range'], ['Recommend', esc(R.decision || ''), 'the rule decides'], ['Approve', R.approval ? 'recorded' : 'waiting', 'the team']];
+    ['Cutoffs', `${pass.length} of ${L.length} pass`, `${((X.rules || {}).cutoffs || []).length} yes/no tests`], ['Score', '100 points', 'weighted, with range'], ['Recommend', esc(R.decision || ''), 'the rule decides'], ['Approve', R.approval ? 'recorded' : 'waiting', 'the team']];
   $('#df').innerHTML = steps.map(([n, v, d], i) => `<li><span class="n">${i + 1}</span><b>${n}</b><em>${v}</em><small>${d}</small></li>`).join('');
   // weights
   const wr = CRIT.map(([k, n]) => [n, num(W[k])]).sort((a, b) => b[1] - a[1]), wc = wr.map((_, i) => PAL[i] || 'var(--dn)');
@@ -1483,7 +1483,9 @@ function decision() {
   // coverage by criterion
   const cov = CRIT.map(([k, n]) => [n, L.filter((l) => l[k + '_score'] !== '' && l[k + '_score'] != null).length]);
   const gaps = cov.filter(([, v]) => v === 0).map(([n]) => n);
-  $('#dg-q').innerHTML = gaps.length ? `<span class="ans" style="color:var(--red)">${gaps.join(' and ')}</span> ${gaps.length > 1 ? 'have' : 'has'} no data for any line yet, so every score is a range. Fill the team inputs to close it.` : 'Every criterion has data for some lines.';
+  const syn = (k) => L.filter((l) => /SYNTHETIC/.test(l[k + '_source'] || '')).length;
+  const synTxt = ` Synthetic (private company data only): channel fit for ${syn('channel_fit')} lines, licensing openness for ${syn('licensing')}, unit cost in every margin.`;
+  $('#dg-q').innerHTML = (gaps.length ? `<span class="ans" style="color:var(--red)">${gaps.join(' and ')}</span> ${gaps.length > 1 ? 'have' : 'has'} no data for any line yet, so every score is a range. Fill the team inputs to close it.` : 'Every criterion has data for some lines.') + synTxt;
   $('#dg').innerHTML = cov.map(([n, v]) => `<div class="hb"><span>${esc(n)} <small>(${num(W[CRIT.find((c) => c[1] === n)[0]])} pts)</small></span><i><u style="width:${pct(v, L.length)}%;background:${v ? 'var(--acc)' : 'var(--red)'}"></u></i><b>${pct(v, L.length)}%</b></div>`).join('');
   // ranking
   const top = L.slice(0, 15);
@@ -1493,7 +1495,8 @@ function decision() {
     return `<tr data-dl="${esc(l.line_id)}" style="cursor:pointer${pk ? '' : ';opacity:.5'}"><td data-l="#">${l.rank}</td><td data-l="Product line"><b>${esc(tc(l.molecule))}</b><span class="s">${esc(l.format)}, ${esc(l.strength)}</span></td>
     <td data-l="Points"><div class="rng sm"><i style="left:${num(l.score_low)}%;width:${Math.max(1, num(l.score_high) - num(l.score_low))}%"></i><b style="left:${num(l.score)}%"></b></div><small>${l.score} (${l.score_low} to ${l.score_high})</small></td>
     <td data-l="Coverage">${Math.round(num(l.coverage) * 100)}%</td>${CRIT.map(([k, n]) => `<td class="n" data-l="${n}">${dotS(l[k + '_score'])}</td>`).join('')}<td>${l.check_flags ? `<span title="${esc(l.check_flags)}" style="color:var(--d2)">check</span>` : ''}${pk ? '' : `<span class="s">fails: ${esc(l.cutoffs_failed)}</span>`}</td></tr>` +
-    (DEC_OPEN === l.line_id ? `<tr class="ev"><td colspan="${5 + CRIT.length}"><dl class="facts">${CRIT.map(([k, n]) => `<dt>${n} (${num(W[k])} pts)</dt><dd>${dotS(l[k + '_score'])} ${l[k + '_value'] === '' ? '<i>no data</i>' : esc(String(l[k + '_value']))}<span class="s">${esc(l[k + '_source'])}</span></dd>`).join('')}
+    (DEC_OPEN === l.line_id ? `<tr class="ev"><td colspan="${5 + CRIT.length}"><dl class="facts">${CRIT.map(([k, n]) => `<dt>${n} (${num(W[k])} pts)</dt><dd>${dotS(l[k + '_score'])} ${l[k + '_value'] === '' ? '<i>no data</i>' : esc(String(l[k + '_value']))}${/SYNTHETIC/.test(l[k + '_source'] || '') ? ' <b style="color:var(--d2)">synthetic</b>' : ''}<span class="s">${esc(l[k + '_source'])}${l[k + '_date'] ? ` · as of ${esc(l[k + '_date'])}` : ''}</span></dd>`).join('')}
+      <dt>Margin after channel fees</dt><dd>${l.margin === '' || l.margin == null ? '<i>pending: no price</i>' : `${Math.round(num(l.margin) * 100)}%, ${esc(l.margin_result)}`}<span class="s">${esc(l.margin_basis || '')}${/SYNTHETIC/.test(l.margin_basis || '') ? ': a placeholder cost per container, not a quote. A team unit cost replaces it.' : ''} Floor 20% (client rule).</span></dd>
       <dt>Generic holders, same format</dt><dd>${esc(l.generic_holders || 'none')}</dd>${l.check_flags ? `<dt>Check (a person reviews)</dt><dd>${esc(l.check_flags)}</dd>` : ''}</dl></td></tr>` : '');
   }).join('')}</tbody></table>`;
 }

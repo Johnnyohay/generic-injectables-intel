@@ -390,3 +390,23 @@ def test_decision_product_line_and_score():
 def test_decision_weights_add_to_100():
     from engine import config
     assert sum(config.load()["decision"]["weights"].values()) == 100
+
+
+def test_decision_amount_label_and_text():
+    from engine import decision as d
+    assert d.amount("1 g/20mL", 20) == (1000.0, "mg") and d.amount("1 g/1", None) == (1000.0, "mg")
+    assert d.amount("1 g/1.5g; .5 g/1.5g", None) == (1000.0, "mg")          # per container powder weight
+    assert d.amount_label(1000.0, "mg", 20, "vial") == "1000 mg"              # same label: one line
+    assert d.amount_label(400.0, "mg", 250, "IV bag") == "400 mg in 250 mL"
+    assert d.parse_presentation("Carboplatin, Injection, 600 mg/65 mL (NDC 1)") == {"format": "vial?", "amount": 600.0, "unit": "mg"}
+    assert d.parse_presentation("Heparin 1,000 units/mL; 10 mL vial")["amount"] == 10000.0
+    assert d.parse_presentation("Propranolol, Injection, 1 mg/1 mL (NDC 1)") == {}   # not sure: goes to the AI
+    assert d._norm("Hospira, Inc.") == d._norm("HOSPIRA INC") == "HOSPIRA"
+
+
+def test_ai_answers_are_checked():
+    from engine import analyst as a
+    assert a.name_ok("Cytarabine (Conventional)", "CYTARABINE")
+    assert not a.name_ok("Bupivacaine with Epinephrine", "EPINEPHRINE; LIDOCAINE")
+    assert not a.name_ok("Ferric Gluconate Complex", "FERRIC CARBOXYMALTOSE")
+    assert a._amount_ok("Heparin 1,000 units/mL, 10 mL vial", 10000) and not a._amount_ok("Heparin 1,000 units/mL", 5000)

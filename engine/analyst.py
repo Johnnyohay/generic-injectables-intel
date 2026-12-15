@@ -546,3 +546,77 @@ def run_step(cfg: dict, joined: dict, stories: list, snap_dir: Path, today: str)
     return {"analyst_enabled": 1, "radar_stories_tagged": len(geo_now),
             "radar_stories_with_country": int((geo_now.country_iso3 != "").sum()),
             "ai_insights_kept": len(ins), "ai_insights_dropped": dropped}
+
+
+# ---------------------------------------------------------------- decision engine: the AI's two jobs (Dec 15)
+# Step 2: match a name from a team input or public list to the engine's drug name.
+# Step 3: read a shortage text and give the format and the total amount in one container.
+# The rules try first. The AI gets only what the rules could not do, and every AI answer is checked by code.
+
+NAME_SYSTEM = (
+    "You match drug names. For each input name, pick the ONE drug from the list that is the same active ingredient "
+    "(salts and spelling may differ). If none is the same ingredient, answer \"none\". Never invent a name. "
+    "Return only JSON: {\"matches\": [{\"input\": \"...\", \"match\": \"<exact name from the list or none>\"}]}")
+
+TEXT_SYSTEM = (
+    "You read FDA drug shortage presentation texts. For each text give the container format and the TOTAL amount of the "
+    "first ingredient in ONE container. format is one of: vial, powder vial, IV bag, pharmacy bulk, syringe, ampule, other. "
+    "unit is mg or unit. Convert g to mg and mcg to mg. If the text does not say the container volume for a per-mL "
+    "strength, answer amount null. Never guess. Return only JSON: "
+    "{\"items\": [{\"text\": \"...\", \"format\": \"...\", \"amount\": <number or null>, \"unit\": \"mg|unit\"}]}")
+
+
+def _words(name: str) -> set:
+    from .context import base
+    return {w for w in base(name).split() if len(w) >= 4}
+
+
+def name_ok(name: str, match: str) -> bool:
+    """Code check of an AI name match: every word of the match (4+ letters, salts and hydrates left out) is in the input.
+    'Cytarabine (Conventional)' -> 'CYTARABINE' passes; 'Bupivacaine with Epinephrine' -> 'EPINEPHRINE; LIDOCAINE' fails."""
+    mw = {w for w in _words(match) if not w.endswith("HYDRATE")}
+    return bool(mw) and mw <= _words(name)
+
+
+def match_names(cfg: dict, names: list, molecules: list, batch: int = 25) -> list:
+    """-> [(input, match)]. Kept only when the match is in the list and passes name_ok."""
+    out, mol_set = [], {m.upper(): m for m in molecules}
+    for i in range(0, len(names), batch):
+        part = names[i:i + batch]
+        cand = sorted({m for m in molecules if _words(m) & set().union(*(_words(n) for n in part))} or set(molecules))[:400]
+        try:
+            res = parse_json(ask(cfg, NAME_SYSTEM, json.dumps({"names": part, "list": cand}), max_tokens=1500)) or {}
+        except Exception as e:  # noqa: BLE001
+            print(f"name match: model failed ({type(e).__name__})")
+            continue
+        for r in res.get("matches", []) if isinstance(res, dict) else []:
+            n, m = str(r.get("input", "")), str(r.get("match", "")).upper()
+            if n in part and m in mol_set and name_ok(n, m):
+                out.append((n, mol_set[m]))
+    return out
+
+
+def _amount_ok(text: str, amount: float) -> bool:
+    nums = [float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)]
+    ok = set(nums) | {a * b for a in nums for b in nums}
+    ok |= {x * 1000 for x in ok} | {x / 1000 for x in ok}
+    return any(abs(amount - x) < 1e-6 * max(1, x) for x in ok)
+
+
+def extract_presentation(cfg: dict, texts: list, batch: int = 20) -> list:
+    """-> [(text, {'format', 'amount', 'unit'})]. Kept only when the format is allowed and the amount comes from
+    the numbers in the text (one number, or two multiplied, g to mg allowed)."""
+    allowed = {"vial", "powder vial", "IV bag", "pharmacy bulk", "syringe", "ampule", "other"}
+    out = []
+    for i in range(0, len(texts), batch):
+        part = texts[i:i + batch]
+        try:
+            res = parse_json(ask(cfg, TEXT_SYSTEM, json.dumps({"texts": part}), max_tokens=2000)) or {}
+        except Exception as e:  # noqa: BLE001
+            print(f"text read: model failed ({type(e).__name__})")
+            continue
+        for r in res.get("items", []) if isinstance(res, dict) else []:
+            t, f, a, u = r.get("text", ""), r.get("format", ""), r.get("amount"), str(r.get("unit", "")).lower()
+            if t in part and f in allowed and isinstance(a, (int, float)) and a > 0 and u in ("mg", "unit") and _amount_ok(t, float(a)):
+                out.append((t, {"format": f, "amount": float(a), "unit": u}))
+    return out

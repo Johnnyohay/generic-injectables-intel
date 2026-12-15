@@ -1,2 +1,9 @@
-# Channel fit from the Role 4 agent, Stage A: four questions, each 1 to 5. format = vial, powder vial or IV bag.
-molecule,format,q1,q2,q3,q4,source_note
+# Channel fit from the Role 4 agent, Stage A: four questions, each 1, 3 or 5 (blank = not answered). format = vial, powder vial or IV bag.
+# Rows below: Role4_Agent_Prompt_Channel_GTM.docx, section 6 "Starting evidence", team-checked Dec 7 to 13 (hypotheses).
+# q1 first route, q2 committed demand, q3 care setting, q4 format trend. Lines with no row get SYNTHETIC answers.
+molecule,format,q1,q2,q3,q4,checked_date,source_note
+MOXIFLOXACIN,IV bag,3,,5,,2026-12-13,Role 4 starting evidence (hypothesis)
+RIFAMPIN,powder vial,3,,5,,2026-12-13,Role 4 starting evidence (hypothesis)
+ERTAPENEM,powder vial,1,3,5,5,2026-12-13,Role 4 starting evidence (hypothesis)
+CLINDAMYCIN,vial,3,3,3,3,2026-12-13,Role 4 starting evidence (hypothesis)
+DALBAVANCIN,powder vial,1,3,3,5,2026-12-13,Role 4 starting evidence (hypothesis)
