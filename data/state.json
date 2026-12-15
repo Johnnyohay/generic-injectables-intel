@@ -36,8 +36,9 @@
     "drugs_at_fda": "8af414498fb3b6c9021aaf839c36d6c7f993d133198bd65e35577529cb655546",
     "ndc_excluded": "06a88807b08ee1377d356a582f263e374d0335ae1db26726297a029ec16ce109",
     "radar_hub": "e0b06d44e265ae9bcb95b597974cf0b727036324aea140de4b89a1989d6c8a9e",
-    "_config": "929c65369d46",
-    "_code": "74a6f8cce89e",
+    "_config": "4939d15f30fb",
+    "_code": "bdce4586f813",
+    "_inputs": "ed340d28850c",
     "_context": "00a407e2f1ea"
   }
 }
