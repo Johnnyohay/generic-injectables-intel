@@ -46,7 +46,7 @@ a{color:var(--acc)}
 .card{background:var(--card);border-radius:var(--r);padding:20px 22px;display:flex;flex-direction:column}
 .c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c9{grid-column:span 9}.c12{grid-column:span 12}
 .r2{grid-row:span 2}
-.kstrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:8px}.kstrip button{border:0;background:var(--card2);border-radius:12px;padding:8px 12px;text-align:left;cursor:pointer;color:var(--ink);display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:baseline}.kstrip button:hover{outline:2px solid var(--acc)}.kstrip small{grid-column:1/-1;color:var(--mute);font-size:12px}.kstrip b{font-size:20px;font-weight:600}.kstrip i{font-style:normal;font-size:12px;color:var(--acc)}.kstrip em{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--mute)}@media(max-width:700px){.kstrip{grid-template-columns:1fr 1fr}}
+.kstrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px}.kstrip button{border:0;background:var(--card2);border-radius:12px;padding:8px 12px;text-align:left;cursor:pointer;color:var(--ink);display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:baseline}.kstrip button:hover{outline:2px solid var(--acc)}.kstrip small{grid-column:1/-1;color:var(--mute);font-size:12px}.kstrip b{font-size:20px;font-weight:600}.kstrip i{font-style:normal;font-size:12px;color:var(--acc)}.kstrip em{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--mute)}@media(max-width:700px){.kstrip{grid-template-columns:1fr 1fr}}
 .tile{flex-direction:row;align-items:center;gap:16px;cursor:pointer;border:0;text-align:left}
 .tile .ic{flex:none;width:54px;height:54px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center}
 .tile .ic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -66,7 +66,7 @@ a{color:var(--acc)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .story .big{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1.1;margin:2px 0 6px}
 .hatch{background:repeating-linear-gradient(135deg,var(--acc) 0 2px,var(--accl) 2px 8px)}
-.meter{height:36px;border-radius:14px;background:var(--grayl);overflow:hidden;margin-top:auto;display:flex;gap:2px}
+.meter{height:36px;border-radius:14px;background:var(--grayl);overflow:hidden;margin-top:8px;display:flex;gap:2px}
 .meter i{display:block;height:100%;border-radius:12px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mute);margin-top:8px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
@@ -87,7 +87,7 @@ svg text{fill:var(--mute);font-size:11px;font-family:Inter,sans-serif}
 .cols .cb em{font-style:normal;font-size:11.5px;font-weight:600}
 .xl{display:flex;gap:6px;font-size:11px;color:var(--mute);margin-top:6px}.xl span{flex:1;text-align:center;white-space:nowrap}
 .note{font-size:12.5px;color:var(--mute);margin-top:10px}
-.sl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;flex:1}
+ul#sl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 12px;font-size:inherit}
 .sl li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center;padding:11px 6px;border-radius:12px;cursor:pointer}
 .sl li:hover,.sl li:focus-visible{background:var(--card2)}
 .ring{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;position:relative}
@@ -226,7 +226,6 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
       <button role="tab" data-v="signals">Signals</button>
       <button role="tab" data-v="method">Method</button>
     </nav>
-    <div class="run" id="run"></div>
     <button class="ask-b" id="ask-open" hidden>Ask the analyst</button>
   </header>
   <aside class="ask" id="ask" hidden aria-label="Ask the analyst">
@@ -256,16 +255,10 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
   <main id="app" hidden>
     <section class="grid view" id="v-overview">
       <nav class="card c12 kstrip" aria-label="Key numbers">
-        <button data-kgo="dec"><small>Engine pick</small><b id="k-pick">...</b><em id="k-pick-s"></em><i>Decision &rarr;</i></button>
         <button data-kgo="opps" data-kt="lp7"><small>Strong signals</small><b id="k-top">0</b><em id="k-top-s"></em><i>Ranking &rarr;</i></button>
         <button data-kgo="short" data-kt="short"><small>On the FDA shortage list</small><b id="k-short">0</b><em id="k-short-s"></em><i>Shortages &rarr;</i></button>
         <button data-kgo="comp" data-kt="leave"><small>A company is leaving</small><b id="k-leave">0</b><em id="k-leave-s"></em><i>Competition &rarr;</i></button>
       </nav>
-      <article class="card c8">
-        <div class="hd"><h2>What the data says</h2></div>
-        <p class="q" id="ai-q"></p>
-        <ul class="ins" id="ai"></ul>
-      </article>
       <article class="card story c4">
         <div class="hd"><h2>The bottom line</h2></div>
         <div class="big" id="st-big"></div>
@@ -274,10 +267,7 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
         <div class="legend" id="st-leg"></div>
         <p class="note" id="st-rel" style="margin:10px 0 0;font-size:12px"></p>
       </article>
-
-
-
-      <article class="card c5">
+      <article class="card c8">
         <div class="hd"><h2>Opportunity map</h2><select class="sel" id="map-y" aria-label="Vertical axis"><option value="yrs">Years on the list</option><option value="rec">Shortage records</option></select></div>
         <p class="q" id="map-q"></p>
         <div class="chart" id="map"></div>
@@ -290,14 +280,7 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
         <div class="legend"><span><i style="background:var(--acc)"></i>Gap open</span><span><i class="hatch"></i>Open, rivals entering</span><span><i style="background:var(--gray)"></i>Closing</span></div>
         <p class="note">Drug groups on the FDA list. Click a row to filter the whole page.</p>
       </article>
-      <article class="card c3 r2">
-        <div class="hd"><h2>Where to look first</h2></div>
-        <p class="q" id="sl-q"></p>
-        <ul class="sl" id="sl"></ul>
-        <button class="btn dark" data-go="opps" style="margin-top:10px">Open the full ranking</button>
-      </article>
-
-      <article class="card c5">
+      <article class="card c4">
         <div class="hd"><h2>Who is leaving, and when?</h2><span class="seg"><button data-lv="rec" aria-pressed="true">Records</button><button data-lv="grp" aria-pressed="false">Drug groups</button></span></div>
         <p class="q" id="lv-q"></p>
         <div class="cols" id="lv"></div><div class="xl" id="lv-x"></div>
@@ -309,6 +292,12 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
         <div class="cols" id="cr"></div><div class="xl" id="cr-x"></div>
         <div class="legend"><span><i style="background:var(--acc)"></i>Thin: 1 to 3 holders</span><span><i style="background:var(--gray)"></i>4 or more</span><span><i style="background:repeating-linear-gradient(135deg,var(--mute) 0 2px,var(--grayl) 2px 8px)"></i>No RX generic holder</span></div>
       </article>
+      <article class="card c12">
+        <div class="hd"><h2>Where to look first</h2></div>
+        <p class="q" id="sl-q"></p>
+        <ul class="sl" id="sl"></ul>
+        <button class="btn dark" data-go="opps" style="margin-top:10px">Open the full ranking</button>
+      </article>
       <article class="card c6">
         <div class="hd"><h2>What changed since the last run?</h2><span class="aib" id="chg-d"></span></div>
         <p class="q" id="chg-q"></p>
@@ -318,6 +307,11 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
         <div class="hd"><h2>Are the openings worth it?</h2><button class="sel" data-go="sim">Simulate a drug</button></div>
         <p class="q" id="ctx-q"></p>
         <div id="ctx"></div>
+      </article>
+      <article class="card c12">
+        <div class="hd"><h2>What the data says</h2></div>
+        <p class="q" id="ai-q"></p>
+        <ul class="ins" id="ai"></ul>
       </article>
       <article class="card c12 world">
         <div class="hd"><h2>Where is pharma news happening?</h2><button class="sel" data-go="world">Open the world view</button></div>
@@ -614,7 +608,7 @@ const mktOk = (r) => !S.mkt || (S.mkt === 'generic' ? r.market_type !== 'brand o
 const inScope = (r) => (!S.cls || r.classes.includes(S.cls)) && (!S.form || r.dosage_form_group === S.form) && mktOk(r) && (!S.q || r.hay.includes(S.q));
 const ord = (a, b) => (b.lp - a.lp) || (yes(b.radar_flag) - yes(a.radar_flag)) || (num(b.fda_shortage_records) - num(a.fda_shortage_records)) || a.molecule.localeCompare(b.molecule);
 const yrs = (d) => { if (!d || !D.meta.run_date) return null; const y = (new Date(D.meta.run_date) - new Date(d)) / 3.15576e10; return y >= 0 ? y : null; };
-const color = (r) => COLOR[r.id] != null ? `var(--d${COLOR[r.id]})` : null;
+const color = (r) => COLOR[r.id] != null ? 'var(--ink)' : null;   // top 5 drugs: dark, named; colours keep one meaning
 const trendKey = (r) => r.trend === 'opening' ? 'open' : r.trend === 'opening, rivals entering' ? 'rivals' : r.trend === 'closing' ? 'closing' : 'none';
 
 function compute() {
@@ -651,9 +645,6 @@ function header() {
   const lrec = D.shortages.filter((s) => s.status_std === 'discontinuing' && IDS.has(s.gid));
   $('#k-leave').textContent = fmt(VIEW.filter(TOG.leave).length);
   $('#k-leave-s').textContent = `${fmt(lrec.length)} discontinuation records at FDA`;
-  const X = D.decision || {}, R = X.result || {}, T = (X.lines || []).find((l) => l.line_id === R.top_line);
-  $('#k-pick').textContent = T ? `${tc(T.molecule)} ${T.format} ${T.strength}` : 'not run yet';
-  $('#k-pick-s').textContent = T ? `${R.decision}: ${T.score} of 100, ${Math.round(num(T.coverage) * 100)}% data` : '';
 }
 const isReal = (r) => yes(r.on_fda_list) && r.trend === 'opening' && num(r.n_holders_rx) >= 1 && num(r.n_holders_rx) <= 3;
 const KINDS = [['new shortage', 'Added to the FDA shortage list'], ['shortage ended', 'Off the FDA shortage list'], ['new rival', 'New rival (more RX holders)'], ['rival left', 'A rival left (fewer RX holders)'], ['company leaving', 'A company started to leave'], ['points up', 'Points up'], ['points down', 'Points down'], ['new group', 'New drug group'], ['group gone', 'Drug group gone']];
@@ -745,7 +736,7 @@ function shortlist() {
   const n7 = VIEW.filter(TOG.lp7).length;
   $('#sl-q').textContent = top.length ? `Top ${top.length} by points in this filter.${n7 > 1 ? ` ${n7} groups score 7 or more; ties share a rank.` : ''}` : 'No drug group scores above 0 here.';
   $('#sl').innerHTML = top.map((r) => {
-    const c = color(r) || 'var(--dn)';
+    const c = 'var(--acc)';
     return `<li tabindex="0" data-g="${esc(r.id)}"><span class="ring" style="background:conic-gradient(${c} 0 ${r.lp / 9 * 100}%,var(--grayl) 0)" aria-label="${r.lp} of 9 points"><b>${r.lp}</b></span><span><div class="nm">${esc(shortName(r.molecule))}</div><div class="ds">${esc(r.dosage_form_group)} · ${esc(standout(r).join('; '))}</div></span></li>`;
   }).join('');
 }
@@ -1414,7 +1405,7 @@ function ctxCard() {
   const gr = withCl.map((r) => [r, growth(r)]).sort((a, b) => claimsNow(b[0]) - claimsNow(a[0])).slice(0, 8), gm = Math.max(0.01, ...gr.map(([, g]) => Math.abs(g)));
   $('#ctx').innerHTML = bar('Growing claims (2020 to 2024)', grow, withCl.length, 'var(--acc)') + bar('WHO essential medicine', eml, real.length, 'var(--acc)') +
     bar('Have public claims data', withCl.length, real.length, 'var(--gray)') + bar('Hard license needed', hard.length, real.length, 'var(--red)') + bar('Hazardous waste (EPA)', epa, real.length, 'var(--d2)') +
-    (gr.length ? `<p class="q" style="margin:12px 0 4px">Claims change per year, 2020 to 2024 (largest openings by claims):</p>` + gr.map(([r, g]) => `<div class="hb" data-g="${esc(r.id)}" style="cursor:pointer"><span>${esc(shortName(r.molecule))}</span><i><u style="width:${Math.abs(g) / gm * 100}%;background:${g > 0 ? 'var(--acc)' : g < 0 ? 'var(--red)' : 'var(--gray)'}"></u></i><b>${g > 0 ? '+' : ''}${Math.round(g * 100)}%</b></div>`).join('') : '') +
+    (gr.length ? `<p class="q" style="margin:12px 0 4px">Claims change per year, 2020 to 2024 (largest openings by claims):</p>` + gr.map(([r, g]) => `<div class="hb" data-g="${esc(r.id)}" style="cursor:pointer"><span>${esc(shortName(r.molecule))}</span><i><u style="width:${Math.abs(g) / gm * 100}%;background:${g > 0 ? 'var(--acc)' : 'var(--gray)'}"></u></i><b>${g > 0 ? '+' : ''}${Math.round(g * 100)}%</b></div>`).join('') : '') +
     (aw.length ? `<p class="note" style="margin-top:8px">Antibiotic stewardship (WHO AWaRe): ${aw.map(([k, v]) => `${esc(k)} ${v}`).join(' · ')}. Context sources, not on the case's approved list.</p>` : '');
 }
 
@@ -1511,7 +1502,6 @@ function decision() {
   $('#dc').innerHTML = `<div class="rng"><i style="left:${lo}%;width:${Math.max(1, hi - lo)}%"></i><b style="left:${sc}%"></b><span style="left:0">0</span><span style="left:100%">100</span></div>
     <div class="three" style="margin-top:14px"><div><b>${sc}</b><span>points of 100 (missing data counts as 1)</span></div><div><b>${lo} to ${hi}</b><span>range if the missing data scores 1 or 5</span></div><div><b>${Math.round(num(t.coverage) * 100)}%</b><span>data coverage (weight with data)</span></div></div>
     <dl class="facts" style="margin-top:12px"><dt>Who decided</dt><dd>The rule. ${R.reason_ai ? 'The AI wrote the reason; code checked that it adds no number.' : 'Reason text from the rule.'}</dd>
-    <dt>Team approval</dt><dd>${R.approval ? esc(R.approval) : '<b style="color:var(--d2)">Not approved yet.</b> The team tells Claude in chat: accept or challenge, and why. Claude records it and the next run shows it here.'}</dd>
     <dt>Rules</dt><dd>Locked as hash ${esc(R.rules_hash || '')}. A change needs a CHANGELOG entry. Limits marked PROPOSAL wait for the team.</dd>
     <dt>Market size</dt><dd>${esc(R.market_size || 'unknown')}</dd><dt>CMS data</dt><dd>${esc(R.cms_label || '')}</dd></dl>`;
   // flow
@@ -1566,7 +1556,6 @@ Promise.all([getJSON('data/meta.json'), getJSON('data/groups.json'), getJSON('da
   $('#f-class').insertAdjacentHTML('beforeend', classes.map((c) => `<option>${esc(c)}</option>`).join(''));
   const forms = [...new Set(D.groups.map((r) => r.dosage_form_group))].sort();
   $('#f-form').insertAdjacentHTML('beforeend', forms.map((c) => `<option>${esc(c)}</option>`).join(''));
-  $('#run').innerHTML = `Engine run <b>${esc(meta.run_date)}</b><br>Public FDA data · no sales or price data`;
   $('#rules').innerHTML = RULES.map((r) => `<tr><td>${esc(r[0])}</td><td class="n">${r[1]}</td><td>${esc(r[2])}</td></tr>`).join('');
   $('#checks').innerHTML = meta.data_dates.map((d) => `<li>${esc(d.source)}: data date ${esc(d.date)}</li>`).join('') + `<li>Data checks in this run: ${meta.dq_block} BLOCK, ${meta.dq_warn} WARN. A BLOCK stops the engine from publishing.</li>`;
   $('#exits').textContent = `${meta.exits_12m} generic injectable product codes left the market in the last 12 months (FDA NDC excluded file). Counted, not scored.`;
