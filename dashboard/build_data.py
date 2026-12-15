@@ -40,6 +40,13 @@ SIG_COLS = ["signal_date", "signal_type", "entity_key", "molecule", "company", "
 ORDER = {"signal_log": "signal_date, signal_type, entity_key", "precedents": "molecule, dosage_form_group, rank"}
 
 
+
+def agents_registry() -> dict:
+    """agents/registry.yaml for the dashboard's "Send to agent" buttons (groundwork for the agent swarm, Dec 14)."""
+    import yaml
+    r = yaml.safe_load((Path(__file__).resolve().parent.parent / "agents" / "registry.yaml").read_text())
+    return {"provider": r["provider"]["name"], "orchestrator": r["orchestrator"], "agents": r["agents"], "task_types": r["task_types"]}
+
 def _text(v):
     """The same text the Sheet showed: TRUE/FALSE, whole numbers without .0, blanks for missing."""
     if v is None:
@@ -197,6 +204,7 @@ def main():
         "radar.json": pack(geo, GEO_COLS),
         "meta.json": meta,
         "changes.json": changes(sh),
+        "agents.json": agents_registry(),
         "context.json": pack(ctx, ["molecule", "dosage_form_group", "partb_claims_2024", "partb_benes_2024", "partb_spending_2024",
                                    "partb_claims_cagr_20_24", "partd_claims_2024", "medicaid_claims_2024", "claims_years", "paid_per_claim_2024", "paid_per_claim_2020",
                                    "aware_category", "aware_class", "eml_2025", "epa_waste_code", "epa_substance", "license_level", "license_barriers", "license_until", "context_sources"]),

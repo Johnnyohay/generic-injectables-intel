@@ -1,0 +1,35 @@
+name: agent-task-queue
+# Groundwork for the agent swarm (Dec 14). A dashboard "Send to agent" button opens a GitHub issue with the label
+# agent-task. This workflow checks the task against agents/registry.yaml and comments its status.
+# No agent provider is connected: valid tasks stay queued (issue open). No secret, no cost.
+on:
+  issues:
+    types: [opened, labeled]
+permissions:
+  contents: read
+  issues: write
+jobs:
+  dispatch:
+    if: contains(github.event.issue.labels.*.name, 'agent-task')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pyyaml
+      - name: Check the task
+        id: d
+        env:
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          set +e
+          msg=$(printf '%s' "$BODY" | python -m agents.dispatch -)
+          echo "ok=$?" >> "$GITHUB_OUTPUT"
+          { echo 'msg<<EOF'; echo "$msg"; echo 'EOF'; } >> "$GITHUB_OUTPUT"
+      - name: Comment the status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MSG: ${{ steps.d.outputs.msg }}
+        run: |
+          gh issue comment ${{ github.event.issue.number }} --repo ${{ github.repository }} --body "Agent queue: $MSG"
+          if [ "${{ steps.d.outputs.ok }}" != "0" ]; then gh issue edit ${{ github.event.issue.number }} --repo ${{ github.repository }} --add-label invalid; fi

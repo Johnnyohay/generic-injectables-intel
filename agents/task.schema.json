@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agent task",
+  "description": "One action from the dashboard for an agent. See agents/registry.yaml.",
+  "type": "object",
+  "required": ["schema", "task_type", "agent", "drug", "inputs", "human_approval", "created_from", "run_date"],
+  "properties": {
+    "schema": {"const": "agent-task/1"},
+    "task_type": {"type": "string"},
+    "agent": {"type": "string"},
+    "drug": {"type": "object", "required": ["molecule", "dosage_form_group"],
+             "properties": {"molecule": {"type": "string"}, "dosage_form_group": {"type": "string"}}},
+    "goal": {"type": "string"},
+    "inputs": {"type": "object", "description": "Data and slider values seen on the dashboard when the task was made"},
+    "expected_output": {"type": "string"},
+    "human_approval": {"type": "boolean", "description": "true: the agent stops before any outward action"},
+    "created_from": {"type": "string", "description": "dashboard card"},
+    "run_date": {"type": "string", "description": "engine run date of the data"},
+    "subtasks": {"type": "array", "items": {"type": "string"}}
+  }
+}

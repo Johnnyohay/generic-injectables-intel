@@ -170,6 +170,12 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
 .camp{position:relative;display:flex;flex-direction:column;gap:4px;background:var(--card2);border-radius:14px;padding:14px 14px 12px;cursor:pointer;font-size:13px}
 .camp input{position:absolute;top:12px;right:12px;accent-color:var(--acc)}.camp .ic{color:var(--acc)}.camp em{font-style:normal;color:var(--mute);font-size:12px}
 .camp q{quotes:none;font-weight:500}.camp small{color:var(--mute);font-size:11.5px}.camp.off{opacity:.45}.camp.off .ic{color:var(--gray)}
+.agb{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:500;cursor:pointer;white-space:nowrap}
+.agb:hover{border-color:var(--acc);color:var(--acc)}.agb svg{width:14px;height:14px}
+.agdlg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:60}
+.agdlg>div{background:var(--card);border-radius:18px;padding:20px 22px;width:min(640px,92vw);max-height:86vh;overflow:auto}
+.agdlg h2 svg{width:20px;height:20px;vertical-align:-3px}
+.agdlg pre{background:var(--card2);border-radius:10px;padding:10px 12px;font-size:11.5px;max-height:44vh;overflow:auto;white-space:pre-wrap}
 .sc3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
 .sc{background:var(--card2);border-radius:14px;padding:12px 14px}.sc>b{display:block;margin-bottom:6px}
 .sc.best>b{color:var(--acc)}.sc.worst>b{color:var(--red)}
@@ -432,22 +438,22 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
         <p class="q" id="sim-h" style="margin:0"></p>
       </article>
       <article class="card c6">
-        <div class="hd"><h2>Forecast: patterns and seasons</h2></div>
+        <div class="hd"><h2>Forecast: patterns and seasons</h2><button class="agb" data-agent="shortage_watch" title="Send this task to an agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M2 13h3M19 13h3"/></svg>Send to agent</button></div>
         <p class="q" id="fc-q"></p><div id="fc"></div>
         <p class="q" id="fc-d" style="margin-top:12px"></p>
       </article>
       <article class="card c6">
-        <div class="hd"><h2>Monte Carlo: will the gap still be open?</h2></div>
+        <div class="hd"><h2>Monte Carlo: will the gap still be open?</h2><button class="agb" data-agent="simulation_review" title="Send this task to an agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M2 13h3M19 13h3"/></svg>Send to agent</button></div>
         <p class="q" id="mc-q"></p><div id="mc"></div><div id="mc-s" style="margin-top:10px"></div>
         <p class="note">Each run draws how long the shortage lasts (from resolved FDA shortages that lasted at least as long as this one so far) and when rivals enter (from earlier cases where a new generic followed a shortage). Assumptions, not a promise.</p>
       </article>
       <article class="card c12">
-        <div class="hd"><h2>Scenario planning: worst, base, best</h2></div>
+        <div class="hd"><h2>Scenario planning: worst, base, best</h2><button class="agb" data-agent="simulation_review" title="Send this task to an agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M2 13h3M19 13h3"/></svg>Send to agent</button></div>
         <p class="q" id="sc-q"></p><div id="sc"></div>
         <p class="note">Move the sliders to set each scenario. "Even share" = 1 divided by the number of companies selling. Claims are public-program claims (Medicare, Medicaid), not all US use, and not sales.</p>
       </article>
       <article class="card c7">
-        <div class="hd"><h2>Market attractiveness and competitive advantage</h2></div>
+        <div class="hd"><h2>Market attractiveness and competitive advantage</h2><button class="agb" data-agent="simulation_review" title="Send this task to an agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M2 13h3M19 13h3"/></svg>Send to agent</button></div>
         <p class="q" id="ge-q"></p><div id="ge"></div>
       </article>
       <article class="card c5">
@@ -465,19 +471,19 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
 
     <section class="grid view" id="v-gtm" hidden style="align-items:start">
       <article class="card c12">
-        <div class="hd"><h2>Go to market</h2><button class="sel" data-go="sim">&larr; Back to the simulations</button></div>
+        <div class="hd"><h2>Go to market</h2><span style="display:flex;gap:8px"><button class="agb" data-agent="launch_plan" title="Send this task to an agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M2 13h3M19 13h3"/></svg>Send to agent</button><button class="sel" data-go="sim">&larr; Back to the simulations</button></span></div>
         <p class="q" id="gt-h" style="margin:0"></p>
       </article>
       <article class="card c6">
-        <div class="hd"><h2>Price against cost, per claim</h2></div>
+        <div class="hd"><h2>Price against cost, per claim</h2><button class="agb" data-agent="breakeven_review" title="Send this task to an agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M2 13h3M19 13h3"/></svg>Send to agent</button></div>
         <p class="q" id="pc-q"></p><div id="pc"></div>
       </article>
       <article class="card c6">
-        <div class="hd"><h2>Delivery cost and logistics</h2></div>
+        <div class="hd"><h2>Delivery cost and logistics</h2><button class="agb" data-agent="logistics_plan" title="Send this task to an agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M2 13h3M19 13h3"/></svg>Send to agent</button></div>
         <p class="q" id="lg-q"></p><div id="lg"></div>
       </article>
       <article class="card c12">
-        <div class="hd"><h2>Breakeven and profit forecast, 36 months</h2></div>
+        <div class="hd"><h2>Breakeven and profit forecast, 36 months</h2><button class="agb" data-agent="breakeven_review" title="Send this task to an agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M2 13h3M19 13h3"/></svg>Send to agent</button></div>
         <p class="q" id="be-q"></p><div id="be"></div>
         <p class="note">Volume = public-program claims (CMS 2024) grown at their 2020 to 2024 rate, times your share, ramped up. Your share = the base scenario's even share plus the campaigns' gain. Every cost is an assumption: set your own.</p>
       </article>
@@ -485,6 +491,12 @@ dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
         <div class="hd"><h2>Promotions and campaigns</h2><span class="aib">B2B only</span></div>
         <p class="q" id="cp-q"></p><div id="cp"></div>
         <p class="note">Built by rules from this drug's data: shortage, companies leaving, WHO stewardship class, essential medicine, EPA waste list. Buyers: GPOs, wholesalers, hospital pharmacy. No patient (DTC) promotion. Costs and share gains are assumptions.</p>
+      </article>
+      <article class="card c12">
+        <div class="hd"><h2>Agent swarm: who will run these tasks</h2><span class="aib" id="ag-st"></span></div>
+        <p class="q" id="ag-q"></p>
+        <div class="camps" id="ag"></div>
+        <p class="note">Groundwork (Dec 14). "Send to agent" makes a task with this drug's data and your slider values, and opens it as a GitHub issue (label agent-task) that you submit. A check comments its status. No agent is connected yet: tasks wait in the queue. Agents that act outside (quotes, bids, campaigns) always stop for your approval. Rules: agents/registry.yaml in the repo.</p>
       </article>
       <article class="card c12"><p class="note" style="margin:0">Price proxy: public programs paid per claim (CMS total spending divided by claims). It is not a selling price and it is not on the case's approved source list. Shown as context only.</p></article>
     </section>
@@ -966,7 +978,7 @@ function render() {
   if (S.view === 'world') world();
   if (S.view === 'opps') { opps(); whatIf(); }
   if (S.view === 'sim') simulate();
-  if (S.view === 'gtm') gtm();
+  if (S.view === 'gtm') { gtm(); agentsCard(); }
   if (S.view === 'short') shortages();
   if (S.view === 'comp') competition();
   if (S.view === 'signals') signals();
@@ -1000,6 +1012,7 @@ function openGroup(id) {
       <div><b>${esc(r.fda_shortage_records)}</b><span>current FDA shortage records</span></div>
     </div>
     <p style="margin:12px 0 0"><button class="ask-b" style="margin:0" data-simgo="${esc(r.id)}">Run the 3 simulations for this drug</button> <button class="sel" data-simgo="${esc(r.id)}" data-to="gtm">Go to market</button></p>
+    <p style="margin:8px 0 0;display:flex;gap:6px;flex-wrap:wrap">${agBtn('opportunity_brief').replace('Send to agent', 'Brief')}${agBtn('license_check').replace('Send to agent', 'License check')}${agBtn('shortage_watch').replace('Send to agent', 'Watch FDA')}</p>
     ${(() => { const L = lic(r); return L.level ? `<h3>Licenses and permits: <span style="color:${L.level === 'high' ? 'var(--red)' : L.level === 'medium' ? 'var(--d2)' : 'var(--acc)'}">${L.level === 'high' ? 'hard to get' : L.level === 'medium' ? 'extra steps' : 'no special license found'}</span></h3>${L.bars.length ? `<ul class="why">${L.bars.map((b) => `<li><b>${L.level === 'high' && b === L.bars[0] ? '!' : '·'}</b><span>${esc(b)}</span></li>`).join('')}</ul>` : '<p class="q">No DEA schedule, radioactive ingredient, unexpired patent or exclusivity found in the data.</p>'}<p class="note" style="margin-top:4px">From Orange Book patents and exclusivities (not in the case scope, shown as context), the DEA schedule on the NDC listing and the ingredient name.</p>` : ''; })()}
     <h3>Why these points <span style="font-weight:400;color:var(--mute)">(Inferred)</span></h3>
     <ul class="why">${r.parts.map((p) => `<li><b>${p.pts}</b><span>${esc(p.text)}</span></li>`).join('') || '<li><b>0</b><span>No rule applies.</span></li>'}</ul>
@@ -1078,6 +1091,7 @@ document.addEventListener('change', (e) => {
 });
 document.addEventListener('click', (e) => {
   const sg = e.target.closest('[data-simgo]'); if (sg) { SIM.id = sg.dataset.simgo; closeGroup(); showView(sg.dataset.to || 'sim', true); window.scrollTo({top: 0}); return; }
+  const ab = e.target.closest('[data-agent]'); if (ab) { e.preventDefault(); e.stopPropagation(); agentDialog(ab.dataset.agent, ab.dataset.campK ? {camp: ab.dataset.campK} : null); return; }
   if (e.target.id === 'wi-r') { Object.assign(WT, W0); reweigh(); page0(); render(); }
 });
 window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
@@ -1412,11 +1426,63 @@ function gtm() {
     slider('g.fixed', 'Launch fixed cost ($k: filing, validation, launch stock)', 0, 3000, 25, G.fixed) + slider('g.lic', `Licenses and permits ($k; license level ${P.L.level || 'not checked'})`, 0, 1000, 25, Math.round(P.licCost / 1000)) + slider('g.mult', 'Market size: x the public-program claims (1 = data only)', 1, 5, 0.5, G.mult) + slider('g.share', `Your base share (%; 0 = even share ${Math.round(scen(r, SIM.sc.base).share * 100)}%)`, 0, 100, 5, G.share) + slider('g.ramp', 'Months to reach full share', 1, 24, 1, G.ramp);
   // campaigns
   $('#cp-q').innerHTML = `<span class="ans">${P.camp.filter((x) => x.on).length}</span> of ${P.camp.length} campaigns on: cost <span class="ans">${usd(P.promo)}</span>, expected share gain <span class="ans">+${P.lift} points</span> (assumption). Turn a campaign off to see its effect on profit.`;
-  $('#cp').innerHTML = `<div class="camps">${P.camp.map((x) => `<label class="camp ${x.on ? '' : 'off'}"><input type="checkbox" data-camp="${esc(r.id + x.k)}" ${x.on ? 'checked' : ''}><span class="ic">${icon(x.ic)}</span><b>${esc(x.name)}</b><em>${esc(x.who)}</em><q>${esc(x.msg)}</q><small>${esc(x.ch)} · ${usd(x.cost * 1000)} · start month ${x.m} · +${x.lift} share points</small></label>`).join('')}</div>`;
+  $('#cp').innerHTML = `<div class="camps">${P.camp.map((x) => `<label class="camp ${x.on ? '' : 'off'}"><input type="checkbox" data-camp="${esc(r.id + x.k)}" ${x.on ? 'checked' : ''}><span class="ic">${icon(x.ic)}</span><b>${esc(x.name)}</b><em>${esc(x.who)}</em><q>${esc(x.msg)}</q><small>${esc(x.ch)} · ${usd(x.cost * 1000)} · start month ${x.m} · +${x.lift} share points</small><span>${agBtn(CAMP_TASK[x.k] || 'campaign_build', ` data-camp-k="${x.k}"`)}</span></label>`).join('')}</div>`;
+}
+
+/* ---------- Agent tasks (groundwork for the agent swarm) ---------- */
+const REPO_ISSUES = 'https://github.com/Johnnyohay/generic-injectables-intel/issues/new';
+const AGI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M2 13h3M19 13h3"/></svg>';
+const agBtn = (t, extra = '') => `<button class="agb" data-agent="${t}"${extra} title="Send this task to an agent">${AGI}Send to agent</button>`;
+const CAMP_TASK = {gpo: 'gpo_bid', whl: 'wholesaler_stocking'};
+function agentTask(type, extra) {
+  const R = D.agents || {task_types: {}, agents: {}, orchestrator: {}}, tt = R.task_types[type] || {};
+  const r = D.groups.find((x) => x.id === SIM.id) || D.groups.slice().sort(ord)[0];
+  const ag = tt.agent || '', outward = ag === 'launch_orchestrator' || !!(R.agents[ag] || {}).outward_actions;
+  const c = ctxOf(r), L = lic(r), base = {points: r.lp, rx_holders: num(r.n_holders_rx), on_fda_shortage_list: yes(r.on_fda_list), shortage_first_posted: r.shortage_first_posted || '', trend: r.trend || '', real_opening: isReal(r), license_level: L.level, license_barriers: L.bars};
+  let inputs = base;
+  if (type === 'simulation_review') { const mc = monteCarlo(r); inputs = {...base, time_to_market_months: SIM.ttm, rival_speed: SIM.speed, gap_open_pct: pct(mc.open, mc.N), median_rivals: qtl(mc.rivals, 0.5), scenarios: SIM.sc, market_weights: SIM.aw, your_strengths: SIM.adv, attractiveness: +attract(r).score.toFixed(1), advantage: +advantage(r, true).score.toFixed(1)}; }
+  if (['breakeven_review', 'logistics_plan', 'launch_plan', 'gpo_bid', 'wholesaler_stocking', 'campaign_build'].includes(type)) {
+    const P = plan(r);
+    inputs = {...base, price_proxy_per_claim: P.proxy, price_per_claim: +P.price.toFixed(2), cost_per_claim: {make: +P.unit.make.toFixed(2), freight: +P.unit.freight.toFixed(2), wholesaler: +P.unit.whl.toFixed(2), gpo: +P.unit.gpo.toFixed(2)},
+      sliders: {...G, on: undefined}, claims_2024: claimsNow(r), share_pct: Math.round(P.share * 100), fixed_cost: P.fixed, breakeven_month: P.be, profit_by_year: P.yrs.map(Math.round),
+      campaigns_on: P.camp.filter((x) => x.on).map((x) => x.name), eml_2025: c.eml_2025 || '', aware: c.aware_category || '', epa_waste: c.epa_waste_code || ''};
+  }
+  if (extra && extra.camp) { const x = plan(r).camp.find((k) => k.k === extra.camp); if (x) inputs = {...inputs, campaign: {name: x.name, audience: x.who, message: x.msg, channel: x.ch, budget_usd: x.cost * 1000, start_month: x.m, share_gain_points: x.lift}}; }
+  return {schema: 'agent-task/1', task_type: type, agent: ag, drug: {molecule: r.molecule, dosage_form_group: r.dosage_form_group},
+    goal: `${tt.output || type} for ${shortName(r.molecule)}, ${r.dosage_form_group}`, inputs, expected_output: tt.output || '', human_approval: outward,
+    created_from: tt.source || '', run_date: D.meta.run_date,
+    ...(type === 'launch_plan' ? {subtasks: ['opportunity_brief', 'license_check', 'simulation_review', 'logistics_plan', 'breakeven_review', 'gpo_bid', 'wholesaler_stocking', 'campaign_build', 'shortage_watch']} : {})};
+}
+function agentDialog(type, extra) {
+  const t = agentTask(type, extra), R = D.agents || {}, a = (R.agents || {})[t.agent] || (t.agent === 'launch_orchestrator' ? R.orchestrator : {}) || {};
+  const json = JSON.stringify(t, null, 2);
+  const body = `Agent task from the dashboard (engine run ${t.run_date}). Checked by .github/workflows/agents.yml.\n\n\`\`\`json\n${json}\n\`\`\``;
+  const url = `${REPO_ISSUES}?labels=agent-task&title=${encodeURIComponent(`[agent-task] ${t.task_type}: ${shortName(t.drug.molecule)} (${t.drug.dosage_form_group})`)}&body=${encodeURIComponent(body)}`;
+  const d = document.createElement('div'); d.className = 'agdlg'; d.setAttribute('role', 'dialog');
+  d.innerHTML = `<div><div class="hd"><h2>${AGI} Task for the ${esc(t.agent.replace('_', ' '))} agent</h2><button class="x" data-agx aria-label="Close">×</button></div>
+    <p class="q">${esc(a.role || '')}</p>
+    <p class="q"><span class="ans">Status: no agent connected yet.</span> The task waits in the queue until a provider (for example Grok) is set in agents/registry.yaml. ${t.human_approval ? '<b>This agent acts outside the company: it stops for your approval.</b>' : 'This agent only reads and writes drafts.'}</p>
+    <pre>${esc(json)}</pre>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="ask-b" style="margin:0;text-decoration:none" href="${url}" target="_blank" rel="noopener">Queue it on GitHub</a><button class="sel" data-agcopy>Copy task</button></div>
+    <p class="note">"Queue it on GitHub" opens a filled-in issue on the public repo. Nothing is sent until you press Submit there.</p></div>`;
+  document.body.appendChild(d);
+  d.addEventListener('click', (e) => {
+    if (e.target === d || e.target.closest('[data-agx]')) d.remove();
+    if (e.target.closest('[data-agcopy]')) navigator.clipboard.writeText(json).then(() => { e.target.textContent = 'Copied'; });
+  });
+}
+function agentsCard() {
+  const R = D.agents; if (!R || !$('#ag')) return;
+  $('#ag-st').textContent = R.provider === 'none' ? 'No agent connected' : `Provider: ${R.provider}`;
+  const n = Object.keys(R.task_types).length;
+  $('#ag-q').innerHTML = `<span class="ans">${Object.keys(R.agents).length}</span> agents and 1 orchestrator cover <span class="ans">${n}</span> task types. Every "Send to agent" button on the dashboard maps to one of them.`;
+  const row = (id, a) => `<div class="camp" style="cursor:default"><span class="ic">${AGI.replace('aria-hidden', 'width="26" height="26" aria-hidden')}</span><b>${esc(id.replace('_', ' '))}</b><em>${esc((a.task_types || []).join(', '))}</em><q>${esc(a.role)}</q><small>${a.outward_actions || id === 'launch_orchestrator' ? 'Acts outside: needs your approval' : 'Reads and drafts only'} · not connected</small></div>`;
+  $('#ag').innerHTML = row(R.orchestrator.id, R.orchestrator) + Object.entries(R.agents).map(([k, a]) => row(k, a)).join('');
 }
 
 const opt = (p) => getJSON(p).catch(() => null);
-Promise.all([getJSON('data/meta.json'), getJSON('data/groups.json'), getJSON('data/precedents.json'), getJSON('data/shortages.json'), opt('data/insights.json'), opt('data/radar.json'), opt('data/world.json'), opt('data/changes.json'), opt('data/context.json')]).then(([meta, g, pr, sh, ins, rad, wld, chg, ctx]) => {
+Promise.all([getJSON('data/meta.json'), getJSON('data/groups.json'), getJSON('data/precedents.json'), getJSON('data/shortages.json'), opt('data/insights.json'), opt('data/radar.json'), opt('data/world.json'), opt('data/changes.json'), opt('data/context.json'), opt('data/agents.json')]).then(([meta, g, pr, sh, ins, rad, wld, chg, ctx, agr]) => {
+  D.agents = agr;
   D.meta = meta; D.changes = chg;
   D.insights = ins ? unpack(ins) : []; D.radar = rad ? unpack(rad) : []; D.world = wld;
   D.groups = unpack(g).map((r) => ({...r, id: r.molecule + '|' + r.dosage_form_group, lp: num(r.launch_potential), parts: parts(r.launch_potential_why),

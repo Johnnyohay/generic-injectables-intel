@@ -350,3 +350,15 @@ def test_license_levels():
     r = context.licenses(row("NEWDRUG"), "NEWDRUG", ip, "2026-12-14")
     assert r["license_level"] == "high" and r["license_until"] == "2031-01-01"
     assert context.licenses(row("WATER"), "WATER", {}, "2026-12-14")["license_level"] == "low"
+
+
+def test_agent_tasks():
+    from agents import dispatch
+    t = {"schema": "agent-task/1", "task_type": "gpo_bid", "agent": "contracting", "drug": {"molecule": "X", "dosage_form_group": "y"},
+         "inputs": {}, "human_approval": True, "created_from": "test", "run_date": "2026-12-14"}
+    ok, msg = dispatch.dispatch("text\n```json\n" + __import__("json").dumps(t) + "\n```")
+    assert ok and "queued" in msg
+    t["human_approval"] = False
+    assert not dispatch.dispatch(__import__("json").dumps(t))[0]          # outward agent needs approval
+    t.update(human_approval=True, agent="analyst")
+    assert not dispatch.dispatch(__import__("json").dumps(t))[0]          # wrong agent for the task type
