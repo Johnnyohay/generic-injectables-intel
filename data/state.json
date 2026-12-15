@@ -1,26 +1,43 @@
 {
   "ndc": {
-    "hash": "c94068994ad309b53b89baf82253bff36e19d32505233fd0e53b1d5da6a7f0a5",
-    "changed_on": "2026-12-12"
+    "hash": "59399f5930ae904a301dce63feec7576e1ac9b99b0c9fc8d85d3f5485c268d5e",
+    "changed_on": "2026-12-15",
+    "version": "openfda 2026-12-14 8252"
   },
   "shortages_fda": {
-    "hash": "d43023d8d86337fa45d6a9d3690393d820c12ce32d49ed3228fdf00056ecae96",
-    "changed_on": "2026-12-12"
+    "hash": "29c244513038a4ce92ec3da50a8d72cfb43347926e5e544bba671c403359423f",
+    "changed_on": "2026-12-15",
+    "version": "openfda 2026-12-15 1600"
   },
   "orange_book": {
     "hash": "6fcd9fda20cbfde1f089722b80e90cb1b5ff57d772685205c68b16eef9f920da",
-    "changed_on": "2026-12-13"
+    "changed_on": "2026-12-13",
+    "version": ""
   },
   "drugs_at_fda": {
-    "hash": "1a21a97dd442d4172cf8225f3a34af42d7eff7cb86564dac9ed65043d93432ad",
-    "changed_on": "2026-12-12"
+    "hash": "8af414498fb3b6c9021aaf839c36d6c7f993d133198bd65e35577529cb655546",
+    "changed_on": "2026-12-15",
+    "version": ""
   },
   "radar_hub": {
-    "hash": "61509e279c3e7307915b884ac32c74b2f7f24c09266d77b6d668a3d2ed9af76d",
-    "changed_on": "2026-12-14"
+    "hash": "e0b06d44e265ae9bcb95b597974cf0b727036324aea140de4b89a1989d6c8a9e",
+    "changed_on": "2026-12-15",
+    "version": ""
   },
   "ndc_excluded": {
-    "hash": "81fe18170f53ce35ed20ca077c280b10dec1d065b5fa3be891e48dc78eca3112",
-    "changed_on": "2026-12-14"
+    "hash": "06a88807b08ee1377d356a582f263e374d0335ae1db26726297a029ec16ce109",
+    "changed_on": "2026-12-15",
+    "version": "http Tue, 15 Dec 2026 09:15:38 GMT \"2324ccd9748cdd1:0\" 31820660"
+  },
+  "_built": {
+    "ndc": "59399f5930ae904a301dce63feec7576e1ac9b99b0c9fc8d85d3f5485c268d5e",
+    "shortages_fda": "29c244513038a4ce92ec3da50a8d72cfb43347926e5e544bba671c403359423f",
+    "orange_book": "6fcd9fda20cbfde1f089722b80e90cb1b5ff57d772685205c68b16eef9f920da",
+    "drugs_at_fda": "8af414498fb3b6c9021aaf839c36d6c7f993d133198bd65e35577529cb655546",
+    "ndc_excluded": "06a88807b08ee1377d356a582f263e374d0335ae1db26726297a029ec16ce109",
+    "radar_hub": "e0b06d44e265ae9bcb95b597974cf0b727036324aea140de4b89a1989d6c8a9e",
+    "_config": "929c65369d46",
+    "_code": "74a6f8cce89e",
+    "_context": "00a407e2f1ea"
   }
 }
