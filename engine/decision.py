@@ -195,6 +195,14 @@ def hcpcs_unit(desc: str) -> tuple:
     return n, u
 
 
+def te_rating(obm) -> str:
+    """Most common FDA therapeutic equivalence code among active generic (ANDA, RX) approvals, e.g. 'AP'. Empty if none."""
+    if obm is None or not len(obm) or "te" not in obm:
+        return ""
+    t = obm[(obm["appl_key"].astype(str).str.startswith("A")) & (obm["ob_type"] == "RX") & (obm["te"].astype(str).str.strip() != "")]["te"]
+    return t.mode().iat[0] if len(t) else ""
+
+
 def cms_name(n: str) -> str:
     """CMS generic names carry marks and diluents: 'Ceftriaxone In Is-Osm Dextrose*' -> 'Ceftriaxone',
     'Clindamycin Phosphate/D5W*' -> 'Clindamycin Phosphate'. Dec 16 fix: these did not match, so the price fell back to per claim."""
@@ -249,14 +257,15 @@ def orange_book_injectables(ob_zip) -> pd.DataFrame:
     import io
     import zipfile
     if not ob_zip or not Path(ob_zip).exists():
-        return pd.DataFrame(columns=["k", "appl_key", "applicant_full_name", "ob_type", "rld"])
+        return pd.DataFrame(columns=["k", "appl_key", "applicant_full_name", "ob_type", "rld", "te"])
     z = zipfile.ZipFile(ob_zip)
     t = pd.read_csv(io.BytesIO(z.read(next(x for x in z.namelist() if x.lower().endswith("products.txt")))), sep="~", dtype=str).fillna("")
     # Dec 15 fix: the Orange Book names many injectables by route only ("POWDER;INTRAVENOUS", "SOLUTION;INTRAMUSCULAR").
     # Reading only "INJECT" dropped 2,149 rows (334 ingredients), so dalbavancin and moxifloxacin had no reference.
     t = t[t["DF;Route"].str.upper().str.contains(PARENTERAL)]
     return pd.DataFrame({"k": t["Ingredient"].map(lambda x: key(x, sep=r";")), "appl_key": t["Appl_Type"] + t["Appl_No"].str.zfill(6),
-                         "applicant_full_name": t["Applicant_Full_Name"], "ob_type": t["Type"], "rld": t["RLD"]})
+                         "applicant_full_name": t["Applicant_Full_Name"], "ob_type": t["Type"], "rld": t["RLD"],
+                         "te": t["TE_Code"] if "TE_Code" in t else ""})
 
 
 def cms_units(path, years=(2024, 2022)) -> dict:
@@ -512,7 +521,7 @@ def build(joined: dict, ctx: pd.DataFrame, cfg: dict, partb_csv, today: str, ob_
                "coverage_min": cov >= next(x.get("min", 0) for x in d["cutoffs"] if x["id"] == "coverage_min"),
                "margin_floor": margin_result != "fail"}
         row = {"line_id": f"{mol}|{f}|{strength}", "molecule": mol, "format": f, "strength": strength, "dosage_form_group": dfg,
-               "n_packages": len(g), "generic_holders": "; ".join(holders), "score": pts, "coverage": cov, "score_low": lo, "score_high": hi,
+               "n_packages": len(g), "generic_holders": "; ".join(holders), "te_rating": te_rating(obm), "score": pts, "coverage": cov, "score_low": lo, "score_high": hi,
                "passes_cutoffs": all(cut.values()), "cutoffs_failed": "; ".join(x for x, ok in cut.items() if not ok),
                "margin": "" if margin is None else margin, "margin_result": margin_result, "margin_basis": margin_basis,
                "check_flags": "; ".join(dict.fromkeys(flags)), "run_date": today}

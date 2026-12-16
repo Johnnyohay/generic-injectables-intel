@@ -91,12 +91,12 @@
  },
  "cutoffs": {
   "margin_floor": {
-   "status": "pending team value",
+   "status": "team approved (client number)",
    "note": "The earlier demo displayed a 20% margin cutoff; do not assume this is the final approved value.",
    "page": 1
   },
   "clear_lead": {
-   "status": "pending team value",
+   "status": "team approved (client number)",
    "note": "Dominance rule: the top line's low end must be above number 2's high end. Assumed to be the team's dominance cutoff (not verified).",
    "page": 1
   }
@@ -395,32 +395,57 @@
  ],
  "partners": [
   {
+   "k": "AL",
    "name": "Alcami",
    "site": "Charleston, SC",
    "st": "SC",
-   "cap": "Sterile fill-finish: liquid and freeze-dried vials (2 to 50 mL), prefilled syringes; isolator line added 2024; DEA licensed. Also RTP/Morrisville, NC.",
-   "url": "https://www.alcami.com/drug-product-manufacturing/sterile-fill-finish-manufacturing/"
+   "verified": true,
+   "url": "https://www.alcami.com/about-alcami/locations/",
+   "formats": [
+    "vial",
+    "powder vial",
+    "syringe"
+   ],
+   "cap": "Sterile fill-finish: liquid and freeze-dried vials (2 to 50 mL), prefilled syringes; isolator line added 2024; DEA licensed."
   },
   {
+   "k": "TF",
    "name": "Thermo Fisher (Patheon)",
    "site": "Greenville, NC",
    "st": "NC",
-   "cap": "Sterile liquids and freeze-dried vials, prefilled syringes. Other US sterile sites: Ridgefield, NJ and Plainville, MA (clinical scale).",
-   "url": "https://www.patheon.com/us/en/site-locations/greenville-nc.html"
+   "verified": true,
+   "url": "https://www.patheon.com/us/en/site-locations/greenville-nc.html",
+   "formats": [
+    "vial",
+    "powder vial",
+    "syringe"
+   ],
+   "cap": "Sterile liquids and freeze-dried vials, prefilled syringes."
   },
   {
+   "k": "AF",
    "name": "Afton Scientific",
    "site": "Charlottesville, VA",
    "st": "VA",
-   "cap": "Aseptic vial filling 2 to 100 mL, batches up to about 20,000 units; isolator line for vials, syringes and cartridges due 2H 2026.",
-   "url": "https://www.pharmaceuticalonline.com/ecommcenter/aftonscientific"
+   "verified": false,
+   "url": "https://www.aftonscientific.com/",
+   "formats": [
+    "vial"
+   ],
+   "cap": "Aseptic vial filling 2 to 100 mL (trade press; the company website could not be read to confirm the site)."
   },
   {
+   "k": "SG",
    "name": "Singota Solutions",
    "site": "Bloomington, IN",
    "st": "IN",
-   "cap": "Robotic gloveless aseptic filling of vials, syringes and cartridges; small-batch clinical supply.",
-   "url": "https://www.pharmaceuticalonline.com/ecommcenter/singota"
+   "verified": true,
+   "url": "https://www.singota.com/",
+   "formats": [
+    "vial",
+    "syringe"
+   ],
+   "cap": "Robotic aseptic filling of vials, syringes and cartridges; small batches."
   }
  ],
  "format_trend": {
@@ -486,5 +511,36 @@
   "cv": "Default. No weekly hospital demand data is public.",
   "lost": "Default. No public source checked.",
   "cold": "Default: room temperature. Set it per product from the FDA label."
- }
+ },
+ "cost_range": {
+  "note": "SYNTHETIC unit cost a container: low, base, high. No quote.",
+  "vial": [
+   1,
+   2,
+   4
+  ],
+  "powder vial": [
+   2,
+   4,
+   8
+  ],
+  "IV bag": [
+   3,
+   6,
+   12
+  ]
+ },
+ "not_allowed": [
+  "reliable supply",
+  "guaranteed supply",
+  "award us before the next stock-out",
+  "day-one stock in every distribution center",
+  "we commit to safety stock",
+  "now from a new us supplier",
+  "now from a new u.s. supplier",
+  "now available",
+  "equivalent to the brand",
+  "saves pharmacy time"
+ ],
+ "launch_target": "Q4 2027"
 }
