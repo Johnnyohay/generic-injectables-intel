@@ -24,6 +24,19 @@ NAMES = {"demand_stability": "Demand stability", "scale": "Scale", "price_signal
 TO_MG = {"mg": 1.0, "g": 1000.0, "mcg": 0.001, "kg": 1e6}
 
 
+
+def channel_rating(answers) -> float | None:
+    """Channel fit rubric (team file, p. 3; Role 4): the average of the answered questions (1, 3 or 5 each).
+    A blank answer (None or "") is left out. At least two answers are needed, else None (no score)."""
+    qs = [float(a) for a in answers if a is not None and str(a).strip() != ""]
+    return sum(qs) / len(qs) if len(qs) >= 2 else None
+
+
+def channel_points(answers, weight: float = 15) -> float | None:
+    """Points for channel fit: weight x rating / 5 (15 points in the demo weighting)."""
+    r = channel_rating(answers)
+    return None if r is None else weight * r / 5
+
 def rules_hash(dcfg: dict) -> str:
     return hashlib.sha256(json.dumps(dcfg, sort_keys=True, default=str).encode()).hexdigest()[:12]
 
@@ -455,7 +468,8 @@ def build(joined: dict, ctx: pd.DataFrame, cfg: dict, partb_csv, today: str, ob_
         ch = chan[(chan.get("molecule", pd.Series(dtype=str)).map(mk) == k) & (chan.get("format", pd.Series(dtype=str)) == f)] if len(chan) else chan
         if len(ch):
             qs = [float(ch.iloc[0][q]) for q in ("q1", "q2", "q3", "q4") if str(ch.iloc[0].get(q, "")).strip()]
-            cf = round(sum(qs) / len(qs), 2) if len(qs) >= 2 else None
+            r = channel_rating(qs)
+            cf = None if r is None else round(r, 2)
             ev["channel_fit"] = (cf, f"Role 4 agent, Stage A ({len(qs)} of 4 answered): {ch.iloc[0].get('source_note', '')}", str(ch.iloc[0].get("checked_date", "")))
         else:
             q1 = 5 if (fda or on_ashp) else 3      # a current shortage: hospitals look for a backup supplier

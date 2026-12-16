@@ -1,0 +1,148 @@
+{
+ "_note": "Client competitor universe (team file 'AditusRx_Interactive_Engine_Scoring_and_Source_Handoff.pdf', p. 6, Dec 15, 2026). Two lists, kept separate. 'aliases' are name stems: a cleaned FDA company name matches when it equals a stem or starts with the stem and a space. They are matched in the FDA data (company-name cleaning of engine/normalize.py). A match is a name match only: a person confirms it. Never treat all as direct rivals.",
+ "client_peer_list": [
+  {
+   "name": "Avenacy",
+   "role": "Partner-network specialty injectables; focused launches.",
+   "model": "partner network",
+   "aliases": [
+    "AVENACY"
+   ]
+  },
+  {
+   "name": "Long Grove Pharmaceuticals",
+   "role": "Differentiated specialty generics and partnered production.",
+   "model": "partner network",
+   "aliases": [
+    "LONG GROVE"
+   ]
+  },
+  {
+   "name": "Exela Pharma Sciences",
+   "role": "Sterile manufacture and fill-finish / CDMO benchmark.",
+   "model": "manufacturing role",
+   "aliases": [
+    "EXELA"
+   ]
+  },
+  {
+   "name": "Nexus Pharmaceuticals",
+   "role": "Complex sterile products and niche supply.",
+   "model": "niche supplier",
+   "aliases": [
+    "NEXUS"
+   ]
+  },
+  {
+   "name": "Meitheal Pharmaceuticals",
+   "role": "Scaled generic injectable portfolio.",
+   "model": "generic portfolio",
+   "aliases": [
+    "MEITHEAL"
+   ]
+  },
+  {
+   "name": "Nephron Pharmaceuticals",
+   "role": "Manufacturing, outsourcing and partner distribution.",
+   "model": "manufacturing role",
+   "aliases": [
+    "NEPHRON"
+   ]
+  },
+  {
+   "name": "BPI Labs",
+   "role": "Sterile injectable manufacturing / outsourcing benchmark.",
+   "model": "manufacturing role",
+   "aliases": [
+    "BPI LABS"
+   ]
+  },
+  {
+   "name": "WG Critical Care",
+   "role": "Institutional injectable portfolio and sales channel.",
+   "model": "generic portfolio",
+   "aliases": [
+    "WG CRITICAL CARE"
+   ]
+  },
+  {
+   "name": "Armas Pharmaceuticals",
+   "role": "Generic injectable portfolio and partnership benchmark.",
+   "model": "generic portfolio",
+   "aliases": [
+    "ARMAS"
+   ]
+  }
+ ],
+ "research_extension": [
+  {
+   "name": "Pfizer/Hospira",
+   "aliases": [
+    "PFIZER",
+    "HOSPIRA"
+   ]
+  },
+  {
+   "name": "Sagent",
+   "aliases": [
+    "SAGENT"
+   ]
+  },
+  {
+   "name": "Viatris/Mylan",
+   "aliases": [
+    "VIATRIS",
+    "MYLAN"
+   ]
+  },
+  {
+   "name": "Fresenius Kabi",
+   "aliases": [
+    "FRESENIUS KABI"
+   ]
+  },
+  {
+   "name": "Hikma",
+   "aliases": [
+    "HIKMA"
+   ]
+  },
+  {
+   "name": "Eugia",
+   "aliases": [
+    "EUGIA"
+   ]
+  },
+  {
+   "name": "Civica Rx",
+   "aliases": [
+    "CIVICA"
+   ]
+  },
+  {
+   "name": "Baxter",
+   "aliases": [
+    "BAXTER"
+   ]
+  },
+  {
+   "name": "B. Braun",
+   "aliases": [
+    "B BRAUN"
+   ]
+  },
+  {
+   "name": "Sandoz",
+   "aliases": [
+    "SANDOZ"
+   ]
+  },
+  {
+   "name": "Amneal",
+   "aliases": [
+    "AMNEAL"
+   ]
+  }
+ ],
+ "research_extension_open": "Other verified product-specific suppliers: not listed in the file."
+}

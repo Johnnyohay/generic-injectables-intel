@@ -1,0 +1,322 @@
+{
+ "_note": "Rationale and source links for the assumptions (A2, A5). Text from the team file 'AditusRx_Interactive_Engine_Scoring_and_Source_Handoff.pdf' (Dec 15, 2026), page in 'page'. Numbers stay in config/decision.yaml; this file only explains them. Run python -m engine.scope_export after a change.",
+ "file": "AditusRx Interactive Engine Scoring and Source Handoff, Dec 15, 2026 (team internal reference)",
+ "caveat": "Weights were observed in the previously reviewed Claude demo; the rationale is a team design interpretation, not a statistically validated industry weighting.",
+ "weights": {
+  "demand_stability": {
+   "page": 1,
+   "why": "Persistent use is essential for a repeatable business beyond a temporary shortage."
+  },
+  "price_signal": {
+   "page": 1,
+   "why": "The product needs a realistic selling price and positive economics after direct costs and fees."
+  },
+  "entry_gap": {
+   "page": 1,
+   "why": "Competition and entry barriers determine whether a new entrant has a credible opening."
+  },
+  "licensing": {
+   "page": 1,
+   "why": "AditusRx needs an achievable route to authorized commercialization; its partner-led model depends on rights and supply."
+  },
+  "channel_fit": {
+   "page": 1,
+   "why": "A good product is not a business opportunity if hospitals, GPOs or wholesalers cannot buy it."
+  },
+  "scale": {
+   "page": 1,
+   "why": "The opportunity should expand across customers, regions and supply capacity."
+  },
+  "shortage_signal": {
+   "page": 1,
+   "why": "Supply gaps are valuable signals but may disappear before launch or reflect poor economics."
+  }
+ },
+ "weights_total": "Commercial demand and price matter most in this demo; shortages are deliberately secondary.",
+ "bands": {
+  "demand_stability": {
+   "page": 2,
+   "5": "Sustained or growing relevant utilization, with credible volume evidence.",
+   "3": "Stable/mixed trend or limited corroboration.",
+   "1": "Clearly declining relevant utilization.",
+   "code_differs": "The code gives 5 at 90% or more of the units two years before, so a 10% decline still gets 5."
+  },
+  "price_signal": {
+   "page": 2,
+   "5": "Modeled contribution margin comfortably clears approved target across scenarios.",
+   "3": "Base case clears target but downside misses it.",
+   "1": "Base case fails target; flag gate separately.",
+   "code_differs": "The code scores the price level ($ a container), not the margin: no real unit cost exists yet."
+  },
+  "entry_gap": {
+   "page": 2,
+   "5": "Few independent competitors and credible opening at launch.",
+   "3": "Moderate rivalry or mixed projected opening.",
+   "1": "Crowded market or opening likely to close.",
+   "code_differs": "The code counts active generic holders today, not the opening at launch."
+  },
+  "licensing": {
+   "page": 2,
+   "5": "Documented plausible rights/partner pathway; legal checks still required.",
+   "3": "Potential holder or partner identified; willingness unknown.",
+   "1": "Documented rights or pathway barrier.",
+   "code_differs": "The code uses a synthetic proxy (holders that left the drug), not documented rights."
+  },
+  "channel_fit": {
+   "page": 2,
+   "5": "Use four-question rubric on page 3.",
+   "3": "Use four-question rubric on page 3.",
+   "1": "Use four-question rubric on page 3.",
+   "code_differs": "The synthetic answers give question 1 a 5 for a shortage alone (rubric: max 3) and set an unknown question 2 to 3 (rubric: only in a labeled scenario)."
+  },
+  "scale": {
+   "page": 2,
+   "5": "Evidence of repeatable demand and qualified capacity across accounts.",
+   "3": "Regional or limited expansion case.",
+   "1": "Documented narrow demand or capacity limits.",
+   "code_differs": "The code uses the Vizient level or CMS patients; it has no capacity data."
+  },
+  "shortage_signal": {
+   "page": 2,
+   "5": "Recurring, documented gap with plausible durable cause.",
+   "3": "Single or uncertain historical gap.",
+   "1": "No shortage signal or resolved gap; not an automatic rejection.",
+   "code_differs": "The code uses the current FDA or ASHP listing, not recurrence or cause."
+  }
+ },
+ "missing_data": {
+  "page": 2,
+  "team": "Missing evidence = null; flag a provisional ranking and disclose any normalization method. Do not convert missing data to 1 or zero.",
+  "code": "The code scores a missing value as 1 (the low end) and shows the range. Not changed: team to decide."
+ },
+ "cutoffs": {
+  "margin_floor": {
+   "status": "pending team value",
+   "note": "The earlier demo displayed a 20% margin cutoff; do not assume this is the final approved value.",
+   "page": 1
+  },
+  "clear_lead": {
+   "status": "pending team value",
+   "note": "Dominance rule: the top line's low end must be above number 2's high end. Assumed to be the team's dominance cutoff (not verified).",
+   "page": 1
+  }
+ },
+ "channel_rubric": {
+  "page": 3,
+  "rule": "Channel rating = average of answered questions; at least two must be answered. Channel contribution = 15 x rating / 5.",
+  "questions": [
+   {
+    "q": "First route to buyers",
+    "5": "Confirmed open bid, renewal or backup supplier review.",
+    "3": "Route exists but opening unconfirmed; shortage alone max 3.",
+    "1": "Locked contracts or no route."
+   },
+   {
+    "q": "Volume not yet committed",
+    "5": "No identified GPO private-label or committed supplier, supported by evidence.",
+    "3": "One committed program; unknown = 3 only in a labeled scenario.",
+    "1": "Committed in main GPOs."
+   },
+   {
+    "q": "Care setting fit",
+    "5": "Mainly hospital and infusion settings.",
+    "3": "Mixed settings.",
+    "1": "Mainly retail or home settings."
+   },
+   {
+    "q": "Format trend",
+    "5": "Relevant format utilization growing vs two years earlier.",
+    "3": "Stable.",
+    "1": "Declining."
+   }
+  ],
+  "limit": "Absence of a label is not proof of free capacity or uncommitted demand. If a contract or purchase is not verified, show it as unknown."
+ },
+ "sources": {
+  "orange_book": {
+   "name": "FDA Orange Book",
+   "url": "https://www.fda.gov/drugs/drug-approvals-and-databases/orange-book-data-files",
+   "note": "Application holder, approval products, patents and exclusivities; join by application and product number.",
+   "page": 4
+  },
+  "drugsfda": {
+   "name": "Drugs@FDA data",
+   "url": "https://www.fda.gov/drugs/drug-approvals-and-databases/drugsfda-data-files",
+   "note": "Approval history and applicant information; investigate transfers and discontinued products.",
+   "page": 4
+  },
+  "dailymed": {
+   "name": "DailyMed",
+   "url": "https://dailymed.nlm.nih.gov/dailymed/",
+   "note": "Exact label, strength, package, route and labeler; not proof of stock.",
+   "page": 4
+  },
+  "openfda_ndc": {
+   "name": "openFDA NDC data",
+   "url": "https://open.fda.gov/apis/drug/ndc/download/",
+   "note": "NDC/package mapping and label signals; listing is not proof of approval, independent manufacture or sales.",
+   "page": 4
+  },
+  "uspto": {
+   "name": "USPTO Patent Center",
+   "url": "https://patentcenter.uspto.gov/",
+   "note": "Public patent file history for follow-up; not legal clearance.",
+   "page": 4,
+   "used": false
+  },
+  "fda_shortage": {
+   "name": "FDA shortage downloads",
+   "url": "https://open.fda.gov/apis/drug/drugshortages/download/",
+   "note": "Dated shortage signals; retain snapshots and capture causes if reported.",
+   "page": 4
+  },
+  "ashp": {
+   "name": "ASHP shortage database",
+   "url": "https://www.ashp.org/drug-shortages",
+   "note": "Cross-check affected products, availability comments and history.",
+   "page": 4
+  },
+  "vizient_sa": {
+   "name": "Vizient supply assurance",
+   "url": "https://www.vizient.com/products/supply-chain-services/supply-assurance",
+   "note": "Program context; supplement with GPO-specific bid/contract records and direct confirmation.",
+   "page": 5
+  },
+  "cms_facility": {
+   "name": "CMS facility records",
+   "url": "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+   "note": "Hospital type and location; not evidence of product-level purchases.",
+   "page": 5,
+   "used": false
+  },
+  "cms_pos": {
+   "name": "CMS place-of-service utilization",
+   "url": "https://data.cms.gov/provider-summary-by-type-of-service/medicare-physician-other-practitioners/medicare-physician-other-practitioners-by-geography-and-service",
+   "note": "Use/payment by HCPCS and service setting; limited population and billing-unit scope.",
+   "page": 5,
+   "used": false
+  },
+  "medicaid_sdud": {
+   "name": "Medicaid State Drug Utilization",
+   "url": "https://www.medicaid.gov/medicaid/prescription-drugs/state-drug-utilization-data",
+   "note": "Covered outpatient utilization by NDC; not total institutional demand.",
+   "page": 5
+  },
+  "cms_asp": {
+   "name": "CMS quarterly Part B payment limit files",
+   "url": "https://www.cms.gov/medicare/payment/part-b-drugs/asp-pricing-files",
+   "note": "Payment benchmarks and NDC-HCPCS crosswalk; not AditusRx net selling price.",
+   "page": 5,
+   "used": false
+  },
+  "cms_spending": {
+   "name": "CMS drug spending",
+   "url": "https://data.cms.gov/summary-statistics-on-use-and-payments/medicare-medicaid-spending-by-drug/",
+   "note": "Spending and utilization context; preserve periods and billing units.",
+   "page": 5
+  },
+  "ndc_excluded": {
+   "name": "FDA NDC excluded file",
+   "url": "https://www.accessdata.fda.gov/cder/ndc_excluded.zip",
+   "note": "Products that left the NDC Directory (zip download). Not in the team file.",
+   "page": null
+  },
+  "who_eml": {
+   "name": "WHO Essential Medicines List",
+   "url": "https://iris.who.int/bitstreams/17642505-ecd3-4940-a691-4f1dfa0d835a/download",
+   "note": "WHO EML 2025 (PDF); the AWaRe list is a second file. Not in the team file.",
+   "page": null
+  },
+  "vizient_eml": {
+   "name": "Vizient Essential Medications List",
+   "url": "",
+   "note": "Public PDF read by the team. Not in the team file.",
+   "page": null
+  },
+  "epa_waste": {
+   "name": "EPA hazardous waste P and U lists (40 CFR 261.33)",
+   "url": "https://www.ecfr.gov/api/versioner/v1/full/2026-12-01/title-40.xml?part=261&section=261.33",
+   "note": "eCFR text read by the engine. Not in the team file.",
+   "page": null
+  },
+  "news_radar": {
+   "name": "Pharma news radar",
+   "url": "",
+   "note": "Team learning-hub feed. Not in the team file.",
+   "page": null
+  }
+ },
+ "criterion_sources": {
+  "demand_stability": [
+   "cms_spending",
+   "medicaid_sdud"
+  ],
+  "price_signal": [
+   "cms_spending",
+   "cms_asp"
+  ],
+  "entry_gap": [
+   "orange_book",
+   "openfda_ndc"
+  ],
+  "licensing": [
+   "orange_book",
+   "drugsfda",
+   "uspto"
+  ],
+  "channel_fit": [
+   "vizient_sa",
+   "openfda_ndc",
+   "cms_pos",
+   "medicaid_sdud"
+  ],
+  "scale": [
+   "vizient_eml",
+   "cms_spending"
+  ],
+  "shortage_signal": [
+   "fda_shortage",
+   "ashp"
+  ]
+ },
+ "criterion_source_notes": {
+  "price_signal": "The code takes the price from CMS Part B spending by drug, not from the ASP payment limit files."
+ },
+ "source_cards": {
+  "FDA NDC Directory": [
+   "openfda_ndc",
+   "dailymed"
+  ],
+  "FDA drug shortages": [
+   "fda_shortage"
+  ],
+  "Orange Book": [
+   "orange_book"
+  ],
+  "Drugs@FDA": [
+   "drugsfda"
+  ],
+  "NDC excluded file": [
+   "ndc_excluded"
+  ],
+  "ASHP current shortages": [
+   "ashp"
+  ],
+  "CMS Part B, Part D, Medicaid": [
+   "cms_spending",
+   "medicaid_sdud"
+  ],
+  "Vizient Essential Medications": [
+   "vizient_eml"
+  ],
+  "WHO Essential Medicines, AWaRe": [
+   "who_eml"
+  ],
+  "EPA hazardous waste lists": [
+   "epa_waste"
+  ],
+  "Pharma news radar": [
+   "news_radar"
+  ]
+ }
+}
