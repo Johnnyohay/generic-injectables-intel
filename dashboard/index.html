@@ -178,6 +178,11 @@ table.cmp td.bst{background:var(--accl);font-weight:700;box-shadow:inset 3px 0 0
 .opp.hl,.heat tr.hl td{outline:2.5px solid var(--ink);outline-offset:-2px}.opp.hl{box-shadow:0 0 0 2px var(--ink)}.opp.hl .rk::after{content:" \25CF selected";font-weight:700}
 .selbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--card2);border-radius:12px;padding:8px 12px;margin-top:10px;font-size:13px}.selbar[hidden]{display:none}
 .heat td.cv{color:var(--ink)}.heat td.cv.lo{color:var(--mute)}
+.tmap text{font-size:10.5px;font-weight:600;fill:var(--mute);pointer-events:none}.tmap rect{cursor:pointer;transition:fill .2s}.tmap .d{fill:var(--accl);stroke:var(--acc);stroke-width:1.5}.tmap .s{fill:var(--card2);stroke:var(--line)}.tmap .pin text{fill:#fff;font-weight:700}
+.stg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0}.stg details{background:var(--card2);border-radius:12px;padding:10px 12px;font-size:12.5px}.stg summary{cursor:pointer;font-weight:600}.stg dl{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;margin:6px 0 0}.stg dt{color:var(--mute)}.stg dd{margin:0}
+.tline{position:relative;height:34px;margin:12px 0 4px;border-top:2px solid var(--line)}.tline span{position:absolute;top:-8px;transform:translateX(-50%);font-size:11.5px;white-space:nowrap}.tline span::before{content:'';display:block;width:12px;height:12px;border-radius:50%;margin:0 auto 4px;background:var(--acc)}.tline span.today::before{background:var(--ink)}
+.bud input{width:90px}.bud td{vertical-align:middle}
+@media (max-width:1100px){.stg{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .cfl{font-size:12px;margin:6px 0;padding:6px 8px;border-left:3px solid var(--org);background:var(--card2);border-radius:6px;line-height:1.4}
 .pc{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}.pc ul{margin:4px 0 0;padding-left:18px;font-size:13px}.pc li{margin:3px 0}
 .outr{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
@@ -320,10 +325,13 @@ table.cmp td.bst{background:var(--accl);font-weight:700;box-shadow:inset 3px 0 0
         <div class="grid" style="gap:16px;margin-top:6px"><div class="c6"><p class="q" style="margin:4px 0 6px">Manufacturing source</p><div class="opts" id="g-sup"></div></div><div class="c6"><p class="q" style="margin:4px 0 6px">Transport to wholesaler centers</p><div class="opts" id="g-car"></div></div></div>
         <div class="grid" style="gap:16px;margin-top:8px"><div class="c6" id="g-ls"></div><div class="c6"><div class="kpis" id="g-lk"></div></div></div>
       </article>
-      <article class="card c12"><div class="hd"><h2>Promotion plan</h2></div><p class="q" id="g-cp-q"></p><div id="g-cp"></div><div id="g-gantt"></div></article>
-      <article class="card c12"><div class="hd"><h2>Who to contact</h2></div><p class="q" id="g-who-q"></p><div class="outr" id="g-who"></div></article>
-      <article class="card c7"><div class="hd"><h2>Competitors today</h2></div><p class="q" id="g-co-q"></p><div id="g-co"></div></article>
-      <article class="card c5"><div class="hd"><h2>Rivals at your launch</h2></div><p class="q" id="g-rv-q"></p><div id="g-rv"></div></article>
+      <article class="card c12"><div class="hd"><h2>Route map: suppliers to customers</h2><span class="tag syn">Synthetic scenario</span></div><p class="q" id="g-map-q"></p>
+        <div class="grid" style="gap:16px"><div class="c7"><div id="g-map"></div><div class="fsel" id="g-map-c" style="margin-top:6px"></div></div><div class="c5"><div id="g-map-r"></div><div id="g-map-p"></div></div></div>
+        <div id="g-map-o"></div></article>
+      <article class="card c12"><div class="hd"><h2>Promotion plan: steps to take</h2><span class="tag team">Team brief stages</span></div><p class="q" id="g-cp-q"></p><div id="g-stg"></div><div id="g-cp"></div><div id="g-bud"></div></article>
+      <article class="card c12"><div class="hd"><h2>Marketing campaign: where we sell and what we promote</h2><span class="tag chk">pending</span></div><div id="g-mk"></div></article>
+      <article class="card c12"><div class="hd"><h2>Who to contact</h2></div><p class="q" id="g-who-q"></p><div class="fsel" id="g-who-f" style="margin-bottom:10px"></div><div class="outr" id="g-who"></div><div id="g-crm"></div></article>
+      <article class="card c12"><div class="hd"><h2>Competitor positioning</h2></div><p class="q" id="g-co-q"></p><div id="g-co"></div></article>
     </section>
 
     <!-- MORE INFO -->
@@ -447,7 +455,7 @@ function slider(p) {
   return `<label class="sl${ch ? ' chg' : ''}" data-row="${esc(k)}"><span>${esc(label)}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-a="${esc(k)}" aria-label="${esc(label)}"><b>${showV(v, u)}</b></label>`;
 }
 const changed = () => Object.keys(ITEM).filter((k) => Math.abs(getP(A, k) - getP(A0, k)) > 1e-9).length + (A.sup !== A0.sup) + (A.car !== A0.car) + (A.extra || []).length;
-function loadA() { A = JSON.parse(JSON.stringify(A0)); try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s) { Object.keys(ITEM).concat(['sup', 'car', 'camp']).forEach((k) => { const v = getP(s, k); if (v != null) setP(A, k, v); }); A.extra = Array.isArray(s.extra) ? s.extra.filter((x) => x && /^x_/.test(x.k) && x.n).map((x) => ({k: String(x.k), n: String(x.n).slice(0, 40), w: Math.max(1, Math.min(40, +x.w || 1))})) : []; } } catch (e) { /* keep defaults */ } }
+function loadA() { A = JSON.parse(JSON.stringify(A0)); try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s) { Object.keys(ITEM).concat(['sup', 'car', 'camp', 'prio']).forEach((k) => { const v = getP(s, k); if (v != null) setP(A, k, v); }); A.dest = Array.isArray(s.dest) ? s.dest.filter((d) => STT[d]) : []; A.extra = Array.isArray(s.extra) ? s.extra.filter((x) => x && /^x_/.test(x.k) && x.n).map((x) => ({k: String(x.k), n: String(x.n).slice(0, 40), w: Math.max(1, Math.min(40, +x.w || 1))})) : []; } } catch (e) { /* keep defaults */ } }
 const saveA = () => { try { localStorage.setItem(LS, JSON.stringify(A)); } catch (e) { /* private mode */ } };
 
 /* ---------------- scoring (same rules as engine/decision.py, with the assumptions) ---------------- */
@@ -811,7 +819,7 @@ function renderDrug(full) {
     const E = econ(l, null, p); let r2 = m;
     [[`Supplier price ${E.prem >= 0 ? 'above' : 'below'} base (${E.sup})`, E.prem], ['Freight', E.freight], ['Inventory carrying', E.inv], ['Late-delivery risk', E.risk]].forEach(([n, v]) => { if (Math.abs(v) < 0.005) return; rows.push([n + ' (synthetic)', Math.max(0, r2 - Math.max(0, v)), Math.abs(v), 'var(--grayl)']); r2 -= v; });
     rows.push(['Landed margin', 0, Math.max(0, E.landed), E.landed > 0 ? 'var(--acc)' : 'var(--red)']);
-    $('#dd-wf-q').innerHTML = `Price <span class="ans">$${p.toFixed(2)}</span> a container. After fees and the ${l.costU ? 'unit cost you entered' : 'synthetic unit cost'}, the margin after fees is <span class="ans" style="color:${l.mr === 'pass' ? 'var(--ink)' : 'var(--red)'}">${Math.round(l.mg * 100)}%</span> of the net price (floor ${Math.round(A.floor * 100)}%; the cutoff uses this). After the supplier, freight, inventory and risk of the route on page 4, the landed margin is <span class="ans">${Math.round(econ(l, null, p).landedM * 100)}%</span>.`;
+    $('#dd-wf-q').innerHTML = `Price <span class="ans">$${p.toFixed(2)}</span> a container. After fees and the ${l.costU ? 'unit cost you entered' : 'synthetic unit cost'}, the margin after fees is <span class="ans" style="color:${l.mr === 'pass' ? 'var(--ink)' : 'var(--red)'}">${Math.round(l.mg * 100)}%</span> of the net price (floor ${Math.round(A.floor * 100)}%; the cutoff uses this). After the supplier, freight, inventory and risk of the route on page 4, the landed margin is <span class="ans">${Math.round(econ(l, null, p).landedM * 100)}%</span>. Freight here is per shipment; the cost a mile from product weight and size is <span class="tag chk">pending</span> (course formula).`;
     $('#dd-wf').innerHTML = rows.map(([n, a, v, col]) => `<div class="wf"><span>${esc(n)}</span><i><u class="${/synthetic/.test(n) ? 'hatch' : ''}" style="left:${a / p * 100}%;width:${Math.max(0.5, v / p * 100)}%;background:${col}"></u></i><b>$${v.toFixed(2)}</b></div>`).join('') +
       `<p class="note">${esc(String(l.price_signal_source || '').slice(0, 140))}${/per claim/.test(l.check_flags || '') ? '. Check: this price is per claim, not per container.' : ''}</p>`;
   } else { $('#dd-wf-q').textContent = 'No public price for this line, so the margin is pending.'; $('#dd-wf').innerHTML = ''; }
@@ -887,14 +895,14 @@ function ddMC(l) {
 /* 4 go to market */
 function campaigns(l) {
   const c = ctx(l), g = grp(l), out = [], sh = l.shortage_signal_value !== 'neither', nm = lineName(l);
-  out.push({k: 'gpo', name: 'GPO contract bid', who: 'GPO contract teams', msg: sh ? 'A second source for a drug in shortage: award us before the next stock-out.' : 'A dependable added supplier at a fair contract price.', ch: 'RFP response, contract meeting', cost: 40, lift: 5, m: 0, d: 4});
-  out.push({k: 'whl', name: 'Wholesaler stocking launch', who: 'National wholesaler buyers', msg: 'Day-one stock in every distribution center, with a fixed reorder plan.', ch: 'Launch kit, stocking agreement', cost: 30, lift: 3, m: 0, d: 3});
-  if (sh) out.push({k: 'sup', name: 'Supply assurance', who: 'Hospital pharmacy directors and buyers', msg: `${nm} is in shortage. We commit to safety stock and early warning.`, ch: 'Email, buyer webinar, pharmacy meeting booth', cost: 35, lift: 4, m: 1, d: 6});
-  if (/discontinuing:/.test(g.supply_detail || '')) out.push({k: 'swap', name: 'Switch offer', who: 'Customers of the company leaving', msg: 'Your supplier is leaving. Move your contract with no gap in supply.', ch: 'Direct sales calls, wholesaler alerts', cost: 20, lift: 3, m: 1, d: 3});
+  out.push({k: 'gpo', name: 'GPO contract bid', who: 'GPO contract teams', msg: `We plan to add a U.S. supplier of ${nm}. What would you need to consider us when your next contract or backup review opens?`, ch: 'RFP response, contract meeting', cost: 40, lift: 5, m: 0, d: 4});
+  out.push({k: 'whl', name: 'Wholesaler stocking launch', who: 'National wholesaler buyers', msg: 'We plan to list this product with you before launch. What do you need for supplier onboarding and a first stocking plan?', ch: 'Launch kit, stocking agreement', cost: 30, lift: 3, m: 0, d: 3});
+  if (sh) out.push({k: 'sup', name: 'Supply assurance', who: 'Hospital pharmacy directors and buyers', msg: `${nm} is on a shortage list. We plan to become an added U.S. supplier; supply details follow once capacity is verified.`, ch: 'Email, buyer webinar, pharmacy meeting booth', cost: 35, lift: 4, m: 1, d: 6});
+  if (/discontinuing:/.test(g.supply_detail || '')) out.push({k: 'swap', name: 'Switch offer', who: 'Customers of the company leaving', msg: 'A current supplier plans to leave this drug. What would you need to review us as a backup supplier?', ch: 'Direct sales calls, wholesaler alerts', cost: 20, lift: 3, m: 1, d: 3});
   if (['Watch', 'Reserve'].includes(c.aware_category)) out.push({k: 'stew', name: 'Stewardship partner', who: 'Stewardship teams, infectious disease pharmacists', msg: `A WHO ${c.aware_category} antibiotic: we support the right use.`, ch: 'Clinical education, stewardship toolkit', cost: 25, lift: 1, m: 2, d: 9});
-  if (c.eml_2025 === 'TRUE') out.push({k: 'eml', name: 'Essential access', who: 'Value analysis committees', msg: 'A WHO essential medicine: reliable access for every patient.', ch: 'Value dossier, trade press', cost: 15, lift: 2, m: 2, d: 6});
+  if (c.eml_2025 === 'TRUE') out.push({k: 'eml', name: 'Essential access', who: 'Value analysis committees', msg: 'A WHO essential medicine. We plan to add a U.S. source; details follow once supply is verified.', ch: 'Value dossier, trade press', cost: 15, lift: 2, m: 2, d: 6});
   if (c.epa_waste_code) out.push({k: 'green', name: 'Safe disposal program', who: 'Pharmacy, environmental services', msg: `EPA hazardous waste ${c.epa_waste_code}: disposal guidance and take-back support.`, ch: 'Insert card, web page', cost: 15, lift: 2, m: 3, d: 9});
-  out.push({k: 'aw', name: 'Launch awareness', who: 'All hospital pharmacy buyers', msg: `${nm} ${l.format}: now from a new US supplier.`, ch: 'Trade press, LinkedIn, email', cost: 20, lift: 2, m: 0, d: 4});
+  out.push({k: 'aw', name: 'Launch awareness', who: 'All hospital pharmacy buyers', msg: `${nm} ${l.format}: a planned new U.S. supplier (pre-launch).`, ch: 'Trade press, LinkedIn, email', cost: 20, lift: 2, m: 0, d: 4});
   out.forEach((x) => { const key = l.line_id + '|' + x.k; x.key = key; x.on = A.camp[key] !== false; });
   return out;
 }
@@ -967,7 +975,7 @@ function renderGtm(full) {
     $('#g-t').textContent = `Go to market: ${lineName(l)} ${lineSub(l)}`;
     $('#g-fs').innerHTML = ['price', 'share', 'ramp', 'fixed', 'mult'].map(slider).join('');
     $('#g-ls').innerHTML = ['perShip', 'safety'].map(slider).join('');
-    loadPk().then(() => { if (ST.view === 'gtm') gtmComp(l); });
+    loadPk().then(() => { if (ST.view === 'gtm') gtmPosition(l, plan(l)); });
   }
   gtmCalc(l);
 }
@@ -1005,26 +1013,115 @@ function gtmCalc(l) {
   // campaigns
   $('#g-cp-q').innerHTML = `<span class="ans">${P.on.length}</span> of ${P.camp.length} campaigns on: cost <span class="ans">${usd(P.promo)}</span>, expected share gain <span class="ans">+${P.lift} points</span> (assumption). Turn one off to see its effect on profit.`;
   $('#g-cp').innerHTML = `<div class="camps">${P.camp.map((x) => `<label class="camp ${x.on ? '' : 'off'}"><input type="checkbox" data-camp="${esc(x.key)}" ${x.on ? 'checked' : ''}><b>${esc(x.name)}</b><em>${esc(x.who)}</em><q>${esc(x.msg)}</q><small>${esc(x.ch)} · ${usd(x.cost * 1000)} · +${x.lift} share points</small></label>`).join('')}</div>`;
-  $('#g-gantt').innerHTML = `<div class="gantt"><span class="note" style="margin:0">Month after launch</span><div class="xl" style="margin:0">${Array.from({length: 12}, (_, i) => `<span>${i + 1}</span>`).join('')}</div>${P.on.map((x) => `<span>${esc(x.name)}</span><i><u style="left:${x.m / 12 * 100}%;width:${Math.min(12 - x.m, x.d) / 12 * 100}%"></u></i>`).join('')}</div>`;
-  gtmWho(l, P);
-  // rivals
-  const mc = P.mc, rv = Array.from({length: Math.min(Math.max(...mc.rivals, 1), 12) + 1}, (_, k) => [String(k), pct(mc.rivals.filter((x) => x === k).length, mc.N)]);
-  $('#g-rv-q').innerHTML = `Median <span class="ans">${P.riv}</span> rivals when you launch in ${A.ttm} months, so an even share is <span class="ans">${Math.round(P.even * 100)}%</span>. Campaigns add ${P.lift} points.`;
-  $('#g-rv').innerHTML = colsChart(rv, (k) => +k === P.riv ? 'var(--acc)' : 'var(--gray)', (k, v) => `${k} rivals: ${v}% of runs`, 120) + `<p class="note">Share of ${fmt(mc.N)} simulated runs. Change the time to market on page 0 or in the deep dive.</p>`;
-  if (D.pk) gtmComp(l);
+  if (false) $('#g-gantt').innerHTML = `<div class="gantt"><span class="note" style="margin:0">Month after launch</span><div class="xl" style="margin:0">${Array.from({length: 12}, (_, i) => `<span>${i + 1}</span>`).join('')}</div>${P.on.map((x) => `<span>${esc(x.name)}</span><i><u style="left:${x.m / 12 * 100}%;width:${Math.min(12 - x.m, x.d) / 12 * 100}%"></u></i>`).join('')}</div>`;
+  gtmWho(l, P); gtmMap(l, P); gtmStages(); gtmMarketing(l); gtmCRM();
+  if (D.pk) gtmPosition(l, P);
+}
+/* M2, M3: US route map. Tile grid of states; distances between approximate state centers x 1.2 road factor (synthetic).
+   No hospital data is loaded: destinations are a synthetic demo you can change. */
+const STT = {AK:[0,0,64,-150],ME:[11,0,45.4,-69.2],WI:[6,1,44.6,-89.9],VT:[10,1,44.1,-72.7],NH:[11,1,43.7,-71.6],WA:[1,2,47.4,-120.5],ID:[2,2,44.4,-114.6],MT:[3,2,47,-109.6],ND:[4,2,47.5,-100.5],MN:[5,2,46.3,-94.3],IL:[6,2,40,-89.2],MI:[7,2,44.3,-85.4],NY:[9,2,42.9,-75.5],MA:[10,2,42.3,-71.8],
+  OR:[1,3,43.9,-120.6],NV:[2,3,39.3,-116.6],WY:[3,3,43,-107.5],SD:[4,3,44.4,-100.2],IA:[5,3,42.1,-93.5],IN:[6,3,39.9,-86.3],OH:[7,3,40.3,-82.8],PA:[8,3,40.9,-77.8],NJ:[9,3,40.2,-74.7],CT:[10,3,41.6,-72.7],RI:[11,3,41.7,-71.5],
+  CA:[1,4,37.2,-119.5],UT:[2,4,39.3,-111.7],CO:[3,4,39,-105.5],NE:[4,4,41.5,-99.8],MO:[5,4,38.4,-92.5],KY:[6,4,37.5,-85.3],WV:[7,4,38.6,-80.6],VA:[8,4,37.5,-78.8],MD:[9,4,39,-76.8],DE:[10,4,39,-75.5],
+  AZ:[2,5,34.3,-111.7],NM:[3,5,34.4,-106.1],KS:[4,5,38.5,-98.4],AR:[5,5,34.9,-92.4],TN:[6,5,35.9,-86.4],NC:[7,5,35.6,-79.4],SC:[8,5,33.9,-80.9],DC:[9,5,38.9,-77],
+  OK:[4,6,35.6,-97.5],LA:[5,6,31,-92],MS:[6,6,32.7,-89.7],AL:[7,6,32.8,-86.8],GA:[8,6,32.7,-83.4],HI:[0,7,20.8,-156.3],TX:[4,7,31.5,-99.3],FL:[9,7,28.6,-82.4]};
+const SUPST = {A: 'NJ', B: 'NC', C: 'OH'}, DEST0 = ['MA', 'IL', 'TX', 'CA'], MILE_REF = 400, ROAD = 1.2;
+const miles = (a, b) => { const [, , la1, lo1] = STT[a], [, , la2, lo2] = STT[b], r = Math.PI / 180, h = Math.sin((la2 - la1) * r / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return 3959 * 2 * Math.asin(Math.sqrt(h)) * ROAD; };
+const supState = (x) => SUPST[x.k] || ((x.where || '').match(/\b[A-Z]{2}\b/g) || []).find((k) => STT[k]) || null;
+/* nearest-neighbour tour from the start through every stop, no return to the start */
+function tour(start, stops) { const left = stops.slice(), path = [start]; let cur = start, mi = 0; while (left.length) { left.sort((a, b) => miles(cur, a) - miles(cur, b)); const n = left.shift(); mi += miles(cur, n); path.push(n); cur = n; } return {path, mi}; }
+function mapOptions(l, P) {
+  const dest = (A.dest && A.dest.length ? A.dest : DEST0).filter((d) => STT[d]), C = P.C, rate = C.cost / MILE_REF, ships = Math.max(1, P.ships);
+  const opt = sups().map((S) => { const st = supState(S); if (!st || !STT[st]) return {S, st, skip: 'no US state for this supplier'};
+    const t = tour(st, dest), sep = dest.reduce((a, d) => a + 2 * miles(st, d), 0), tr = ships * t.mi * rate / Math.max(1, P.annual), unit = supUnit(S, l);
+    return {S, st, t, sep, tr, unit, total: unit + tr, days: S.lead + C.days + Math.ceil(t.mi / 500), ot: S.ot}; });
+  const ok = opt.filter((o) => !o.skip);
+  // two suppliers with about the same price (within 3%): one pick-up route
+  for (let i = 0; i < ok.length; i++) for (let j = i + 1; j < ok.length; j++) { const a = ok[i], b = ok[j]; if (Math.abs(a.unit - b.unit) / Math.max(a.unit, b.unit) <= 0.03) {
+    const t = tour(a.st, [b.st, ...dest]); ok.push({S: {name: `${a.S.name} + ${b.S.name}`, k: a.S.k, lead: Math.max(a.S.lead, b.S.lead), ot: Math.min(a.S.ot, b.S.ot)}, st: a.st, t, sep: 0, tr: ships * t.mi * rate / Math.max(1, P.annual), unit: (a.unit + b.unit) / 2, both: [a.st, b.st]}); const x = ok[ok.length - 1]; x.total = x.unit + x.tr; x.days = x.S.lead + C.days + Math.ceil(t.mi / 500); x.ot = x.S.ot; } }
+  const pr = A.prio || 'cost', key = {cost: (o) => o.total, speed: (o) => o.days, reliability: (o) => -o.ot}[pr];
+  return {dest, rate, ships, C, opts: ok.sort((a, b) => key(a) - key(b) || a.total - b.total), skipped: opt.filter((o) => o.skip), pr};
+}
+function gtmMap(l, P) {
+  const M = mapOptions(l, P), best = M.opts[0], cs = 46, W = 12 * cs, H = 8 * cs, cx = (st) => STT[st][0] * cs + cs / 2, cy = (st) => STT[st][1] * cs + cs / 2;
+  const supS = new Set(M.opts.flatMap((o) => o.both || [o.st]));
+  $('#g-map-q').innerHTML = best ? `Best option for <b>${esc(M.pr)}</b>: <span class="ans">${esc(best.S.name)}</span> (${esc(best.st)}), <span class="ans">${usd(best.total)}</span> a unit landed at the customer (${usd(best.unit)} making + ${usd(best.tr)} transport). One route through ${M.dest.length} destinations is ${fmt(Math.round(best.t.mi))} miles${best.sep ? `, against ${fmt(Math.round(best.sep))} miles for separate out-and-back trips` : ''}. Click a state to add or remove a destination.` : 'No supplier with a US state.';
+  const line = best ? best.t.path.map((st) => `${cx(st)},${cy(st)}`).join(' ') : '';
+  $('#g-map').innerHTML = `<svg class="tmap" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="US map of suppliers, destinations and the best route">${Object.entries(STT).map(([k, [c, r]]) => `<rect class="${M.dest.includes(k) ? 'd' : 's'}" data-st="${k}" x="${c * cs + 2}" y="${r * cs + 2}" width="${cs - 4}" height="${cs - 4}" rx="7"><title>${k}${M.dest.includes(k) ? ': destination (synthetic)' : ''}</title></rect><text x="${c * cs + cs / 2}" y="${r * cs + cs / 2 + 4}" text-anchor="middle">${k}</text>`).join('')}
+    ${line ? `<polyline points="${line}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-dasharray="6 4" class="draw"/>` : ''}
+    ${[...supS].map((st) => `<g class="pin"><circle cx="${cx(st)}" cy="${cy(st) - 10}" r="10" fill="var(--ink)"/><text x="${cx(st)}" y="${cy(st) - 6}" text-anchor="middle">${esc(Object.keys(SUPST).find((k) => SUPST[k] === st) || 'U')}</text></g>`).join('')}</svg>
+    <div class="legend"><span><i style="background:var(--ink)"></i>supplier site (synthetic, state only)</span><span><i style="background:var(--accl);outline:1px solid var(--acc)"></i>destination (synthetic demo)</span><span><i style="background:var(--acc)"></i>best route, no return to the start</span></div>`;
+  $('#g-map-c').innerHTML = `<label>Optimize for<select class="sel" id="g-prio">${['cost', 'speed', 'reliability'].map((x) => `<option ${M.pr === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label><button class="btn ghost" id="g-dreset">Reset destinations</button>`;
+  $('#g-map-r').innerHTML = `<table class="t"><tr><th>Option</th><th class="n">Making</th><th class="n">Transport</th><th class="n">Total a unit</th><th class="n">Days</th><th class="n">On time</th></tr>` + M.opts.map((o, i) => `<tr${i === 0 ? ' style="font-weight:700"' : ''}><td>${i === 0 ? '&#9733; ' : ''}${esc(o.S.name)} <span style="color:var(--mute)">${esc((o.both || [o.st]).join('+'))}</span></td><td class="n">${usd(o.unit)}</td><td class="n">${usd(o.tr)}</td><td class="n">${usd(o.total)}</td><td class="n">${o.days}</td><td class="n">${o.ot}%</td></tr>`).join('') + '</table>' +
+    (M.skipped.length ? `<p class="note">Left out: ${M.skipped.map((o) => esc(o.S.name) + ' (' + o.skip + ')').join(', ')}.</p>` : '');
+  const sec = M.opts[1];
+  $('#g-map-p').innerHTML = best ? `<p class="note"><b>Why it wins:</b> ${M.pr === 'cost' ? `lowest total a unit${sec ? `, ${usd(sec.total - best.total)} below ${esc(sec.S.name)}` : ''}` : M.pr === 'speed' ? `fewest days from order to customer${sec ? ` (${best.days} vs ${sec.days})` : ''}` : `highest on-time rate (${best.ot}%)`}. ${best.both ? 'Two suppliers with about the same price share one pick-up route.' : ''} Transport = shipments a year x route miles x $${M.rate.toFixed(2)} a mile / yearly units. Supplier capacity, qualification and quotes: <span class="tag chk">pending</span></p>` : '';
+  $('#g-map-o').innerHTML = `<p class="formula"><b>Route logic modelled:</b> one route through all destinations without returning to the start (nearest next stop); two suppliers with prices within 3% on one pick-up route; cold chain from the carrier choice above. <b>Synthetic:</b> state centers are approximate, road factor ${ROAD}, $ a mile = carrier cost a shipment / ${MILE_REF} miles. <b>Pending:</b> the course route-optimization formula; real per-mile rates; regional fuel cost (for example California); truck-legal roads and city limits (smaller vehicles or rail); hubs near highway junctions; hospital locations and stock levels (not available, so destinations are a demo, not real demand); combining drugs on one route; partner sites for Alcami, Thermo Fisher, Afton Scientific and Singota Solutions (named in the team brief, capability not verified).</p>`;
+}
+
+/* M5: the four stages from the team brief (p. 10), with Today and Launch on one line; budget items editable, empty until the team gives values */
+const STAGES = [['Prepare', 'Today to launch', 'Reference pharmacy and procurement, GPO category manager', 'Email, LinkedIn, events, portals', 'Qualified accounts; bids identified'],
+  ['Win', 'At launch', 'GPO contracts, wholesaler, reference account', 'Bid, meeting, onboarding', 'Award rate; listing; award to first order'],
+  ['Repeat', '6 to 12 months', 'Same account', 'Delivery record, email and follow-up call', 'Repeat-order rate, fill rate, on-time delivery'],
+  ['Grow', 'After 12 months', 'Regional hospitals, GPO, later resilience programs', 'Webinar, case study, updated deck', 'New accounts; contracts won']];
+const BUD = [['Bid response', 1], ['Wholesaler onboarding', 1], ['Reference account outreach', 1], ['Sell sheet', 1], ['Pitch deck', 1], ['Booth', 0], ['Webinar', 0], ['Trade press', 0]], BK = 'radar.budget.v1';
+const loadB = () => { try { return JSON.parse(localStorage.getItem(BK) || '{}') || {}; } catch (e) { return {}; } };
+function gtmStages() {
+  const L = A.ttm, b = loadB(), must = BUD.filter((x) => x[1]), opt = BUD.filter((x) => !x[1]), sum = (a) => a.reduce((t, [n]) => t + (+b[n] || 0), 0), miss = must.filter(([n]) => !(+b[n] > 0)).length;
+  const pos = (m) => Math.min(96, 4 + m / (L + 24) * 92);
+  $('#g-stg').innerHTML = `<div class="tline"><span class="today" style="left:${pos(0)}%">Today</span><span style="left:${pos(L)}%">Launch (month ${L})</span><span style="left:${pos(L + 9)}%">Repeat</span><span style="left:${pos(L + 20)}%">Grow</span></div>
+    <div class="stg">${STAGES.map(([n, w, who, ch, k], i) => `<details${i === 0 ? ' open' : ''}><summary>${i + 1}. ${n} <span class="note" style="margin:0">(${w})</span></summary><dl><dt>Buyer</dt><dd>${esc(who)}</dd><dt>Action</dt><dd>${esc(ch)}</dd><dt>KPI</dt><dd>${esc(k)}</dd><dt>Owner</dt><dd><span class="tag chk">pending</span></dd></dl></details>`).join('')}</div>`;
+  $('#g-bud').innerHTML = `<div class="band bud"><b>Budget</b> <span class="tag chk">pending team values</span> Must-have items first. Enter the team's amounts; they stay in this browser.
+    <table class="t" style="margin-top:6px"><tr><th>Item</th><th>Type</th><th class="n">Amount ($)</th></tr>${[...must, ...opt].map(([n, m]) => `<tr><td>${esc(n)}</td><td>${m ? 'must-have' : 'optional'}</td><td class="n"><input class="sel" type="number" min="0" step="100" data-bud="${esc(n)}" value="${b[n] ?? ''}" placeholder="pending"></td></tr>`).join('')}</table>
+    <p class="note">Minimum budget (must-have items): <b>${miss ? `pending (${miss} of ${must.length} items have no amount)` : usd(sum(must))}</b>. With optional items: ${usd(sum(must) + sum(opt))}. No patient ads, SMS or public paid social (team brief).</p></div>`;
+}
+/* M8: placeholder until the team gives the content */
+function gtmMarketing(l) {
+  $('#g-mk').innerHTML = `<div class="grid" style="gap:16px"><div class="c6"><p class="q" style="margin:0 0 4px"><b>Where we sell</b></p><p class="note" style="margin:0">Target regions, hospitals and systems: <span class="tag chk">pending</span> from the team's go-to-market plan. Order route in the team brief: hospital pharmacy, procurement, GPO contract, wholesaler, hospital. One reference account plus two fallbacks first.</p></div>
+    <div class="c6"><p class="q" style="margin:0 0 4px"><b>What we promote</b></p><p class="note" style="margin:0">Campaign theme, sell sheet, pitch deck and landing page: <span class="tag chk">pending</span> team content. Every claim stays "Draft, pre-launch" until people and regulatory approve it.</p></div></div>`;
+}
+/* M6: accounts first; message on click; filters; CRM import (file only, no live connection); bulk send and reply alerts are a concept */
+function gtmAccounts(l, W) {
+  const fk = ST.whoK || '', fo = ST.whoO || '', orgs = [...new Set(U.contacts.map((x) => x.org).filter(Boolean))].sort();
+  $('#g-who-f').innerHTML = `<label>Contact type<select class="sel" id="who-k"><option value="">All types</option>${CK.map(([k, n]) => `<option value="${k}" ${fk === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label>Hospital or organization<select class="sel" id="who-o"><option value="">All</option>${orgs.map((o) => `<option ${fo === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+  const mine = U.contacts.filter((x) => (!fk || x.kind === fk) && (!fo || x.org === fo)), grp = W.filter((w) => !fk || w.k === fk);
+  const personal = (x, w) => `Hello ${x.name}, ` + (w ? w.msg : `we plan to add a U.S. supplier of ${lineName(l)}. What would you need to consider us when your next contract or backup review opens?`).replace(/^We /, 'we ') + (x.org ? ` This is for ${x.org}.` : '');
+  return `${mine.length ? `<p class="note" style="margin:0 0 6px"><b>Your accounts</b> (${mine.length})</p>` + mine.map((x) => { const w = W.find((y) => y.k === x.kind); return `<div class="wc"><span class="tag usr" style="align-self:flex-start">${esc(CK.find((k) => k[0] === x.kind)?.[1] || 'Other')}</span><b>${esc(x.org || 'Organization not given')}</b><em>${esc(x.name)}${x.role ? ', ' + esc(x.role) : ''}${x.email ? ` · <a href="mailto:${esc(x.email)}">email</a>` : ''}</em><details><summary class="linkb">Draft message (pre-launch)</summary><q>${esc(personal(x, w))}</q><div class="acts"><button class="linkb" data-copy="${esc(personal(x, w))}">Copy message</button></div></details></div>`; }).join('') : ''}
+    <p class="note" style="margin:10px 0 6px"><b>Groups to reach</b>: roles and organizations from the data. No names are invented: add or import the people you know.</p>` +
+    grp.map((w) => `<div class="wc"><span class="tag" style="align-self:flex-start">${esc(CK.find((x) => x[0] === w.k)[1])}</span><b>${esc(w.org)}</b><em>${esc(w.who)}</em><span>${esc(w.why)}</span><details><summary class="linkb">Draft message (pre-launch)</summary><q>${esc(w.msg)}</q><em>Channel: ${esc(w.ch)}</em><div class="acts"><button class="linkb" data-copy="${esc(w.msg)}">Copy message</button></div></details><div class="acts"><button class="linkb" data-addc="${w.k}">Add contact</button></div></div>`).join('');
+}
+function gtmCRM() {
+  $('#g-crm').innerHTML = `<div class="band" style="margin-top:12px"><b>Connect to CRM</b> <span class="tag">file import only</span> Import your existing contacts as a CSV file with the columns <code>name,role,organization,type,email,state</code> (type: ${CK.map((x) => x[0]).join(', ')}). The file stays in this browser. No live CRM connection.
+    <div class="fsel" style="margin-top:6px"><label class="btn ghost">Import CSV<input type="file" id="crm-imp" accept=".csv,text/csv" hidden></label></div>
+    <p class="note"><b>Concept</b> <span class="tag">concept</span> Bulk send after your approval, and an alert when someone replies. Not built: every message is sent by a person.</p>
+    <div class="fsel"><button class="btn ghost" disabled title="Concept only">Approve and send all (concept)</button><button class="btn ghost" disabled title="Concept only">Reply alerts (concept)</button></div></div>`;
+}
+const csvRow = (line) => { const out = []; let cur = '', q = false; for (const ch of line) { if (ch === '"') q = !q; else if (ch === ',' && !q) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out.map((x) => x.trim()); };
+/* M7: one view of who competes for this drug and how; package counts stay as detail */
+function gtmPosition(l, P) {
+  const rows = (D.pk || []).filter((p) => p.ingredient_key === l.molecule && p.dosage_form_group === l.dosage_form_group && p.market !== 'brand');
+  const hs = String(l.generic_holders || '').split(';').map((x) => x.trim()).filter(Boolean), by = {};
+  const key = (n) => compOf(n)?.name || tc(String(n).replace(/[.,]/g, ' ').replace(/\b(INC|LLC|LTD|CORP|CORPORATION|CO|USA)\b/gi, '').replace(/\s+/g, ' ').trim());
+  const add = (n) => { const k = key(n); return (by[k] ||= {n: k, pk: 0, hold: false, lab: false, c: compOf(n)}); };
+  rows.forEach((p) => { if (p.holder_company) add(p.holder_company).hold = true; if (p.labeler_name) { const e = add(p.labeler_name); e.pk++; if (key(p.labeler_name) !== key(p.holder_company || '')) e.lab = true; } });
+  hs.forEach((h) => { add(h).hold = true; });
+  const e = Object.values(by).sort((a, b) => b.hold - a.hold || b.pk - a.pk).slice(0, 12), mx = Math.max(1, ...e.map((x) => x.pk));
+  $('#g-co-q').innerHTML = `Who competes for ${esc(lineName(l))} ${esc(l.dosage_form_group)} and how. Position = approval holder (makes or owns it) or labeler (sells under another approval). Customer segments and channels each company serves: <span class="tag chk">pending</span> (not in public data). Your row uses the launch plan.`;
+  $('#g-co').innerHTML = `<table class="t"><tr><th>Company</th><th>Position</th><th>List</th><th style="width:30%">Packages listed (detail)</th></tr>` + e.map((x) => `<tr><td>${esc(x.n)}</td><td>${x.hold ? 'approval holder' : x.lab ? 'labeler' : 'listed'}</td><td>${x.c ? `<span class="tag ${x.c.list === 'client peer list' ? 'team' : ''}">${esc(x.c.list)}</span>` : '<span class="note" style="margin:0">not on a list</span>'}</td><td><div class="hb" style="margin:0;grid-template-columns:1fr 40px"><i><u style="width:${x.pk / mx * 100}%;background:var(--gray)"></u></i><b>${x.pk}</b></div></td></tr>`).join('') +
+    `<tr style="font-weight:700"><td>AditusRx (at launch, month ${A.ttm})</td><td>new U.S. supplier (plan)</td><td><span class="tag syn">scenario</span></td><td>${Math.round(P.share * 100)}% expected share with ${P.riv} rivals at launch</td></tr></table>`;
 }
 const CK = [['hospital', 'Hospital pharmacy'], ['gpo', 'GPO'], ['wholesaler', 'Wholesaler'], ['license', 'License partner'], ['supplier', 'Supplier'], ['carrier', 'Carrier'], ['stew', 'Stewardship'], ['other', 'Other']];
 function gtmWho(l, P) {
   const c = ctx(l), nm = `${lineName(l)} ${l.format}`, sh = l.shortage_signal_value !== 'neither', nd = +((/^(\d+) ANDA/.exec(l.licensing_source || '') || [])[1] || 0);
   const dorm = String(l.licensing_value || '').replace(/\(\+\d+\)/, '').split(';').map((x) => tc(x.trim())).filter(Boolean);
-  const W = [{k: 'hospital', who: 'Directors of pharmacy and pharmacy buyers', org: 'Hospitals and health systems that use this drug', why: sh ? `${nm} is ${shTxt(l)}: buyers look for a second source.` : 'Hospitals buy it every day; a new supplier adds safety.', msg: `We are launching ${nm} with committed safety stock. Can we talk about supply for your hospital?`, ch: 'Pharmacy meetings, LinkedIn, GPO member events'},
+  const W = [{k: 'hospital', who: 'Directors of pharmacy and pharmacy buyers', org: 'Hospitals and health systems that use this drug', why: sh ? `${nm} is ${shTxt(l)}: buyers look for a second source.` : 'Hospitals buy it every day; a new supplier adds safety.', msg: `We plan to add a U.S. supplier of ${nm}. What would you need to consider us when your next contract or backup review opens?`, ch: 'Pharmacy meetings, LinkedIn, GPO member events'},
     {k: 'gpo', who: 'Pharmacy category managers', org: 'Vizient, Premier, HealthTrust', why: `GPO contracts set the hospital price; admin fee ${(A.gpo * 100).toFixed(1)}%.`, msg: `We plan to bid on ${nm}. When is the next contract cycle, and what volume and terms would you need?`, ch: 'RFP calendar, supplier portal'},
-    {k: 'wholesaler', who: `Generic ${ST.sc.route} product sourcing buyers`, org: 'Cencora, Cardinal Health, McKesson', why: `They stock the distribution centers; fee ${(A.whl * 100).toFixed(1)}%. About ${fmt(P.ships)} shipments a year.`, msg: `We are launching ${nm}. Can we agree a stocking plan for launch day?`, ch: 'Supplier onboarding, trade events'},
+    {k: 'wholesaler', who: `Generic ${ST.sc.route} product sourcing buyers`, org: 'Cencora, Cardinal Health, McKesson', why: `They stock the distribution centers; fee ${(A.whl * 100).toFixed(1)}%. About ${fmt(P.ships)} shipments a year.`, msg: `We plan to launch ${nm}. What do you need for supplier onboarding and a first stocking plan?`, ch: 'Supplier onboarding, trade events'},
     ...(dorm.length ? [{k: 'license', who: 'Business development or licensing lead', org: dorm.slice(0, 3).join(', ') + (nd > 3 ? ` and ${nd - 3} more` : ''), why: `${nd || dorm.length} companies hold an approval (ANDA) but no longer list this drug: licensing it is faster than a new filing.`, msg: `You hold an approval for ${lineName(l)} that is not on the market now. Would you discuss a license or supply partnership?`, ch: 'Business development email, industry events'}] : []),
     {k: 'supplier', who: 'Business development, contract manufacturing', org: `${P.S.name}: ${P.S.where}`, why: `Route in use: ${P.S.lead} days lead time, on time ${P.S.ot}%.`, msg: `We need ${fmt(Math.round(P.annual))} units a year of ${nm}. Can you quote cost, lead time and minimum order?`, ch: 'Quote request (RFQ)'},
     {k: 'carrier', who: 'Account manager, pharma freight', org: P.C.name, why: `${fmt(P.ships)} shipments a year of ${fmt(A.perShip)} units${P.C.cold ? ', temperature-controlled' : ''}.`, msg: `We need a rate for ${fmt(P.ships)} shipments a year to national wholesaler centers. Can you quote?`, ch: 'Freight quote request'},
     ...(['Watch', 'Reserve'].includes(c.aware_category) ? [{k: 'stew', who: 'Antimicrobial stewardship pharmacists', org: 'Hospital stewardship teams', why: `A WHO ${c.aware_category} antibiotic: use is managed.`, msg: `We will support the right use of ${lineName(l)}. What would help your stewardship program?`, ch: 'Clinical education, stewardship networks'}] : [])];
-  $('#g-who-q').innerHTML = `${W.length} groups to contact for this launch, from the data. The page names roles and organizations, not people: add the people you know with "Add contact".`;
+  $('#g-who-q').innerHTML = `Accounts first: the organization and the person, then the draft message on click. Messages are drafts, pre-launch: people approve and send them.`;
+  $('#g-who').innerHTML = gtmAccounts(l, W); return;
   $('#g-who').innerHTML = W.map((w) => { const pc = U.contacts.filter((x) => x.kind === w.k);
     return `<div class="wc"><span class="tag" style="align-self:flex-start">${esc(CK.find((x) => x[0] === w.k)[1])}</span><b>${esc(w.who)}</b><em>${esc(w.org)}</em><span>${esc(w.why)}</span><q>${esc(w.msg)}</q><em>Channel: ${esc(w.ch)}</em>
       ${pc.map((x) => `<span><span class="tag usr">your contact</span> ${esc(x.name)}${x.role ? ', ' + esc(x.role) : ''}${x.org ? ', ' + esc(x.org) : ''}${x.email ? ` <a href="mailto:${esc(x.email)}">email</a>` : ''}</span>`).join('')}
@@ -1149,6 +1246,12 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.id === 'dd-sel') { ST.line = t.value; go('drug', false); }
+  if (t.id === 'g-prio') { A.prio = t.value; saveA(); gtmCalc(); }
+  if (t.id === 'who-k' || t.id === 'who-o') { ST[t.id === 'who-k' ? 'whoK' : 'whoO'] = t.value; gtmCalc(); }
+  if (t.dataset.bud) { const b = loadB(); if (t.value === '') delete b[t.dataset.bud]; else b[t.dataset.bud] = Math.max(0, +t.value); try { localStorage.setItem(BK, JSON.stringify(b)); } catch (x) { /* private mode */ } gtmStages(); }
+  if (t.id === 'crm-imp' && t.files[0]) { const r = new FileReader(); r.onload = () => { const rows = String(r.result).split(/\r?\n/).filter((x) => x.trim()), h = csvRow(rows[0] || '').map((x) => x.toLowerCase()); let n = 0;
+    rows.slice(1).forEach((ln) => { const v = csvRow(ln), g = (c) => v[h.indexOf(c)] || ''; if (!g('name')) return; U.contacts.push({name: g('name').slice(0, 80), role: g('role').slice(0, 80), org: g('organization').slice(0, 120), kind: CK.some((k) => k[0] === g('type')) ? g('type') : 'other', email: g('email').slice(0, 120), note: g('state') ? 'state ' + g('state').slice(0, 20) : ''}); n++; });
+    saveU(); afterU(); toast(n ? `${n} contacts imported` : 'No rows with a name column'); }; r.readAsText(t.files[0]); t.value = ''; }
   if (t.id === 'f-fmt' || t.id === 'f-sh' || t.id === 'f-se') { ST.f[{'f-fmt': 'fmt', 'f-sh': 'sh', 'f-se': 'se'}[t.id]] = t.value; renderFind(false); }
   if (t.id === 'f-pass') { ST.f.pass = t.checked; renderFind(false); }
   if (t.id === 'sc-cls' || t.id === 'sc-route') { ST.sc[t.id === 'sc-cls' ? 'cls' : 'route'] = t.value; ST.f.fmt = ''; renderFind(true); }
@@ -1175,6 +1278,7 @@ document.addEventListener('click', (e) => {
   if (b.id === 'run-btn') { runEngine(); return; }
   if (b.id === 'xc-add') { const n = $('#xc-n').value.trim(), w = Math.max(1, Math.min(40, +$('#xc-w').value || 0)); if (!n) { toast('Give the criterion a name'); return; } A.extra = [...(A.extra || []), {k: 'x_' + Date.now().toString(36), n: n.slice(0, 40), w}]; syncExtra(); saveA(); rescore(); renderAssume(true); toast(`${n} added with ${w} points`); return; }
   if (b.dataset.xdel != null) { const x = (A.extra || [])[+b.dataset.xdel]; A.extra.splice(+b.dataset.xdel, 1); if (x && U.critv) delete U.critv[x.k]; syncExtra(); saveA(); rescore(); renderAssume(true); return; }
+  if (b.id === 'g-dreset') { A.dest = []; saveA(); gtmCalc(); return; }
   if (b.dataset.cmpset) { const l = LBY()[ST.line]; ST.cmp = b.dataset.cmpset === 'sib' ? D.lines.filter((x) => x.molecule === l.molecule && x !== l).slice(0, 3).map((x) => x.line_id) : peers(l); if (!ST.cmp.length) { toast('No other strength of this drug in the data'); ST.cmp = peers(l); } cmpSel(); renderCmp(l); return; }
   if (b.id === 'sel-x') { ST.sel = ''; renderFind(false); return; }
   if (b.id === 'as-reset') { A = JSON.parse(JSON.stringify(A0)); syncExtra(); saveA(); if (ST.ran) rescore(); renderAssume(true); toast('All assumptions are back at the base values'); return; }
@@ -1203,6 +1307,7 @@ document.addEventListener('click', (e) => {
 const tip = $('#tip');
 document.addEventListener('mouseover', (e) => { const t = e.target.closest('[data-tip]'); if (!t) { tip.style.opacity = 0; return; } tip.textContent = t.dataset.tip; tip.style.opacity = 1; });
 document.addEventListener('mousemove', (e) => { if (tip.style.opacity === '1') { tip.style.left = Math.min(innerWidth - 310, e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 16) + 'px'; } });
+document.addEventListener('click', (e) => { const r = e.target.closest('.tmap rect[data-st]'); if (!r) return; const d = (A.dest && A.dest.length ? A.dest : DEST0).slice(), k = r.dataset.st, i = d.indexOf(k); if (i >= 0) { if (d.length === 1) { toast('Keep at least one destination'); return; } d.splice(i, 1); } else d.push(k); A.dest = d; saveA(); gtmCalc(); });
 document.addEventListener('dblclick', (e) => { const t = e.target.closest('#v-find [data-line]'); if (t) { ST.line = t.dataset.line; go('drug'); } });
 window.addEventListener('popstate', () => go(location.hash.slice(1) || 'run', false));
 
