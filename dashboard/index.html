@@ -329,9 +329,13 @@ dl.kv{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:6px 12px;mar
         <div class="hd"><h2 id="g-t">Go to market</h2><button class="linkb" data-go="drug">&larr; Deep dive</button></div>
         <p class="q" id="g-q"></p><div class="kpis" id="g-k"></div>
       </article>
+      <article class="card c12"><div class="hd"><h2>Strategy tools</h2></div><p class="note" style="margin:0">Four tools for this line: market attractiveness vs competitive position, scenario planning, competitor positioning, and Monte Carlo (gap check in the deep dive; profit range below).</p></article>
+      <article class="card c6"><div class="hd"><h2>Market attractiveness vs competitive position</h2><span class="tag team">Score data, team weights</span></div><p class="q" id="st-ge-q"></p><div id="st-ge"></div></article>
+      <article class="card c6"><div class="hd"><h2>Scenario planning: what if the market moves?</h2><span class="tag syn">Scenarios</span></div><p class="q" id="st-sc-q"></p><div id="st-sc"></div></article>
+      <article class="card c12"><div class="hd"><h2>Competitor positioning</h2><span class="tag ok">FDA NDC Directory and Orange Book</span></div><p class="q" id="g-co-q"></p><div class="grid" style="gap:16px"><div class="c6" id="g-co-m"></div><div class="c6" id="g-co"></div></div></article>
       <article class="card c8"><div class="hd"><h2>Finances: when does the launch pay back?</h2></div><p class="q" id="g-be-q"></p><div id="g-be"></div></article>
       <article class="card c4"><div class="hd"><h2>One unit: price to margin</h2></div><p class="q" id="g-u-q"></p><div id="g-u"></div><div id="g-fs"></div></article>
-      <article class="card c12"><div class="hd"><h2>Simulators: how sure is the 3-year profit?</h2><span class="tag syn">Illustrative</span></div><p class="q" id="sim-q"></p>
+      <article class="card c12"><div class="hd"><h2>Monte Carlo and sensitivity: how sure is the 3-year profit?</h2><span class="tag syn">Illustrative</span></div><p class="q" id="sim-q"></p>
         <div class="grid" style="gap:16px"><div class="c6" id="sim-mc"></div><div class="c6"><div class="fsel" id="sim-c"></div><div id="sim-g"></div></div></div><p class="formula" id="sim-f"></p></article>
       <article class="card c12"><div class="hd"><h2>Logistics: where to start and how to deliver</h2><span class="tag syn">Road routes real (OpenStreetMap); rates and order sizes synthetic</span></div>
         <p class="q" id="lg-q"></p>
@@ -345,7 +349,6 @@ dl.kv{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:6px 12px;mar
       <article class="card c12"><div class="hd"><h2>Marketing campaign: where we sell and what we promote</h2><span class="tag chk">Draft, pre-launch</span></div><div id="g-mk"></div></article>
       <article class="card c12"><div class="hd"><h2>Learning loop</h2></div><div id="g-ll"></div></article>
       <article class="card c12"><div class="hd"><h2>Who to contact</h2></div><p class="q" id="g-who-q"></p><div class="fsel" id="g-who-f" style="margin-bottom:10px"></div><div class="outr" id="g-who"></div><div id="g-crm"></div></article>
-      <article class="card c12"><div class="hd"><h2>Competitor positioning</h2></div><p class="q" id="g-co-q"></p><div id="g-co"></div></article>
     </section>
 
     <!-- MORE INFO -->
@@ -1148,7 +1151,7 @@ function gtmCalc(l) {
   $('#g-cp-q').innerHTML = `<span class="ans">${P.on.length}</span> of ${P.camp.length} campaigns on: cost <span class="ans">${usd(P.promo)}</span>, expected share gain <span class="ans">+${P.lift} points</span> (assumption). Turn one off to see its effect on profit.`;
   $('#g-cp').innerHTML = `<div class="camps">${P.camp.map((x) => `<label class="camp ${x.on ? '' : 'off'}"><input type="checkbox" data-camp="${esc(x.key)}" ${x.on ? 'checked' : ''}><b>${esc(x.name)}</b><em>${esc(x.who)}</em><q>${esc(x.msg)}</q><small>${esc(x.ch)} · ${usd(x.cost * 1000)} · +${x.lift} share points</small></label>`).join('')}</div>`;
   if (false) $('#g-gantt').innerHTML = `<div class="gantt"><span class="note" style="margin:0">Month after launch</span><div class="xl" style="margin:0">${Array.from({length: 12}, (_, i) => `<span>${i + 1}</span>`).join('')}</div>${P.on.map((x) => `<span>${esc(x.name)}</span><i><u style="left:${x.m / 12 * 100}%;width:${Math.min(12 - x.m, x.d) / 12 * 100}%"></u></i>`).join('')}</div>`;
-  gtmWho(l, P); gtmStages(); gtmMarketing(l); gtmCRM(); gtmSim(l, P);
+  gtmWho(l, P); gtmStages(); stMatrix(l); stScen(l, P); gtmMarketing(l); gtmCRM(); gtmSim(l, P);
   { const CRG = NT().cost_range || {}, h = hiMargin(l);
     if (h) $('#g-u-q').insertAdjacentHTML('afterbegin', `<span class="tag chk">check this</span> Landed margin ${Math.round(h.m * 100)}%: main driver ${esc(h.driver)}. `);
     $('#g-u').insertAdjacentHTML('beforeend', `<table class="t" style="margin-top:8px"><tr><th>Unit cost a container</th><th class="n">Low</th><th class="n">Base</th><th class="n">High</th></tr>${['vial', 'powder vial', 'IV bag'].filter((f) => CRG[f]).map((f) => `<tr${f === l.format ? ' style="font-weight:700"' : ''}><td>${f}</td>${CRG[f].map((x) => `<td class="n">$${x.toFixed(2)}</td>`).join('')}</tr>`).join('')}</table><p class="note"><span class="tag syn">synthetic</span> ${esc(CRG.note || '')}</p>`); }
@@ -1402,10 +1405,23 @@ function gtmPosition(l, P) {
   const add = (n) => { const k = key(n); return (by[k] ||= {n: k, pk: 0, hold: false, lab: false, c: compOf(n)}); };
   rows.forEach((p) => { if (p.holder_company) add(p.holder_company).hold = true; if (p.labeler_name) { const e = add(p.labeler_name); e.pk++; if (key(p.labeler_name) !== key(p.holder_company || '')) e.lab = true; } });
   hs.forEach((h) => { add(h).hold = true; });
+  rows.forEach((p) => { [p.holder_company, p.labeler_name].filter(Boolean).forEach((n) => { const x = add(n); (x.str ||= new Set()).add(p.strengths); if (+p.fda_shortage_records > 0) x.sh = (x.sh || 0) + 1; }); });
   const e = Object.values(by).sort((a, b) => b.hold - a.hold || b.pk - a.pk).slice(0, 12), mx = Math.max(1, ...e.map((x) => x.pk));
-  $('#g-co-q').innerHTML = `Who competes for ${esc(lineName(l))} ${esc(l.dosage_form_group)} and how. Position = approval holder (makes or owns it) or labeler (sells under another approval). Customer segments and channels each company serves: <span class="tag chk">pending</span> (not in public data). Your row uses the launch plan.`;
-  $('#g-co').innerHTML = `<table class="t"><tr><th>Company</th><th>Position</th><th>List</th><th style="width:30%">Packages listed (detail)</th></tr>` + e.map((x) => `<tr><td>${esc(x.n)}</td><td>${x.hold ? 'approval holder' : x.lab ? 'labeler' : 'listed'}</td><td>${x.c ? `<span class="tag ${x.c.list === 'client peer list' ? 'team' : ''}">${esc(x.c.list)}</span>` : '<span class="note" style="margin:0">not on a list</span>'}</td><td><div class="hb" style="margin:0;grid-template-columns:1fr 40px"><i><u style="width:${x.pk / mx * 100}%;background:var(--gray)"></u></i><b>${x.pk}</b></div></td></tr>`).join('') +
-    `<tr style="font-weight:700"><td>AditusRx (at launch, month ${A.ttm})</td><td>new U.S. supplier (plan)</td><td><span class="tag syn">scenario</span></td><td>${Math.round(P.share * 100)}% expected share with ${P.riv} rivals at launch</td></tr></table>`;
+  { const W = 440, H = 300, mxp = Math.max(2, ...e.map((x) => x.pk)), mxs = Math.max(2, ...e.map((x) => (x.str || new Set()).size)), X = (v) => 60 + v / mxp * (W - 90), Y = (v) => H - 34 - v / mxs * (H - 60);
+    const grp = {}; e.forEach((x) => { (grp[x.pk + '|' + (x.str || new Set()).size] ||= []).push(x); });
+    const pts = Object.values(grp).flatMap((gs) => gs.map((x, i) => { const a = i / gs.length * 2 * Math.PI, rr = gs.length > 1 ? 9 + gs.length * 2 : 0; return {x, px: X(x.pk) + rr * Math.cos(a), py: Y((x.str || new Set()).size) + rr * Math.sin(a), lab: i === 0 ? (gs.length > 2 ? `${gs[0].n.split(' ')[0]}, ${gs[1].n.split(' ')[0]} +${gs.length - 2}` : gs.map((y) => y.n.split(' ')[0]).join(', ')) : '', lx: X(x.pk) + (rr ? 26 : 14), ly: Y((x.str || new Set()).size) + 4}; }));
+    $('#g-co-m').innerHTML = e.length ? `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Competitor positioning map">
+      <line x1="46" x2="${W - 14}" y1="${H - 34}" y2="${H - 34}" stroke="var(--line)"/><line x1="46" x2="46" y1="16" y2="${H - 34}" stroke="var(--line)"/>
+      <text x="${(W + 46) / 2}" y="${H - 8}" text-anchor="middle" style="font-size:11px;fill:var(--mute)">Market presence: packages listed (NDC Directory) &rarr;</text>
+      <text x="14" y="${(H - 34) / 2}" transform="rotate(-90 14 ${(H - 34) / 2})" text-anchor="middle" style="font-size:11px;fill:var(--mute)">Portfolio breadth: strengths &rarr;</text>
+      ${pts.map(({x, px, py}) => `<g data-tip="${esc(x.n)}: ${x.hold ? 'approval holder' : 'labeler'}, ${x.pk} packages, ${(x.str || new Set()).size} strengths${x.sh ? `, ${x.sh} packages on an FDA shortage record` : ''}"><circle cx="${px}" cy="${py}" r="9" fill="${x.hold ? 'var(--ink)' : 'var(--gray)'}" opacity=".85" ${x.sh ? 'stroke="var(--acc)" stroke-width="3"' : ''}/><text x="${px}" y="${py + 3.5}" text-anchor="middle" style="font-size:9.5px;font-weight:700;fill:${x.hold ? 'var(--card)' : 'var(--ink)'}">${e.indexOf(x) + 1}</text></g>`).join('')}
+      <g data-tip="AditusRx plan: 1 presentation (${esc(l.strength)}), 0 packages listed today"><circle cx="${X(0)}" cy="${Y(1)}" r="9" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="4 3"/><text x="${X(0) - 4}" y="${Y(1) + 26}" text-anchor="start" style="font-size:11px;font-weight:700;fill:var(--acc)">AditusRx (plan)</text></g></svg>
+      <div class="legend"><span><i style="background:var(--ink);border-radius:50%"></i>approval holder</span><span><i style="background:var(--gray);border-radius:50%"></i>labeler</span><span><i style="border:2px solid var(--acc);border-radius:50%;background:none"></i>has packages on an FDA shortage record</span><span><i style="border:2px dashed var(--acc);border-radius:50%;background:none"></i>AditusRx plan</span></div>`
+      : `<p class="note">No generic company lists this drug and form today: AditusRx would be the first generic (entry gap open).</p>`; }
+  const big = e[0];
+  $('#g-co-q').innerHTML = e.length ? `<span class="ans">${e.length}</span> generic companies list ${esc(lineName(l))} ${esc(l.dosage_form_group)}${big ? `; the largest presence is <span class="ans">${esc(big.n)}</span> (${big.pk} packages)` : ''}. Upper right = strong position (many packages, many strengths). AditusRx enters lower left with one presentation, so the plan wins on supply reliability and contract timing, not breadth. Segments and channels each company serves: <span class="tag chk">pending</span> (not in public data).` : `No generic competitor lists ${esc(lineName(l))} ${esc(l.dosage_form_group)} today.`;
+  $('#g-co').innerHTML = `<table class="t"><tr><th>#</th><th>Company</th><th>Position</th><th>List</th><th style="width:30%">Packages listed (detail)</th></tr>` + e.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.n)}</td><td>${x.hold ? 'approval holder' : x.lab ? 'labeler' : 'listed'}</td><td>${x.c ? `<span class="tag ${x.c.list === 'client peer list' ? 'team' : ''}">${esc(x.c.list)}</span>` : '<span class="note" style="margin:0">not on a list</span>'}</td><td><div class="hb" style="margin:0;grid-template-columns:1fr 40px"><i><u style="width:${x.pk / mx * 100}%;background:var(--gray)"></u></i><b>${x.pk}</b></div></td></tr>`).join('') +
+    `<tr style="font-weight:700"><td></td><td>AditusRx (at launch, month ${A.ttm})</td><td>new U.S. supplier (plan)</td><td><span class="tag syn">scenario</span></td><td>${Math.round(P.share * 100)}% expected share with ${P.riv} rivals at launch</td></tr></table>`;
 }
 /* addition 4: Monte Carlo on the 3-year profit and a 2-input sensitivity grid. Stated distributions; illustrative only. */
 const tri = (r, a, m, b) => { const u = r(), f = (m - a) / (b - a); return u < f ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)); };
@@ -1413,6 +1429,46 @@ const SIMV = {price: 'Price', vol: 'Market volume', share: 'Your share', cost: '
 function simProfit(P, f) {
   const vol3 = P.rev.reduce((a, b) => a + b, 0) / P.price, fr = P.fee / P.price, rr = P.risk / P.price, pr = P.price * f.price;
   return vol3 * f.vol * f.share * (pr * (1 - fr - rr) - P.make * f.cost - P.freight - P.inv) - P.fixed;
+}
+/* Market attractiveness vs competitive position (GE-McKinsey style). Axis = team-weighted mean of the line's criterion scores (1 to 5).
+   Market: demand stability, scale, price signal, shortage signal. Position: entry gap, licensing, channel fit (channel fit partly synthetic). */
+const GE_M = ['demand_stability', 'scale', 'price_signal', 'shortage_signal'], GE_C = ['entry_gap', 'licensing', 'channel_fit'];
+function geAxes(l) { const W = A.w, f = (ks) => { let a = 0, w = 0; ks.forEach((k) => { if (l.s && l.s[k] != null && W[k]) { a += l.s[k] * W[k]; w += W[k]; } }); return w ? a / w : null; }; return {m: f(GE_M), c: f(GE_C)}; }
+const geZone = (g) => { const b = (v) => v >= 3.67 ? 2 : v >= 2.33 ? 1 : 0, t = b(g.m) + b(g.c); return t >= 3 ? 'Invest' : t === 2 ? 'Selective' : 'Avoid'; };
+function stMatrix(l) {
+  const ok = D.lines.filter((x) => x.ok).sort((a, b) => b.sc - a.sc), top = new Set(ok.slice(0, 5).map((x) => x.line_id)), W = 440, H = 340;
+  const X = (v) => 40 + (v - 1) / 4 * (W - 56), Y = (v) => H - 32 - (v - 1) / 4 * (H - 48), g0 = geAxes(l);
+  const cells = []; [0, 1, 2].forEach((i) => [0, 1, 2].forEach((j) => { const t = i + j, f = t >= 3 ? 'var(--accm)' : t === 2 ? 'var(--accl)' : 'var(--grayl)'; cells.push(`<rect x="${X(1 + j * 4 / 3)}" y="${Y(1 + (i + 1) * 4 / 3)}" width="${(W - 56) / 3}" height="${(H - 48) / 3}" fill="${f}" opacity="${t >= 3 ? 0.55 : 0.8}" stroke="var(--card)" stroke-width="2"/>`); }));
+  const jit = (id, a) => ((hashS(id + a) % 100) / 100 - 0.5) * 0.18;
+  const dots = ok.map((x) => { const g = geAxes(x); if (g.m == null || g.c == null) return ''; const cx = X(Math.min(5, Math.max(1, g.c + jit(x.line_id, 'c')))), cy = Y(Math.min(5, Math.max(1, g.m + jit(x.line_id, 'm')))), t = top.has(x.line_id), me = x.line_id === l.line_id;
+    return `<g data-open="${esc(x.line_id)}" style="cursor:pointer" data-tip="${esc(lineName(x))} ${esc(lineSub(x))}: market ${g.m.toFixed(1)}, position ${g.c.toFixed(1)}, ${geZone(g)}"><circle cx="${cx}" cy="${cy}" r="${me ? 9 : t ? 6.5 : 3.5}" fill="${t || me ? 'var(--acc)' : 'var(--dn)'}" opacity="${t || me ? 1 : 0.55}" ${me ? 'stroke="var(--ink)" stroke-width="2.5"' : ''}/>${t ? `<text x="${cx}" y="${cy + 3.5}" text-anchor="middle" style="font-size:9.5px;font-weight:700;fill:#fff">${ok.indexOf(x) + 1}</text>` : ''}</g>`; }).join('');
+  const zl = [['Invest', 4.35, 4.35], ['Selective', 3, 3], ['Avoid', 1.65, 1.65]].map(([t, c, m]) => `<text x="${X(c)}" y="${Y(m) + 4}" text-anchor="middle" style="font-size:12px;font-weight:700;fill:var(--ink);opacity:.35">${t}</text>`).join('');
+  $('#st-ge').innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Market attractiveness vs competitive position">${cells.join('')}${zl}${dots}
+    <text x="${(W + 40) / 2}" y="${H - 8}" text-anchor="middle" style="font-size:11px;fill:var(--mute)">Competitive position: entry gap, licensing, channel fit &rarr;</text>
+    <text x="12" y="${(H - 32) / 2}" transform="rotate(-90 12 ${(H - 32) / 2})" text-anchor="middle" style="font-size:11px;fill:var(--mute)">Market attractiveness &rarr;</text>
+    ${['1', '3', '5'].map((v) => `<text x="${X(+v)}" y="${H - 20}" text-anchor="middle" style="font-size:10px;fill:var(--mute)">${v}</text><text x="32" y="${Y(+v) + 3}" text-anchor="end" style="font-size:10px;fill:var(--mute)">${v}</text>`).join('')}</svg>
+    <p class="note">Each dot is a line that passes the cutoffs; numbered = top 5; outlined = this line. Click a dot to open it. Axis = team-weighted mean of the criterion scores (1 to 5). Channel fit is partly synthetic.</p>`;
+  const n = {Invest: 0, Selective: 0, Avoid: 0}; ok.forEach((x) => { const g = geAxes(x); if (g.m != null && g.c != null) n[geZone(g)]++; });
+  $('#st-ge-q').innerHTML = g0.m == null || g0.c == null ? 'Not enough criterion scores for this line.' : `<b>${esc(lineName(l))} ${esc(lineSub(l))}</b> is in <span class="ans">${geZone(g0)}</span>: market ${g0.m.toFixed(1)} of 5, position ${g0.c.toFixed(1)} of 5. Passing lines: ${n.Invest} Invest, ${n.Selective} Selective, ${n.Avoid} Avoid.`;
+}
+/* Scenario planning: named shocks on the plan. Rival counts come from the Monte Carlo (deep dive); the price effect of more makers from the FDA 2019 generic price study. */
+function stScen(l, P) {
+  if (!P.price || !P.mkt) { $('#st-sc-q').textContent = 'No price or volume for this line, so scenarios are not available.'; $('#st-sc').innerHTML = ''; return; }
+  const rv = P.mc.rivals, r0 = P.riv, PB = NT().price_by_makers || [], E = econ(l, P);
+  const disc = (n) => { n = Math.max(1, Math.min(6, Math.round(n))); const r = PB.find((x) => x[0] === n); if (r && r[1] != null) return {f: 1 + r[1] / 100, ip: 0}; const a = PB.find((x) => x[0] === n - 1), b = PB.find((x) => x[0] === n + 1); return a && b && a[1] != null && b[1] != null ? {f: 1 + (a[1] + b[1]) / 200, ip: 1} : {f: 1, ip: 1}; };
+  const riv = (n) => { const a = disc(r0 + 1), b = disc(n + 1); return {price: b.f / a.f, share: A.share ? 1 : Math.min(1, 1 / (n + 1) + P.lift / 100) / Math.max(1e-9, P.share), ip: a.ip || b.ip}; };
+  const lo = qtl(rv, 0.1), hi = qtl(rv, 0.9), ch = (f) => Math.round(rv.filter(f).length / rv.length * 100);
+  const S = [['Base plan', `${r0} rivals at launch (Monte Carlo median)`, {}, null],
+    ['Gap stays open', `${lo} rivals (Monte Carlo P10)`, riv(lo), ch((x) => x <= lo)],
+    ['Gap closes', `${hi} rivals (Monte Carlo P90); price falls with more makers (FDA)`, riv(hi), ch((x) => x >= hi)],
+    ['Demand falls', 'market volume 70% (low end of the simulator range)', {vol: 0.7}, null],
+    ['Cost shock', 'making cost +30% (high end of the simulator range)', {cost: 1.3}, null],
+    ['Stress test', 'gap closes + demand falls + cost shock', {...riv(hi), vol: 0.7, cost: 1.3}, null]];
+  const rows = S.map(([n, d, o, c]) => { const f = {price: o.price ?? 1, vol: o.vol ?? 1, share: o.share ?? 1, cost: o.cost ?? 1}, pf = E.net * f.price, lm = pf ? (pf - P.make * f.cost - P.freight - P.inv - P.risk * f.price) / pf : 0; return {n, d, c, ip: o.ip, v: simProfit(P, f), lm, f}; });
+  const mx = Math.max(1, ...rows.map((r) => Math.abs(r.v))), okN = rows.filter((r) => r.v > 0).length, worst = rows.slice().sort((a, b) => a.v - b.v)[0];
+  $('#st-sc-q').innerHTML = `The launch makes a profit in <span class="ans">${okN} of ${rows.length}</span> scenarios. Worst: <b>${esc(worst.n)}</b>, 3-year profit <span class="ans" style="color:${worst.v < 0 ? 'var(--red)' : 'var(--ink)'}">${usd(worst.v)}</span>.`;
+  $('#st-sc').innerHTML = rows.map((r) => `<div class="hb" style="grid-template-columns:150px 1fr 84px;margin:6px 0" data-tip="${esc(r.d)}"><span><b>${esc(r.n)}</b><small style="display:block;color:var(--mute);font-size:11px;line-height:1.25">${esc(r.d)}${r.c != null ? ` · chance ${r.c}% (Monte Carlo)` : ''}${r.ip ? ' · price step interpolated (FDA did not publish 3 or 5 makers)' : ''}</small></span><i><u style="width:${Math.abs(r.v) / mx * 100}%;background:${r.v < 0 ? 'var(--red)' : r.n === 'Base plan' ? 'var(--acc)' : 'var(--accm)'}"></u></i><b style="color:${r.v < 0 ? 'var(--red)' : 'var(--ink)'}">${usd(r.v)}<small style="display:block;font-weight:400;color:var(--mute);font-size:11px">margin ${Math.round(r.lm * 100)}%</small></b></div>`).join('') +
+    `<p class="note">3-year profit and landed margin per scenario. Price effect = FDA 2019 generic price by number of makers (${PB.length ? 'linked in More info' : 'pending'}); share = even split with rivals${A.share ? ' (off: you set a fixed share)' : ''}. Demand and cost shocks use the simulator ranges (illustrative, not team values).</p>`;
 }
 function gtmSim(l, P) {
   const tot = P.yrs.reduce((a, b) => a + b, 0);
