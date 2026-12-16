@@ -220,6 +220,7 @@ dl.kv{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:6px 12px;mar
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (max-width:1100px){.top5{grid-template-columns:repeat(2,minmax(0,1fr))}.pipe{grid-template-columns:repeat(4,minmax(0,1fr))}.c3,.c4,.c5,.c7,.c8{grid-column:span 12}.c6{grid-column:span 12}.opts{grid-template-columns:1fr}}
 @media (max-width:640px){.top5{grid-template-columns:1fr}.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.steps button span{display:none}.steps button{padding:6px}}
+.lg-tt{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none;font:600 11.5px Inter,sans-serif;padding:2px 6px}.lg-tt:before{display:none}
 </style>
 </head>
 <body>
@@ -334,7 +335,7 @@ dl.kv{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:6px 12px;mar
         <div class="grid" style="gap:16px"><div class="c6" id="sim-mc"></div><div class="c6"><div class="fsel" id="sim-c"></div><div id="sim-g"></div></div></div><p class="formula" id="sim-f"></p></article>
       <article class="card c12"><div class="hd"><h2>Logistics: where to start and how to deliver</h2><span class="tag syn">Road routes real (OpenStreetMap); rates and order sizes synthetic</span></div>
         <p class="q" id="lg-q"></p>
-        <div class="grid" style="gap:16px"><div class="c7"><div id="lg-map" style="height:460px;border-radius:12px;overflow:hidden;border:1px solid var(--line)"></div><div class="legend" id="lg-leg"></div></div><div class="c5" id="lg-r"></div></div>
+        <div class="grid" style="gap:16px"><div class="c7"><div id="lg-map" style="height:500px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--card2);position:relative"></div><div class="legend" id="lg-leg"></div></div><div class="c5" id="lg-r"></div></div>
         <details class="asec" style="margin-top:10px"><summary>Delivery options: separate trips, one combined trip, shared freight</summary><div id="lg-c"></div></details>
         <details class="asec"><summary>Risk check: one recommended route and one fallback</summary><div id="lg-risk"></div></details>
         <details class="asec"><summary>All manufacturer and hospital-group options (click a row to use it)</summary><div class="scroll" id="lg-t"></div></details>
@@ -1189,6 +1190,15 @@ function lgDrivers(LG) {
   return f;
 }
 let LMAP = null, LLAY = null;
+/* base map: state shapes and names, drawn under everything; lighter fill when street tiles load */
+function lgBase() {
+  if (!LMAP || !LMAP._st) return;
+  if (LMAP._bl) LMAP._bl.remove();
+  const g = L.layerGroup().addTo(LMAP), land = cssv('--card', '#fff'), line = cssv('--mute', '#888'), ink = cssv('--ink', '#111');
+  L.geoJSON(LMAP._st, {pane: 'base', interactive: false, style: {color: line, weight: 1, opacity: 0.9, fillColor: land, fillOpacity: LMAP._tiles ? 0.15 : 1}}).addTo(g);
+  Object.entries(STT).forEach(([k, v]) => { if (k === 'AK' || k === 'HI') return; L.marker([v[2], v[3]], {pane: 'lbl', interactive: false, icon: L.divIcon({className: '', iconSize: [30, 14], iconAnchor: [15, 7], html: `<div style="font:600 11px Inter,sans-serif;color:${ink};opacity:.55;text-align:center;letter-spacing:.04em">${k}</div>`})}).addTo(g); });
+  LMAP._bl = g;
+}
 const cssv = (n, d) => { const e = document.createElement('i'); e.style.color = `var(${n})`; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c || d; };
 function gtmLogi(l, P) {
   const LG = P.LG, el = $('#lg-map');
@@ -1200,30 +1210,41 @@ function gtmLogi(l, P) {
   const H = lgH(), R = D.routes, acc = cssv('--acc', '#2563eb'), ink = cssv('--ink', '#111'), gray = cssv('--gray', '#888'), red = cssv('--red', '#c00');
   if (window.L && el) {
     if (!LMAP) {
-      LMAP = L.map(el, {preferCanvas: true, scrollWheelZoom: false, zoomSnap: 0.5});
-      const tl = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 12, attribution: '&copy; OpenStreetMap contributors'}).addTo(LMAP);
-      let warned = 0; tl.on('tileerror', () => { if (!warned++) $('#lg-leg').insertAdjacentHTML('afterbegin', '<span class="tag chk">map tiles blocked here; markers and route still shown</span>'); });
+      LMAP = L.map(el, {preferCanvas: true, scrollWheelZoom: false, zoomSnap: 0.25, attributionControl: true});
+      LMAP.createPane('base'); LMAP.getPane('base').style.zIndex = 250;
+      LMAP.createPane('lbl'); LMAP.getPane('lbl').style.zIndex = 450; LMAP.getPane('lbl').style.pointerEvents = 'none';
+      // state outlines from a local file: the map works without outside tiles
+      getJSON('assets/us-states.json').then((g) => { LMAP._st = g; lgBase(); }).catch(() => {});
+      // street detail from OpenStreetMap when the host allows it; else the state map stays
+      const tl = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 12, opacity: 0.55, attribution: '&copy; OpenStreetMap contributors'});
+      tl.once('tileload', () => { LMAP._tiles = 1; lgBase(); }); tl.addTo(LMAP);
+      new ResizeObserver(() => { if (el.offsetWidth) { LMAP.invalidateSize(); if (LMAP._fit) LMAP.fitBounds(LMAP._fit, {padding: [28, 28]}); } }).observe(el);
+      el.insertAdjacentHTML('beforeend', '<div class="lg-btns" style="position:absolute;top:10px;right:10px;z-index:800;display:flex;gap:6px"><button class="btn ghost" id="lg-fit" style="background:var(--card)">Route</button><button class="btn ghost" id="lg-us" style="background:var(--card)">Whole U.S.</button></div>');
     }
     if (LLAY) LLAY.remove();
     LLAY = L.layerGroup().addTo(LMAP);
     const inCl = new Set(Object.values(H).filter((h) => h.cl === k.cl.id).map((h) => h.id)), stopN = Object.fromEntries(k.stops.map((h, i) => [h.id, i + 1]));
+    // other options: thin lines, so the chosen route stands out
+    LG.opts.filter((o) => o !== k).forEach((o) => L.polyline(o.p.one.shape, {color: cssv('--dn', '#8a929d'), weight: 2, opacity: 0.85, dashArray: '2 5'}).bindTooltip(`${esc(o.m[1])} to the ${esc(o.cl.label)}: $${o.unit.toFixed(2)} a ${un}`, {sticky: true}).addTo(LLAY));
     Object.values(H).forEach((h) => { const s = stopN[h.id], c = inCl.has(h.id);
-      L.circleMarker([h.lat, h.lon], {radius: s ? 8 : c ? 4 : 2.5, color: s ? '#fff' : acc, weight: s ? 2 : 0, fillColor: acc, fillOpacity: s ? 1 : c ? 0.75 : 0.25})
-        .bindPopup(`<b>${esc(h.name)}</b><br>${esc(h.city)}, ${esc(h.st)}${s ? `<br><b>Stop ${s}</b> of the proposed route` : ''}<br>Why a potential buyer: acute-care hospital with emergency services${h.beds ? `, ${fmt(h.beds)} beds` : ''} (CMS); ${esc(h.own || '')}; ${c ? 'in the ' + esc(k.cl.label) : 'region: ' + esc((R.clusters.find((x) => x.id === h.cl) || {}).label || 'outside the top hospital groups')}.<br><i>Potential buyer, purchases not confirmed. Location: ZIP code center (approximate).</i>`)
-        .addTo(LLAY); });
-    k.stops.forEach((h, i) => L.marker([h.lat, h.lon], {icon: L.divIcon({className: '', html: `<div style="font:700 11px Inter,sans-serif;color:#fff;text-align:center;line-height:16px;width:16px">${i + 1}</div>`, iconSize: [16, 16]})}).addTo(LLAY));
-    R.mfr.forEach((m) => { const x = PT[m[0]] || {}, on = m[0] === k.mfr;
-      L.marker([m[4], m[5]], {icon: L.divIcon({className: '', html: `<div style="width:${on ? 18 : 14}px;height:${on ? 18 : 14}px;background:${ink};border:2px solid #fff;box-shadow:0 0 0 1px ${ink}"></div>`, iconSize: [18, 18]}), zIndexOffset: 500})
-        .bindPopup(`<b>${esc(m[1])}</b><br>${esc(m[2])} ${x.verified ? '(on company website)' : '(site unverified)'}${x.url ? `<br><a href="${esc(x.url)}" target="_blank" rel="noopener">company website</a>` : ''}<br>Public capability: ${esc(x.cap || 'not listed')}<br><i>Capability for this exact product: not verified. Potential partner.</i>`)
-        .bindTooltip(esc(m[1]), {direction: 'top', offset: [0, -8]}).addTo(LLAY); });
-    L.polyline(k.p.one.shape, {color: acc, weight: 4, opacity: 0.9}).addTo(LLAY);
+      if (!s) L.circleMarker([h.lat, h.lon], {radius: c ? 4 : 2.2, weight: 0, fillColor: acc, fillOpacity: c ? 0.85 : 0.35})
+        .bindPopup(`<b>${esc(h.name)}</b><br>${esc(h.city)}, ${esc(h.st)}<br>Why a potential buyer: acute-care hospital with emergency services${h.beds ? `, ${fmt(h.beds)} beds` : ''} (CMS); ${esc(h.own || '')}; ${c ? 'in the ' + esc(k.cl.label) : 'region: ' + esc((R.clusters.find((x) => x.id === h.cl) || {}).label || 'outside the top hospital groups')}.<br><i>Potential buyer, purchases not confirmed. Location: ZIP code center (approximate).</i>`).addTo(LLAY); });
+    // chosen route: white casing + accent line
+    L.polyline(k.p.one.shape, {color: '#fff', weight: 8, opacity: 0.9}).addTo(LLAY);
+    L.polyline(k.p.one.shape, {color: acc, weight: 5}).bindTooltip(`Proposed route: ${fmt(Math.round(k.p.one.miles))} road miles, ${k.p.one.hours.toFixed(1)} h`, {sticky: true}).addTo(LLAY);
     const last = k.stops[k.stops.length - 1], rn = k.p.return_near, rs = rn && R.mfr.find((m) => m[1] === rn.site);
-    if (last) L.polyline([[last.lat, last.lon], rs && A.lg.back ? [rs[4], rs[5]] : [k.m[4], k.m[5]]], {color: cssv('--mute', '#666'), weight: 2.5, dashArray: '6 6'})
+    if (last) L.polyline([[last.lat, last.lon], rs && A.lg.back ? [rs[4], rs[5]] : [k.m[4], k.m[5]]], {color: cssv('--ink', '#111'), weight: 2.5, dashArray: '7 6', opacity: 0.8})
       .bindTooltip(rs && A.lg.back ? `possible return load near ${esc(rs[1])}: tentative until confirmed` : `empty return to the pickup: ${fmt(Math.round(k.p.back.miles))} road miles`, {sticky: true}).addTo(LLAY);
-    const bb = L.latLngBounds(k.p.one.shape.concat([[k.m[4], k.m[5]]]));
-    LMAP.fitBounds(bb, {padding: [24, 24]}); setTimeout(() => LMAP.invalidateSize(), 60);
+    k.stops.forEach((h, i) => L.marker([h.lat, h.lon], {zIndexOffset: 600 + i, icon: L.divIcon({className: '', iconSize: [24, 24], iconAnchor: [12, 12], html: `<div style="width:24px;height:24px;border-radius:50%;background:${acc};border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);font:700 12px Inter,sans-serif;color:#fff;display:flex;align-items:center;justify-content:center">${i + 1}</div>`})})
+      .bindPopup(`<b>Stop ${i + 1}: ${esc(h.name)}</b><br>${esc(h.city)}, ${esc(h.st)}${h.beds ? `, ${fmt(h.beds)} beds` : ''} (CMS)<br><i>Potential buyer, purchases not confirmed. Location: ZIP code center (approximate).</i>`).addTo(LLAY));
+    R.mfr.forEach((m) => { const x = PT[m[0]] || {}, on = m[0] === k.mfr;
+      L.marker([m[4], m[5]], {zIndexOffset: 1000, icon: L.divIcon({className: '', iconSize: [on ? 22 : 16, on ? 22 : 16], iconAnchor: [on ? 11 : 8, on ? 11 : 8], html: `<div style="width:100%;height:100%;background:${ink};border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>`})})
+        .bindPopup(`<b>${esc(m[1])}</b><br>${esc(m[2])} ${x.verified ? '(on company website)' : '(site unverified)'}${x.url ? `<br><a href="${esc(x.url)}" target="_blank" rel="noopener">company website</a>` : ''}<br>Public capability: ${esc(x.cap || 'not listed')}<br><i>Capability for this exact product: not verified. Potential partner.</i>`)
+        .bindTooltip(`<b>${esc(m[1])}</b>${on ? ' (pickup)' : ''}`, {permanent: true, direction: 'right', offset: [10, 0], className: 'lg-tt'}).addTo(LLAY); });
+    LMAP._fit = L.latLngBounds(k.p.one.shape.concat([[k.m[4], k.m[5]]]));
+    LMAP.invalidateSize(); if (el.offsetWidth) LMAP.fitBounds(LMAP._fit, {padding: [28, 28]});
   } else if (el) el.innerHTML = '<p class="note" style="padding:12px">Map library did not load here. The route steps and costs are on the right.</p>';
-  $('#lg-leg').innerHTML = `<span><i style="background:${ink}"></i>manufacturer: the client's 4 partners (square)</span><span><i style="background:${acc};border-radius:50%"></i>hospital that could buy, CMS (circle; large = stop)</span><span>&#9651; wholesaler or distribution hub: <b>hub locations pending</b> (no cited public list)</span><span><i style="background:${gray}"></i>after the last stop (dashed)</span>`;
+  $('#lg-leg').innerHTML = `<span><i style="background:${ink}"></i>manufacturer, the client's 4 partners (square)</span><span><i style="background:${acc};border-radius:50%"></i>hospital that could buy, CMS (dot; numbered = stop)</span><span><i style="background:${acc};height:4px"></i>proposed truck route</span><span><i style="background:${cssv('--dn', '#8a929d')};height:2px"></i>other manufacturer and hospital-group routes (dotted; hover for cost)</span><span><i style="background:${ink};height:2px"></i>after the last stop (dashed)</span><span>&#9651; hub: <b>hub locations pending</b> (no cited public list)</span>`;
   // route steps
   const legs = k.p.one.legs;
   $('#lg-r').innerHTML = `<p class="q" style="margin:0 0 6px"><b>Proposed route</b> (${esc(mName(k))} to the ${esc(k.cl.label)})</p><ol class="note" style="margin:0 0 8px 18px;padding:0">
@@ -1645,6 +1666,7 @@ document.addEventListener('click', (e) => {
 const tip = $('#tip');
 document.addEventListener('mouseover', (e) => { const t = e.target.closest('[data-tip]'); if (!t) { tip.style.opacity = 0; return; } tip.textContent = t.dataset.tip; tip.style.opacity = 1; });
 document.addEventListener('mousemove', (e) => { if (tip.style.opacity === '1') { tip.style.left = Math.min(innerWidth - 310, e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 16) + 'px'; } });
+document.addEventListener('click', (e) => { if (!LMAP) return; if (e.target.closest('#lg-fit') && LMAP._fit) LMAP.fitBounds(LMAP._fit, {padding: [28, 28]}); if (e.target.closest('#lg-us')) LMAP.fitBounds([[24.5, -125], [49.5, -66.9]]); });
 document.addEventListener('click', (e) => { const r = e.target.closest('tr[data-lgp]'), b = e.target.closest('#lg-reset'); if (!r && !b) return; A.lgp = r ? r.dataset.lgp : ''; saveA(); gtmCalc(); });
 document.addEventListener('click', (e) => { const r = e.target.closest('.tmap rect[data-st]'); if (!r) return; const d = (A.dest && A.dest.length ? A.dest : DEST0F()).slice(), k = r.dataset.st, i = d.indexOf(k); if (i >= 0) { if (d.length === 1) { toast('Keep at least one destination'); return; } d.splice(i, 1); } else d.push(k); A.dest = d; saveA(); gtmCalc(); });
 document.addEventListener('dblclick', (e) => { const t = e.target.closest('#v-find [data-line]'); if (t) { ST.line = t.dataset.line; go('drug'); } });
