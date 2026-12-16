@@ -1,13 +1,13 @@
 {
   "ndc": {
-    "hash": "ae846e1b47e2073094a419a12defeccdcdc46ca2b6aeede9443181b9f8cb79cd",
+    "hash": "1da2406a3e681273ef1559e2932ddeefec0be154e39e4c5e4933eab90cc5e9dd",
     "changed_on": "2026-12-16",
-    "version": "openfda 2026-12-15 8251"
+    "version": "openfda 2026-12-16 8250"
   },
   "shortages_fda": {
-    "hash": "b9d7b4bbbaec4e09a2ed99a68ecf1a057ce641f536277bb88c3cb169fc9a601e",
+    "hash": "64b6d50445b7ad63367f7862c3cfe73813838133e285155ff10baf5b5623a60a",
     "changed_on": "2026-12-16",
-    "version": "openfda 2026-12-16 1604"
+    "version": "openfda 2026-12-16 1605"
   },
   "orange_book": {
     "hash": "6fcd9fda20cbfde1f089722b80e90cb1b5ff57d772685205c68b16eef9f920da",
@@ -20,7 +20,7 @@
     "version": ""
   },
   "radar_hub": {
-    "hash": "afdf5aab4d2d61b47b2829beae0d11cc48994bda87858195230ff1d2effc4c91",
+    "hash": "6c2a37f0b5701254cf95ad0235633211f6487a13f7c173819d98adca847b619b",
     "changed_on": "2026-12-16",
     "version": ""
   },
@@ -30,14 +30,14 @@
     "version": "http Wed, 16 Dec 2026 09:15:41 GMT \"86b9cf53e8ddd1:0\" 31823698"
   },
   "_built": {
-    "ndc": "ae846e1b47e2073094a419a12defeccdcdc46ca2b6aeede9443181b9f8cb79cd",
-    "shortages_fda": "b9d7b4bbbaec4e09a2ed99a68ecf1a057ce641f536277bb88c3cb169fc9a601e",
+    "ndc": "1da2406a3e681273ef1559e2932ddeefec0be154e39e4c5e4933eab90cc5e9dd",
+    "shortages_fda": "64b6d50445b7ad63367f7862c3cfe73813838133e285155ff10baf5b5623a60a",
     "orange_book": "6fcd9fda20cbfde1f089722b80e90cb1b5ff57d772685205c68b16eef9f920da",
     "drugs_at_fda": "8af414498fb3b6c9021aaf839c36d6c7f993d133198bd65e35577529cb655546",
     "ndc_excluded": "777f7a5d4194bebdb39daf3962402f09b9fb18c5ce4b77430eb8406cdb129289",
-    "radar_hub": "afdf5aab4d2d61b47b2829beae0d11cc48994bda87858195230ff1d2effc4c91",
+    "radar_hub": "6c2a37f0b5701254cf95ad0235633211f6487a13f7c173819d98adca847b619b",
     "_config": "b62b66ef9b91",
-    "_code": "c60812671e71",
+    "_code": "5b932a8ff758",
     "_inputs": "3a35411aef03",
     "_context": "00a407e2f1ea",
     "_ai": "f4705ec41ab8"
