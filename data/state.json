@@ -5,9 +5,9 @@
     "version": "openfda 2026-12-15 8251"
   },
   "shortages_fda": {
-    "hash": "29c244513038a4ce92ec3da50a8d72cfb43347926e5e544bba671c403359423f",
-    "changed_on": "2026-12-15",
-    "version": "openfda 2026-12-15 1600"
+    "hash": "b9d7b4bbbaec4e09a2ed99a68ecf1a057ce641f536277bb88c3cb169fc9a601e",
+    "changed_on": "2026-12-16",
+    "version": "openfda 2026-12-16 1604"
   },
   "orange_book": {
     "hash": "6fcd9fda20cbfde1f089722b80e90cb1b5ff57d772685205c68b16eef9f920da",
@@ -20,24 +20,24 @@
     "version": ""
   },
   "radar_hub": {
-    "hash": "e0b06d44e265ae9bcb95b597974cf0b727036324aea140de4b89a1989d6c8a9e",
-    "changed_on": "2026-12-15",
+    "hash": "afdf5aab4d2d61b47b2829beae0d11cc48994bda87858195230ff1d2effc4c91",
+    "changed_on": "2026-12-16",
     "version": ""
   },
   "ndc_excluded": {
-    "hash": "06a88807b08ee1377d356a582f263e374d0335ae1db26726297a029ec16ce109",
-    "changed_on": "2026-12-15",
-    "version": "http Tue, 15 Dec 2026 09:15:38 GMT \"2324ccd9748cdd1:0\" 31820660"
+    "hash": "777f7a5d4194bebdb39daf3962402f09b9fb18c5ce4b77430eb8406cdb129289",
+    "changed_on": "2026-12-16",
+    "version": "http Wed, 16 Dec 2026 09:15:41 GMT \"86b9cf53e8ddd1:0\" 31823698"
   },
   "_built": {
     "ndc": "ae846e1b47e2073094a419a12defeccdcdc46ca2b6aeede9443181b9f8cb79cd",
-    "shortages_fda": "29c244513038a4ce92ec3da50a8d72cfb43347926e5e544bba671c403359423f",
+    "shortages_fda": "b9d7b4bbbaec4e09a2ed99a68ecf1a057ce641f536277bb88c3cb169fc9a601e",
     "orange_book": "6fcd9fda20cbfde1f089722b80e90cb1b5ff57d772685205c68b16eef9f920da",
     "drugs_at_fda": "8af414498fb3b6c9021aaf839c36d6c7f993d133198bd65e35577529cb655546",
-    "ndc_excluded": "06a88807b08ee1377d356a582f263e374d0335ae1db26726297a029ec16ce109",
-    "radar_hub": "e0b06d44e265ae9bcb95b597974cf0b727036324aea140de4b89a1989d6c8a9e",
+    "ndc_excluded": "777f7a5d4194bebdb39daf3962402f09b9fb18c5ce4b77430eb8406cdb129289",
+    "radar_hub": "afdf5aab4d2d61b47b2829beae0d11cc48994bda87858195230ff1d2effc4c91",
     "_config": "b62b66ef9b91",
-    "_code": "13e93bb013f3",
+    "_code": "c60812671e71",
     "_inputs": "3a35411aef03",
     "_context": "00a407e2f1ea",
     "_ai": "f4705ec41ab8"
