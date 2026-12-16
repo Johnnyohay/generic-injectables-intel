@@ -576,7 +576,7 @@ function go(v, push = true) {
   VIEWS.forEach((x) => { $('#v-' + x).hidden = x !== v; });
   const el = $('#v-' + v); el.classList.remove('anim'); void el.offsetWidth; el.classList.add('anim');
   $$('.card,.opp', el).forEach((c, i) => c.style.setProperty('--i', Math.min(i, 12)));
-  RENDER[v](true); countUp(el);
+  RENDER[v](true); logicBox(v); countUp(el);
   $$('.card,.opp', el).forEach((c, i) => c.style.setProperty('--i', Math.min(i, 12)));
   clearTimeout(go.t); go.t = setTimeout(() => el.classList.remove('anim'), 1700);
   if (push && location.hash.slice(1) !== v) history.pushState(null, '', '#' + v);
@@ -721,8 +721,14 @@ function renderAgents() {
       ['Next action', ov ? 'Compare the top 2 in the deep dive before a decision.' : 'Confirm the team values marked pending, then lock the official run.', '']] : [];
   $('#ag-ch').innerHTML = C.length ? `<table class="t" style="margin-top:10px"><tr><th>Challenge check</th><th>Result</th></tr>${C.map(([a, b, c]) => `<tr><td>${a}${c ? ` <span class="tag ${c}">${c === 'ok' ? 'ok' : 'check'}</span>` : ''}</td><td>${esc(b)}</td></tr>`).join('')}</table>` : '';
   // human in the loop: each step states its logic, the role that checks it, and a sign-off kept in this browser
-  const HL = loadJ('radar.hitl.v1') || {}, rec = t ? recLabel(t) : null;
-  const ST = [
+  const HL = loadJ('radar.hitl.v1') || {}, ST = hSteps();
+  const done = ST.filter((x) => HL[x[0]]).length;
+  $('#wf-q').innerHTML = `<span class="ans">${done} of ${ST.length}</span> steps signed off. Each step shows how it decides and which role checks it. The page never approves or sends anything by itself.`;
+  $('#wf').innerHTML = `<tr><th>Step</th><th>Logic: how it decides</th><th>Human check</th><th>Sign-off</th></tr>` + ST.map(([n, pg, lg, who, chk]) => { const h = HL[n];
+    return `<tr><td><b>${esc(n)}</b><small style="display:block;color:var(--mute)">${esc(pg)}</small></td><td style="font-size:12.5px">${esc(lg)}</td><td style="font-size:12.5px"><b>${esc(who)}</b><br>${esc(chk)}</td><td>${h ? `<span class="tag ok">signed off</span><small style="display:block">${esc(h.by)}, ${esc(h.at)}</small><button class="linkb" data-hl-x="${esc(n)}">Undo</button>` : `<input class="sel" data-hl-by="${esc(n)}" maxlength="60" placeholder="name or role" style="width:120px"><button class="btn ghost" data-hl="${esc(n)}" style="margin-top:4px">Sign off</button>`}</td></tr>`; }).join('');
+}
+function hSteps() { const t = (D.lines || []).filter((x) => x.ok).sort((a, b) => b.sc - a.sc)[0], rec = t ? recLabel(t) : null;
+  return [
     ['1. Collect data', 'page 1', 'Daily GitHub run pulls FDA NDC Directory, Orange Book, FDA and ASHP shortage lists, CMS claims and prices; joins them by package code. A source that fails is marked, never filled in.', 'Data and integration role', 'Every source shows today\'s date; the 3 warning checks are read.'],
     ['2. Score lines', 'pages 0 and 2', `7 criteria scored 1, 3 or 5 from set bands, weighted by team weights, scaled to 100. Range = missing data (1 to 5) plus synthetic inputs one point either way. Cutoffs remove a line (margin floor ${Math.round(A.floor * 100)}%, generic path, DEA).`, 'Prioritization and business case role', 'Weights, bands and cutoffs match the team decision; no change without approval.'],
     ['3. AI analyst', 'page 2', 'A local model (Qwen on Ollama) writes findings from the scored table only. It cannot change a score and its text stays unverified.', 'Data and integration role', 'Each AI finding matches the numbers it cites.'],
@@ -732,10 +738,14 @@ function renderAgents() {
     ['7. Go-to-market plan', 'page 4', 'Truck routes from OpenStreetMap, EIA diesel, synthetic rates; finances from price x share x volume; scenarios (2 x 2) and Monte Carlo by phase.', 'Supply chain role + business case role', 'Synthetic rates and ranges are replaced or accepted as illustrative.'],
     ['8. Outreach drafts', 'page 4', 'Messages are generated from the line data and blocked if they use a "Not allowed" phrase. All are drafts, pre-launch (FDA Form 2253 note).', 'Customer, channel and B2B marketing role', 'A person approves and sends each message; nothing is sent by the page.'],
     ['9. Decide', 'pages 1 and 2', 'Lock the official run, then approve the recommendation. Both are stored with name and date.', 'Team lead', 'Steps 1 to 8 are signed off.']];
-  const done = ST.filter((x) => HL[x[0]]).length;
-  $('#wf-q').innerHTML = `<span class="ans">${done} of ${ST.length}</span> steps signed off. Each step shows how it decides and which role checks it. The page never approves or sends anything by itself.`;
-  $('#wf').innerHTML = `<tr><th>Step</th><th>Logic: how it decides</th><th>Human check</th><th>Sign-off</th></tr>` + ST.map(([n, pg, lg, who, chk]) => { const h = HL[n];
-    return `<tr><td><b>${esc(n)}</b><small style="display:block;color:var(--mute)">${esc(pg)}</small></td><td style="font-size:12.5px">${esc(lg)}</td><td style="font-size:12.5px"><b>${esc(who)}</b><br>${esc(chk)}</td><td>${h ? `<span class="tag ok">signed off</span><small style="display:block">${esc(h.by)}, ${esc(h.at)}</small><button class="linkb" data-hl-x="${esc(n)}">Undo</button>` : `<input class="sel" data-hl-by="${esc(n)}" maxlength="60" placeholder="name or role" style="width:120px"><button class="btn ghost" data-hl="${esc(n)}" style="margin-top:4px">Sign off</button>`}</td></tr>`; }).join('');
+}
+/* logic box at the top of each page: the steps of that page, their logic and human check */
+const VSTEP = {assume: [1], run: [0, 2, 3, 8], find: [1, 4], drug: [5], gtm: [6, 7]};
+function logicBox(v) {
+  const el = $('#v-' + v); if (!el || !VSTEP[v] || !(D.lines || []).length) return; let b = $('#lgx-' + v);
+  if (!b) { el.insertAdjacentHTML('afterbegin', `<details class="card c12 asec" id="lgx-${v}"><summary><div class="hd"><h2>Logic and human check for this page</h2><span class="tag team">Human in the loop</span></div></summary><div></div></details>`); b = $('#lgx-' + v); }
+  const S = hSteps(), H = loadJ('radar.hitl.v1') || {};
+  b.querySelector('div:last-child').innerHTML = `<table class="t"><tr><th>Step</th><th>Logic: how it decides</th><th>Human check</th><th>Sign-off</th></tr>${VSTEP[v].map((i) => S[i]).map(([n, pg, lg, who, chk]) => `<tr><td><b>${esc(n)}</b></td><td style="font-size:12.5px">${esc(lg)}</td><td style="font-size:12.5px"><b>${esc(who)}</b><br>${esc(chk)}</td><td>${H[n] ? `<span class="tag ok">signed off</span><small style="display:block">${esc(H[n].by)}, ${esc(H[n].at)}</small>` : '<span class="tag chk">not signed off</span><small style="display:block">sign off on page 1</small>'}</td></tr>`).join('')}</table>`;
 }
 /* addition 3: one recommendation, or "Investigate further" when the top 2 ranges overlap; team approval in this browser */
 function renderRec(L) {
