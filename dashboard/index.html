@@ -246,6 +246,7 @@ dl.kv{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:6px 12px;mar
         <div class="hd"><h2>Assumptions: every number the engine uses that is not data</h2></div>
         <p class="q">Move a slider and the whole dashboard changes: the score, the cutoffs, the ranking, the deep dive and the go-to-market plan. A dot marks a changed value. Your changes stay in this browser.</p>
         <div class="runbox"><div id="as-now" style="flex:1"></div><button class="btn ghost" id="as-reset">Reset all</button></div>
+        <div class="fsel" style="margin-top:8px"><label>Mode<select class="sel" id="as-mode"><option value="official">Official evidence</option><option value="whatif">Illustrative what-if (handoff demo values)</option></select></label><span class="note" id="as-mode-n" style="margin:0"></span></div>
       </article>
       <div class="c12 grid" id="as-secs"></div>
     </section>
@@ -443,7 +444,7 @@ function defaults(R) {
     sc5: b.scale.five_min, sc3: b.scale.three_min, eg5: b.entry_gap.five_max, eg3: b.entry_gap.three_max, fdaMax: b.shortage_signal.fda_max_holders,
     covMin: cv.min ?? 0.5, floor: s.margin_floor ?? 0.2, cost: {...(s.unit_cost_usd || {})}, gpo: d.gpo_fee, whl: d.wholesaler_fee, ret: d.returns_other, reb: d.medicaid_rebate, mshare: d.medicaid_share,
     licMany: s.licensing_many_holders, licSome: s.licensing_some_holders, q2: 3,
-    gapMin: 0.5, capOn: 1, licOn: 1, ttm: 10, v2: 1, speed: 1, price: 100, share: 0, ramp: 6, fixed: 250, mult: 1, perShip: 2000, safety: 8, sup: 'TF', car: 'cold', camp: {}, lgp: '', lg: {rate: 1.854, mpg: 6.5, toll: 0.35, upcV: 100, upcB: 24, cpp: 40, ppt: 26, ord: 4, ltlB: 150, ltlM: 0.35, back: 0}, carry: 0.2, service: 0.95, cv: 0.3, lost: 0.1, cold: 0};
+    gapMin: 0.5, capOn: 1, licOn: 1, ttm: 10, v2: 1, mode: 'official', speed: 1, price: 100, share: 0, ramp: 6, fixed: 250, mult: 1, perShip: 2000, safety: 8, sup: 'TF', car: 'cold', camp: {}, lgp: '', lg: {rate: 1.854, mpg: 6.5, toll: 0.35, upcV: 100, upcB: 24, cpp: 40, ppt: 26, ord: 4, ltlB: 150, ltlM: 0.35, back: 0}, carry: 0.2, service: 0.95, cv: 0.3, lost: 0.1, cold: 0};
 }
 const getP = (o, p) => p.split('.').reduce((a, k) => a == null ? a : a[k], o);
 const setP = (o, p, v) => { const k = p.split('.'); while (k.length > 1) o = o[k.shift()]; o[k[0]] = v; };
@@ -486,7 +487,7 @@ function slider(p) {
   return `<label class="sl${ch ? ' chg' : ''}" data-row="${esc(k)}"><span>${esc(label)}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-a="${esc(k)}" aria-label="${esc(label)}"><b>${showV(v, u)}</b></label>`;
 }
 const changed = () => Object.keys(ITEM).filter((k) => Math.abs(getP(A, k) - getP(A0, k)) > 1e-9).length + (A.sup !== A0.sup) + (A.car !== A0.car) + (A.extra || []).length;
-function loadA() { A = JSON.parse(JSON.stringify(A0)); try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s) { Object.keys(ITEM).concat(['sup', 'car', 'camp', 'prio', 'lgp']).forEach((k) => { const v = getP(s, k); if (v != null) setP(A, k, v); }); if (!s.v2) A.ttm = A0.ttm; A.v2 = 1; A.dest = Array.isArray(s.dest) ? s.dest.filter((d) => STT[d]) : []; A.extra = Array.isArray(s.extra) ? s.extra.filter((x) => x && /^x_/.test(x.k) && x.n).map((x) => ({k: String(x.k), n: String(x.n).slice(0, 40), w: Math.max(1, Math.min(40, +x.w || 1))})) : []; } } catch (e) { /* keep defaults */ } }
+function loadA() { A = JSON.parse(JSON.stringify(A0)); try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s) { Object.keys(ITEM).concat(['sup', 'car', 'camp', 'prio', 'lgp', 'mode', 'offSave']).forEach((k) => { const v = getP(s, k); if (v != null) setP(A, k, v); }); if (!s.v2) A.ttm = A0.ttm; A.v2 = 1; A.dest = Array.isArray(s.dest) ? s.dest.filter((d) => STT[d]) : []; A.extra = Array.isArray(s.extra) ? s.extra.filter((x) => x && /^x_/.test(x.k) && x.n).map((x) => ({k: String(x.k), n: String(x.n).slice(0, 40), w: Math.max(1, Math.min(40, +x.w || 1))})) : []; } } catch (e) { /* keep defaults */ } }
 const saveA = () => { try { localStorage.setItem(LS, JSON.stringify(A)); } catch (e) { /* private mode */ } };
 
 /* ---------------- scoring (same rules as engine/decision.py, with the assumptions) ---------------- */
@@ -518,7 +519,7 @@ function rescore() {
     CRIT.forEach(([k]) => { const w = W[k] || 0; if (s[k] == null) { miss += w; l.pts[k] = null; } else { pts += w * s[k] / 5; kw += w; l.pts[k] = w * s[k] / 5 / WT * 100; if (syn[k] || k === 'channel_fit' && !ud.channel_fit) { dn += w * Math.min(1, s[k] - 1) / 5; up += w * Math.min(1, 5 - s[k]) / 5; } } });
     // score unchanged; range = missing data (1 to 5) plus synthetic or assumed inputs one band point either way
     l.s = s; l.syn = syn; l.cov = kw / WT; l.sc = Math.round((pts + miss / 5) / WT * 1000) / 10; l.lo = Math.round((pts + miss / 5 - dn) / WT * 1000) / 10; l.hi = Math.round((pts + miss + up) / WT * 1000) / 10;
-    l.ud = ud; l.price = p; l.costU = U.cost[l.line_id] != null; l.cost = l.costU ? +U.cost[l.line_id] : A.cost[l.format] ?? 0;
+    l.ud = ud; l.price = p; l.costU = U.cost[l.line_id] != null; l.costW = !l.costU && WIF() && !!EVD.cost[l.line_id]; l.cost = l.costU ? +U.cost[l.line_id] : l.costW ? EVD.cost[l.line_id][1] : A.cost[l.format] ?? 0;
     if (p) { const net = p * kp; l.mg = (net - l.cost) / net; l.mr = Math.round(l.mg * 100) / 100 >= A.floor - 1e-9 ? 'pass' : 'fail'; } else { l.mg = null; l.mr = 'pending'; }
     const other = String(l.cutoffs_failed || '').split(/[;,]\s*/).filter((x) => x && x !== 'margin_floor' && x !== 'coverage_min');
     l.fails = [...other, ...(l.cov < A.covMin ? ['coverage_min'] : []), ...(l.mr === 'fail' ? ['margin_floor'] : [])];
@@ -576,7 +577,7 @@ function go(v, push = true) {
   VIEWS.forEach((x) => { $('#v-' + x).hidden = x !== v; });
   const el = $('#v-' + v); el.classList.remove('anim'); void el.offsetWidth; el.classList.add('anim');
   $$('.card,.opp', el).forEach((c, i) => c.style.setProperty('--i', Math.min(i, 12)));
-  RENDER[v](true); logicBox(v); countUp(el);
+  RENDER[v](true); logicBox(v); modeUI(); countUp(el);
   $$('.card,.opp', el).forEach((c, i) => c.style.setProperty('--i', Math.min(i, 12)));
   clearTimeout(go.t); go.t = setTimeout(() => el.classList.remove('anim'), 1700);
   if (push && location.hash.slice(1) !== v) history.pushState(null, '', '#' + v);
@@ -767,7 +768,19 @@ function funnelOut(L) {
 }
 /* Recommendation label: exactly one of Pursue, Investigate further, Hold, Reject, with a one-line reason (rules: page 0, assumed) */
 const gapOpen = (l) => { const mc = monteCarlo(l); return mc.rivals.filter((x) => x <= A.eg3).length / (mc.rivals.length || 1); };
-const partnerFor = (f) => (NT().partners || []).filter((x) => (x.formats || []).includes(f));
+/* Evidence from the team handoff (Dec 16, 2026; public sources cited there). Facts are marked verified; demo values are synthetic. */
+const EVD = {src: 'Team handoff, Dec 16, 2026 (sources cited there: FDA review and label, DailyMed, company pages)',
+  bag: {AL: ['unknown', 'public pages show vials and syringes only'], TF: ['unknown', 'public pages show vials, syringes, cartridges; bioprocess bags are not infusion bags'], AF: ['unknown', 'bag filling not shown on reviewed pages'], SG: ['no', 'its own FAQ excludes bag and bottle filling']},
+  lead: 'Fresenius Kabi contract manufacturing offers sterile flexible infusion bags (50 to 5,000 mL): an outside lead only, not a contracted partner; site and product fit not verified.',
+  inc: {'DAPTOMYCIN|solution for injection': 'Baxter Healthcare, NDA 213645 (S-001 approved Feb 27, 2023): premixed daptomycin in sodium chloride, 350 mg/50 mL, 500 mg/50 mL, 700 mg/100 mL, 1,000 mg/100 mL (NDC 0338-0714-24, 0338-0716-12, 0338-0718-12). Stored frozen at -20 C (-4 F) or colder.'},
+  ident: {'GENTAMICIN|vial|800 mg': 'Multidose vial, 800 mg/20 mL (FDA label). Confirm the current NDC and approval status.', 'TOBRAMYCIN|powder vial|1200 mg': 'Pharmacy bulk package, not a patient-ready vial (DailyMed, Eugia): a separate pharmacy channel.'},
+  carton: {'DAPTOMYCIN|IV bag|1000 mg in 100 mL': 12, 'DAPTOMYCIN|IV bag|700 mg in 100 mL': 12, 'DAPTOMYCIN|IV bag|500 mg in 50 mL': 24},
+  cost: {'GENTAMICIN|vial|800 mg': [3, 7, 14], 'TOBRAMYCIN|powder vial|1200 mg': [6, 12, 24], 'DAPTOMYCIN|IV bag|500 mg in 50 mL': [8, 16, 28], 'DAPTOMYCIN|IV bag|700 mg in 100 mL': [10, 19, 32], 'DAPTOMYCIN|IV bag|1000 mg in 100 mL': [12, 22, 35]}};
+const WIF = () => A.mode === 'whatif';
+const frozen = (l) => !!EVD.inc[l.molecule + '|' + l.dosage_form_group];
+const priceBad = (l) => /per claim/.test(l.check_flags || '') ? 'price per claim, not per container' : /outlier/.test(l.check_flags || '') ? 'CMS marks the price an outlier' : '';
+const priceTag = (l) => priceBad(l) ? ` <span class="tag chk" title="No validated unit margin until the price is normalized per container">price not validated: ${esc(priceBad(l))}</span>` : '';
+const partnerFor = (f) => (NT().partners || []).filter((x) => (x.formats || []).includes(f) && !(f === 'IV bag' && (EVD.bag[x.k] || [])[0] === 'no'));
 function recLabel(l) {
   if (l._rl && l._rl.k === JSON.stringify([A.w, A.eg3, A.gapMin, A.capOn, A.licOn, A.covMin, A.ttm, A.speed, l.sc])) return l._rl.v;
   let v;
@@ -777,7 +790,7 @@ function recLabel(l) {
     const nm = ok.slice(i + 1).find((x) => x.molecule !== l.molecule), gp = gapOpen(l), pf = partnerFor(l.format);
     if (gp < A.gapMin) v = ['Hold', `${Math.round(gp * 100)}% chance the gap is still open at launch (below ${Math.round(A.gapMin * 100)}%)`];
     else if (A.licOn && l.s.licensing == null) v = ['Hold', 'licensing check has no data'];
-    else if (A.capOn && !pf.length) v = ['Hold', `no potential partner lists ${l.format} filling (partner capability pending)`];
+    else if (A.capOn && !pf.length) v = ['Hold', l.format === 'IV bag' ? 'no partner with verified IV bag filling (Singota excludes bags; Alcami, Thermo Fisher, Afton unknown)' + (frozen(l) ? '; Baxter holds the exact frozen bag (NDA)' : '') : `no potential partner lists ${l.format} filling (partner capability pending)`];
     else if (nm && nm.hi >= l.lo) v = ['Investigate further', `score range ${l.lo} to ${l.hi} overlaps the next other drug, ${lineName(nm)} ${lineSub(nm)} (${nm.lo} to ${nm.hi})`];
     else if (real < A.covMin) v = ['Investigate further', `only ${Math.round(real * 100)}% real data, below the ${Math.round(A.covMin * 100)}% coverage cutoff`];
     else v = ['Pursue', `passes all cutoffs, clear of the next other drug, ${Math.round(real * 100)}% real data, ${Math.round(gp * 100)}% chance the gap stays open`];
@@ -862,7 +875,7 @@ function renderFind(full) {
   flip($('#top5'), '.opp', () => {
     $('#top5').innerHTML = T.map((l, i) => `<button class="opp${ST.sel === l.line_id ? ' hl' : ''}" data-k="${esc(l.line_id)}" data-line="${esc(l.line_id)}" style="--i:${i}"><span class="rk">#${i + 1}${l.rk !== i + 1 ? ` (overall #${l.rk})` : ''}</span>
       <div style="display:flex;gap:12px;align-items:center">${ring(l.sc, 64, l.ok ? 'var(--acc)' : 'var(--gray)')}<h3>${esc(lineName(l))}<small>${esc(lineSub(l))}</small></h3></div>
-      <div>${recTag(l)}${hiTag(l)}</div>
+      <div>${recTag(l)}${hiTag(l)}${priceTag(l)}</div>
       ${whyRank(l)}
       <dl><dt>Demand reason</dt><dd>${esc(reasons(l).map((x) => x[1]).join(', ') || 'none found')}</dd><dt>Rivals</dt><dd>${esc(l.entry_gap_value)}</dd><dt>Margin after fees</dt><dd title="(net price after channel fees minus unit cost) / net price, before logistics">${l.mg == null ? 'no price' : Math.round(l.mg * 100) + '%'}</dd><dt>Data</dt><dd>${Math.round(l.cov * 100)}%</dd></dl>
       <span class="go" data-open="${esc(l.line_id)}" role="link">Deep dive &rarr;</span></button>`).join('') || (scOn() ? '<p class="note">No line matches these filters.</p>' : `<p class="nodata">${esc(scMiss())}</p>`);
@@ -971,7 +984,7 @@ function renderDrug(full) {
   const g = grp(l), c = ctx(l), W = A.w, WT = Object.values(W).reduce((a, b) => a + b, 0) || 1;
   $('#dd-ring').innerHTML = ring(l.sc, 104, l.ok ? 'var(--acc)' : 'var(--gray)');
   $('#dd-name').innerHTML = `${esc(lineName(l))} <span style="font-weight:400;color:var(--mute)">${esc(lineSub(l))}</span>`;
-  $('#dd-q').innerHTML = `${recTag(l, true)}${hiTag(l)}<br>Rank <span class="ans">${l.rk}</span> of ${D.lines.length}. ${l.sc} of 100 points${l.hi > l.lo ? ` (range ${l.lo} to ${l.hi}: missing data, and synthetic or assumed inputs one point either way)` : ''}, ${Math.round(l.cov * 100)}% data. ${l.ok ? '<span class="tag ok">Passes all cutoffs</span>' : `<span class="tag bad">Fails: ${esc(l.fails.map((x) => CUT[x] || x).join(', '))}</span>`} ${l.check_flags ? `<span class="tag chk" data-tip="${esc(l.check_flags)}">Check: ${esc(l.check_flags.split(';')[0])}</span>` : ''}`;
+  $('#dd-q').innerHTML = `${recTag(l, true)}${hiTag(l)}${priceTag(l)}<br>Rank <span class="ans">${l.rk}</span> of ${D.lines.length}. ${l.sc} of 100 points${l.hi > l.lo ? ` (range ${l.lo} to ${l.hi}: missing data, and synthetic or assumed inputs one point either way)` : ''}, ${Math.round(l.cov * 100)}% data. ${l.ok ? '<span class="tag ok">Passes all cutoffs</span>' : `<span class="tag bad">Fails: ${esc(l.fails.map((x) => CUT[x] || x).join(', '))}</span>`} ${l.check_flags ? `<span class="tag chk" data-tip="${esc(l.check_flags)}">Check: ${esc(l.check_flags.split(';')[0])}</span>` : ''}`;
   ddVolume(l);
   // criteria
   const cr = CRIT.slice().sort((a, b) => (W[b[0]] || 0) - (W[a[0]] || 0)), mxw = Math.max(...cr.map(([k]) => W[k] || 0)) / WT * 100;
@@ -1009,7 +1022,7 @@ function renderDrug(full) {
   const ddComp = () => {
   const oth = {}; (D.pk || []).forEach((p) => { if (p.ingredient_key === l.molecule && p.market === 'generic' && p.dosage_form_group !== l.dosage_form_group) (oth[p.dosage_form_group] ||= new Set()).add(tc(p.holder_company || p.labeler_name)); });
   const othT = Object.entries(oth).map(([f, c]) => `${c.size} generic companies sell ${tc(l.molecule)} as ${f}`).join('; ');
-  $('#dd-cp-q').innerHTML = `Competitive intensity: <span class="ans">${inten}</span> <span class="tag syn">assumption</span> ${hs.length} active generic holders (5 or more = high, 2 or fewer = low)${short ? '; on a shortage list, so demand is above supply: one level lower' : ''}.${nd ? ` <span class="ans">${nd}</span> holders left the drug (possible license partners).` : ''}${othT ? ` <b>Other formats:</b> ${esc(othT)}; they are not counted as rivals for this ${esc(l.format)} (${esc(l.dosage_form_group)}).` : ''}${!hs.length ? ` <span class="ans">No generic company sells this ${esc(l.format)} today</span>.` : ''}`;
+  $('#dd-cp-q').innerHTML = `Competitive intensity: <span class="ans">${inten}</span> <span class="tag syn">assumption</span> ${hs.length} active generic holders (5 or more = high, 2 or fewer = low)${short ? '; on a shortage list, so demand is above supply: one level lower' : ''}.${nd ? ` <span class="ans">${nd}</span> holders left the drug (possible license partners).` : ''}${othT ? ` <b>Other formats:</b> ${esc(othT)}; they are not counted as rivals for this ${esc(l.format)} (${esc(l.dosage_form_group)}).` : ''}${!hs.length ? ` <span class="ans">No generic company sells this ${esc(l.format)} today</span>.` : ''}${EVD.inc[l.molecule + '|' + l.dosage_form_group] ? `<br><b>Exact-format NDA incumbent (direct rival):</b> ${esc(EVD.inc[l.molecule + '|' + l.dosage_form_group])} <span class="tag ok">verified, ${esc(EVD.src)}</span>` : ''}${EVD.ident[l.line_id] ? `<br><b>Product identity:</b> ${esc(EVD.ident[l.line_id])}` : ''}`;
   $('#dd-cp').innerHTML = hs.map((h) => { const x = compOf(h); return `<div class="hb" data-tip="${esc(x ? x.role || x.name : 'Not in the client peer list or the research extension')}"><span>${esc(tc(h))}<small>${x ? esc(x.list + ': ' + (x.role || x.class)) : 'position pending: not in the client or research lists'}</small></span><i><u style="width:100%;background:var(--gray)"></u></i><b>active</b></div>`; }).join('') +
     (yte.length ? `<p class="note">${yte.length} earlier cases: a new generic came ${qtl(yte, 0.5).toFixed(1)} years (median) after a shortage.</p>` : '<p class="note">No earlier case of a new generic after a shortage for this drug.</p>') + peersHtml(l);
   };
@@ -1105,7 +1118,7 @@ function econ(l, P, price) {
 function plan(l) {
   const c = ctx(l), mc = monteCarlo(l), price = (l.price || 0) * A.price / 100;
   const camp = campaigns(l), on = camp.filter((x) => x.on), lift = on.reduce((a, x) => a + x.lift, 0), promo = on.reduce((a, x) => a + x.cost, 0) * 1000;
-  const riv = qtl(mc.rivals, 0.5), brd = /brand/.test(grp(l).market_type || '') ? 1 : 0, even = 1 / (riv + 1 + brd), share = Math.min(1, (A.share ? A.share / 100 : even) + lift / 100);
+  const riv = qtl(mc.rivals, 0.5), brd = /brand/.test(grp(l).market_type || '') ? 1 : 0, even = 1 / (riv + 1 + brd), share = Math.min(1, WIF() ? (A.share ? A.share / 100 : 0.05) : (A.share ? A.share / 100 : even) + lift / 100);
   const mkt = claimsNow(c) * A.mult, gr = growth(c), fixed = A.fixed * 1000 + promo, annual = mkt * share, weekly = annual / 52;
   const LG = lgCalc(l), pk = LG && LG.pick, S = pk ? getSup(pk.mfr) : getSup(A.sup);
   const C = pk ? {k: 'map', name: `Truck route to the ${pk.cl.label}`, cost: pk.cost, days: pk.days, cold: true} : getCar(A.car), R = route(l, S, C, annual, {Q: pk ? pk.units : A.perShip, ss: weekly * A.safety});
@@ -1155,10 +1168,11 @@ function renderGtm(full) {
 }
 function gtmCalc(l) {
   l = l || LBY()[ST.line]; const P = plan(l), E = econ(l, P), mg = E.landedM ?? 0, tot = P.yrs.reduce((a, b) => a + b, 0);
-  $('#g-q').innerHTML = !P.price ? 'No public price for this line, so the finances are not available.' : !P.mkt ? 'No CMS claims matched this drug, so there is no volume for the plan.' :
+  const condL = `<span class="tag chk">Conditional scenario: not a validated business case</span> `;
+  $('#g-q').innerHTML = condL + (!P.price ? 'No public price for this line, so the finances are not available.' : !P.mkt ? 'No CMS claims matched this drug, so there is no volume for the plan.' :
     P.unitM <= 0 ? `<span class="ans" style="color:var(--red)">Every unit loses money</span>: costs ${usd(P.varc)} are above the price ${usd(P.price)}.` :
     P.be ? `Launch in ${A.ttm} months at ${A.price}% of today's price with a ${Math.round(P.share * 100)}% share: breakeven in month <span class="ans">${P.be}</span>, 3-year profit <span class="ans">${usd(tot)}</span>.` :
-    `<span class="ans" style="color:var(--red)">No breakeven in 3 years</span>: ${usd(P.fixed)} of fixed and promotion cost against ${usd(P.unitM)} margin a unit and ${fmt(Math.round(P.annual))} units a year.`;
+    `<span class="ans" style="color:var(--red)">No breakeven in 3 years</span>: ${usd(P.fixed)} of fixed and promotion cost against ${usd(P.unitM)} margin a unit and ${fmt(Math.round(P.annual))} units a year.`) + (priceBad(l) ? ` <span class="tag chk">price not validated: ${esc(priceBad(l))}; no validated unit margin</span>` : '');
   $('#g-k').innerHTML = [['Breakeven', P.be ? `month ${P.be}` : 'not in 3 years', 'after launch'], ['3-year profit', usd(tot), 'after fixed and promotion costs'], ['Your share', Math.round(P.share * 100) + '%', `${P.riv} generic rivals${P.brd ? ' + the brand' : ''} at launch + campaigns`], ['Landed margin', P.price ? Math.round(mg * 100) + '%' : 'n/a', usd(P.unitM) + ' a unit, of net price'], ['Order to wholesaler', P.lead + ' days', `${P.S.name} + ${P.C.name.split(',')[0].toLowerCase()}`]]
     .map(([a, b, c]) => `<div><small>${a}</small><b>${b}</b><em>${esc(c)}</em></div>`).join('');
   // breakeven
@@ -1195,23 +1209,23 @@ const lgH = () => { if (D._rh) return D._rh; const R = D.routes, m = {}; (R.hosp
 const lgDest = () => { const p = D._lgpick; return p ? [...new Set(p.stops.map((h) => h.st))] : (A.dest && A.dest.length ? A.dest : DEST0F()); };
 function lgCalc(l) {
   const R = D.routes; if (!R || !R.pairs || !l) return null;
-  const g = A.lg, dz = NT().diesel_by_padd || {}, upc = l.format === 'IV bag' ? g.upcB : g.upcV, H = lgH(), MF = Object.fromEntries(R.mfr.map((m) => [m[0], m]));
-  const px = (st) => dz[paddOf(st)] || dz.us || 0, trip = (mi, toll, st) => mi * g.rate + mi / g.mpg * px(st) + toll * g.toll, palOrd = Math.ceil(g.ord / g.cpp);
-  const opts = R.pairs.map((p) => {
+  const g = A.lg, dz = NT().diesel_by_padd || {}, upc = EVD.carton[l.line_id] || (l.format === 'IV bag' ? g.upcB : g.upcV), H = lgH(), MF = Object.fromEntries(R.mfr.map((m) => [m[0], m]));
+  const px = (st) => dz[paddOf(st)] || dz.us || 0, trip = (mi, toll, st) => WIF() ? mi * 3.25 + toll * g.toll : mi * g.rate + mi / g.mpg * px(st) + toll * g.toll, fee = (stops) => WIF() ? stops * 75 + 200 : 0, palOrd = Math.ceil(g.ord / g.cpp);
+  const opts = R.pairs.filter((p) => !(l.format === 'IV bag' && (EVD.bag[p.mfr] || [])[0] === 'no')).map((p) => {
     const m = MF[p.mfr], st = m[3], cl = R.clusters.find((c) => c.id === p.cl), stops = p.order.map((i) => H[i]).filter(Boolean), k = stops.length, units = k * g.ord * upc;
     const ret = p.return_near && g.back ? 0 : p.back.miles, pal = k * palOrd;
     const cons = {cost: trip(p.one.miles + ret, p.one.toll_miles, st), hours: p.one.hours + p.back.hours, empty: ret, miles: p.one.miles + p.back.miles, util: Math.min(1, pal / g.ppt), trucks: Math.ceil(pal / g.ppt)};
-    cons.cost *= cons.trucks;
-    const sep = {cost: p.sep.reduce((a, x) => a + trip(2 * x.miles, 2 * x.toll_miles, st), 0), hours: p.sep.reduce((a, x) => a + 2 * x.hours, 0), empty: p.sep.reduce((a, x) => a + x.miles, 0), miles: p.sep.reduce((a, x) => a + 2 * x.miles, 0), util: Math.min(1, palOrd / g.ppt)};
+    cons.cost = (cons.cost + fee(k)) * cons.trucks;
+    const sep = {cost: p.sep.reduce((a, x) => a + trip(2 * x.miles, 2 * x.toll_miles, st) + fee(1), 0), hours: p.sep.reduce((a, x) => a + 2 * x.hours, 0), empty: p.sep.reduce((a, x) => a + x.miles, 0), miles: p.sep.reduce((a, x) => a + 2 * x.miles, 0), util: Math.min(1, palOrd / g.ppt)};
     const ltl = {cost: p.sep.reduce((a, x) => a + palOrd * (g.ltlB + g.ltlM * x.miles), 0), hours: null, empty: null, miles: null, util: null};
     const mode = ltl.cost < cons.cost ? 'ltl' : 'cons', cost = Math.min(ltl.cost, cons.cost), s0 = p.sep[0];
-    const single = {ded: trip(2 * s0.miles, 2 * s0.toll_miles, st) / (g.ord * upc), ltl: palOrd * (g.ltlB + g.ltlM * s0.miles) / (g.ord * upc)};
+    const single = {ded: (trip(2 * s0.miles, 2 * s0.toll_miles, st) + fee(1)) / (g.ord * upc), ltl: palOrd * (g.ltlB + g.ltlM * s0.miles) / (g.ord * upc)};
     return {key: p.mfr + '|' + p.cl, mfr: p.mfr, m, st, cl, stops, p, units, cons, sep, ltl, mode, cost, unit: cost / units, single, diesel: px(st),
       days: Math.max(1, Math.ceil(p.one.hours / 11)), retSave: p.return_near ? trip(p.back.miles, 0, st) : 0, consSave: sep.cost - cons.cost};
   }).sort((a, b) => a.unit - b.unit);
   const rec = opts[0], fb = opts.find((o) => o.mfr !== rec.mfr) || opts[1], pick = opts.find((o) => o.key === A.lgp) || rec;
   D._lgpick = pick;
-  return {opts, rec, fb, pick, upc, g};
+  return {opts, rec, fb, pick, upc, g, cond: l.format === 'IV bag'};
 }
 /* why the recommendation wins: dollar effect of each factor against the next option with another manufacturer or hospital group */
 function lgDrivers(LG) {
@@ -1240,7 +1254,7 @@ function gtmLogi(l, P) {
   if (!LG) { $('#lg-q').textContent = 'Truck routes pending: the routing file (routes.json) is not loaded.'; ['#lg-r', '#lg-c', '#lg-risk', '#lg-t'].forEach((x) => { $(x).innerHTML = ''; }); return; }
   const k = LG.pick, rec = LG.rec, fb = LG.fb, MODE = {cons: 'one combined truck trip', ltl: 'shared freight (LTL)'}, un = l.format === 'IV bag' ? 'bag' : 'vial';
   const PT = Object.fromEntries((NT().partners || []).map((x) => [x.k, x])), mName = (o) => o.m[1], tag = (t, c) => `<span class="tag ${c}">${t}</span>`;
-  $('#lg-q').innerHTML = `Start with <span class="ans">${esc(mName(rec))}</span> (${esc(rec.m[2])}) to the <span class="ans">${esc(rec.cl.label)}</span>: ${rec.stops.length} hospitals by ${MODE[rec.mode]}, <span class="ans">$${rec.unit.toFixed(2)} a ${un}</span> delivered (${fmt(Math.round(rec.p.one.miles))} road miles, ${rec.p.one.hours.toFixed(1)} driving hours).${k !== rec ? ` <b>Your choice:</b> ${esc(mName(k))} to the ${esc(k.cl.label)}, $${k.unit.toFixed(2)} a ${un}.` : ''} ${tag('synthetic rates', 'syn')} This route feeds the landed margin and the profit on pages 3 and 4.`;
+  $('#lg-q').innerHTML = `Start with <span class="ans">${esc(mName(rec))}</span> (${esc(rec.m[2])}) to the <span class="ans">${esc(rec.cl.label)}</span>: ${rec.stops.length} hospitals by ${MODE[rec.mode]}, <span class="ans">$${rec.unit.toFixed(2)} a ${un}</span> delivered (${fmt(Math.round(rec.p.one.miles))} road miles, ${rec.p.one.hours.toFixed(1)} driving hours).${k !== rec ? ` <b>Your choice:</b> ${esc(mName(k))} to the ${esc(k.cl.label)}, $${k.unit.toFixed(2)} a ${un}.` : ''} ${tag('synthetic rates', 'syn')} This route feeds the landed margin and the profit on pages 3 and 4.${LG.cond ? `<br><span class="tag chk">conditional</span> No partner has verified IV bag filling: Singota is excluded (its FAQ excludes bags); Alcami, Thermo Fisher and Afton are unknown, so this route cannot be booked. ${esc(EVD.lead)}` : ''}${frozen(l) ? `<br><span class="tag chk">frozen lane</span> The reference bag is stored frozen at -20 C or colder: the lane needs a validated frozen profile and a carrier quote.` : ''}${WIF() ? ' <span class="tag syn">what-if: all-in $3.25 a mile (fuel included, not added again), $75 a stop, $200 monitoring a trip</span>' : ''}`;
   // map
   const H = lgH(), R = D.routes, acc = cssv('--acc', '#2563eb'), ink = cssv('--ink', '#111'), gray = cssv('--gray', '#888'), red = cssv('--red', '#c00');
   if (window.L && el) {
@@ -1274,7 +1288,7 @@ function gtmLogi(l, P) {
       .bindPopup(`<b>Stop ${i + 1}: ${esc(h.name)}</b><br>${esc(h.city)}, ${esc(h.st)}${h.beds ? `, ${fmt(h.beds)} beds` : ''} (CMS)<br><i>Potential buyer, purchases not confirmed. Location: ZIP code center (approximate).</i>`).addTo(LLAY));
     R.mfr.forEach((m) => { const x = PT[m[0]] || {}, on = m[0] === k.mfr;
       L.marker([m[4], m[5]], {zIndexOffset: 1000, icon: L.divIcon({className: '', iconSize: [on ? 22 : 16, on ? 22 : 16], iconAnchor: [on ? 11 : 8, on ? 11 : 8], html: `<div style="width:100%;height:100%;background:${ink};border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>`})})
-        .bindPopup(`<b>${esc(m[1])}</b><br>${esc(m[2])} ${x.site_source ? '(site confirmed by the state of Virginia)' : x.verified ? '(on company website)' : '(site unverified)'}${x.url ? `<br><a href="${esc(x.url)}" target="_blank" rel="noopener">company website</a>` : ''}<br>Public capability: ${esc(x.cap || 'not listed')}<br><i>Capability for this exact product: not verified. Potential partner.</i>`)
+        .bindPopup(`<b>${esc(m[1])}</b><br>${esc(m[2])} ${x.site_source ? '(site confirmed by the state of Virginia)' : x.verified ? '(on company website)' : '(site unverified)'}${x.url ? `<br><a href="${esc(x.url)}" target="_blank" rel="noopener">company website</a>` : ''}<br>Public capability: ${esc(x.cap || 'not listed')}<br>IV bags: <b>${esc((EVD.bag[m[0]] || ['unknown'])[0])}</b> (${esc((EVD.bag[m[0]] || ['', ''])[1])})<br><i>Capability for this exact product: not verified. Potential partner.</i>`)
         .bindTooltip(`<b>${esc(m[1])}</b>${on ? ' (pickup)' : ''}`, {permanent: true, direction: 'right', offset: [10, 0], className: 'lg-tt'}).addTo(LLAY); });
     LMAP._fit = L.latLngBounds(k.p.one.shape.concat([[k.m[4], k.m[5]]]));
     LMAP.invalidateSize(); if (el.offsetWidth) LMAP.fitBounds(LMAP._fit, {padding: [28, 28]});
@@ -1368,7 +1382,7 @@ function gtmStages() {
   const pos = (m) => Math.min(96, 4 + m / (L + 24) * 92);
   $('#g-stg').innerHTML = `<div class="tline"><span class="today" style="left:${pos(0)}%">Today</span><span style="left:${pos(L)}%">Launch (month ${L})</span><span style="left:${pos(L + 9)}%">Repeat</span><span style="left:${pos(L + 20)}%">Grow</span></div>
     <div class="stg">${STAGES.map(([n, w, who, ch, k, o], i) => `<details${i === 0 ? ' open' : ''}><summary>${i + 1}. ${n} <span class="note" style="margin:0">(${w})</span></summary><dl><dt>Buyer</dt><dd>${esc(who)}</dd><dt>Action</dt><dd>${esc(ch)}</dd><dt>KPI</dt><dd>${esc(k)}</dd><dt>Owner</dt><dd>${esc(o)} (AditusRx role)</dd></dl></details>`).join('')}</div>`;
-  $('#g-bud').innerHTML = `<div class="band bud"><b>Budget</b> <span class="tag chk">pending team values</span> Must-have items first. Enter the team's amounts; they stay in this browser.
+  $('#g-bud').innerHTML = `<div class="band bud"><b>Budget</b> <span class="tag team">proposed envelope $115k (team handoff): GPO $40k, wholesaler $30k, launch awareness $20k, supply assurance $25k</span> Must-have items first. Enter the team's amounts; they stay in this browser.
     <table class="t" style="margin-top:6px"><tr><th>Item</th><th>Type</th><th class="n">Amount ($)</th></tr>${[...must, ...opt].map(([n, m]) => `<tr><td>${esc(n)}</td><td>${m ? 'must-have' : 'optional'}</td><td class="n"><input class="sel" type="number" min="0" step="100" data-bud="${esc(n)}" value="${b[n] ?? ''}" placeholder="pending"></td></tr>`).join('')}</table>
     <p class="note">Minimum budget (must-have items): <b>${miss ? `pending (${miss} of ${must.length} items have no amount)` : usd(sum(must))}</b>. With optional items: ${usd(sum(must) + sum(opt))}. No patient ads, SMS or public paid social (team brief).</p></div>`;
 }
@@ -1406,7 +1420,7 @@ function gtmMarketing(l) {
   const all = [...vp, ...ss, ...dk, ...lp, ...ws].map((x) => x[1]).join(' '), blocked = (all.match(/\[Blocked/g) || []).length;
   $('#g-mk').innerHTML = `<p class="q" style="margin:0 0 4px">Generated from the run for <b>${esc(F.product)} ${esc(F.strength)} ${esc(F.format)}</b>. Missing values hide the line. B2B only: no patient ads, SMS or public paid social. "Not allowed" check: ${blocked ? `<span class="tag bad">${blocked} blocked</span>` : '<span class="tag ok">passed</span>'}.</p>
     <div class="grid" style="gap:12px"><div class="c6">${mkItem('vp', 'Value proposition by buyer', vp)}${mkItem('lp', 'Landing-page copy', lp)}${mkItem('ws', 'Where we sell', ws)}</div><div class="c6">${mkItem('ss', 'One-page sell sheet', ss)}${mkItem('dk', 'GPO and hospital pitch deck (6 slides)', dk)}</div></div>`;
-  $('#g-ll').innerHTML = `<p class="q" style="margin:0">Real results feed back into the weights at the next run: repeat orders, fill rate and buyer answers (from the contact log) change the demand, channel and scale evidence. Run frequency: <span class="tag chk">to be decided by the team</span>.</p>`;
+  $('#g-ll').innerHTML = `<p class="q" style="margin:0">Real results feed back into the weights at the next run: repeat orders, fill rate and buyer answers (from the contact log) change the demand, channel and scale evidence. Run frequency: <b>weekly review</b>, daily public-data refresh, alert on material changes <span class="tag team">proposed, team handoff</span>.</p>`;
 }
 function gtmMarketingOld(l) {
   $('#g-mk').innerHTML = `<div class="grid" style="gap:16px"><div class="c6"><p class="q" style="margin:0 0 4px"><b>Where we sell</b></p><p class="note" style="margin:0">Target regions, hospitals and systems: <span class="tag chk">pending</span> from the team's go-to-market plan. Order route in the team brief: hospital pharmacy, procurement, GPO contract, wholesaler, hospital. One reference account plus two fallbacks first.</p></div>
@@ -1456,6 +1470,12 @@ function gtmPosition(l, P) {
     `<tr style="font-weight:700"><td></td><td>AditusRx (at launch, month ${A.ttm})</td><td>new U.S. supplier (plan)</td><td><span class="tag syn">scenario</span></td><td>${Math.round(P.share * 100)}% expected share with ${P.riv} rivals at launch</td></tr></table>`;
 }
 /* addition 4: Monte Carlo on the 3-year profit and a 2-input sensitivity grid. Stated distributions; illustrative only. */
+/* what-if draw (handoff): price 70/100/115%, volume 60/100/140%, share 2/5/10% (absolute), cost from the product range; downside moves together (half shared draw) */
+function drawF(r, l, P) {
+  if (!WIF()) return null;
+  const c = r(), m = () => Math.min(0.999, Math.max(0.001, 0.5 * c + 0.5 * r())), u = (x) => () => x, cr = EVD.cost[l.line_id];
+  return {price: tri(u(1 - m()), 0.7, 1, 1.15), vol: tri(u(1 - m()), 0.6, 1, 1.4), share: tri(u(1 - m()), 0.02, 0.05, 0.10) / Math.max(1e-9, P.share), cost: cr ? tri(u(m()), cr[0] / cr[1], 1, cr[2] / cr[1]) : tri(u(m()), 0.9, 1, 1.3)};
+}
 const tri = (r, a, m, b) => { const u = r(), f = (m - a) / (b - a); return u < f ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)); };
 const SIMV = {price: 'Price', vol: 'Market volume', share: 'Your share', cost: 'Making cost'};
 function simProfit(P, f) {
@@ -1515,7 +1535,7 @@ function stPhaseMC(l, P) {
   if (!P.price || !P.mkt || P.unitM === 0) { $('#st-mc-q').textContent = 'No price or volume for this line, so the phase simulation is not available.'; ['#st-mc-c', '#st-mc-t', '#st-mc-f'].forEach((x) => { $(x).innerHTML = ''; }); return; }
   const fr = P.fee / P.price, rr = P.risk / P.price, cv = [0]; P.months.forEach((v, i) => { const d = v - (i ? P.months[i - 1] : -P.fixed); cv.push(cv[i] + d / P.unitM); });
   const N = 1000, r = rng(hashS(l.line_id + 'phase')), runs = [];
-  for (let i = 0; i < N; i++) { const f = {price: tri(r, 0.85, 1, 1.05), vol: tri(r, 0.7, 1, 1.2), share: Math.min(1 / Math.max(1e-9, P.share), 0.6 + r() * 0.8), cost: tri(r, 0.9, 1, 1.3)}, um = P.price * f.price * (1 - fr - rr) - P.make * f.cost - P.freight - P.inv; runs.push(cv.map((u) => u * f.vol * f.share * um - P.fixed)); }
+  for (let i = 0; i < N; i++) { const f = drawF(r, l, P) || {price: tri(r, 0.85, 1, 1.05), vol: tri(r, 0.7, 1, 1.2), share: Math.min(1 / Math.max(1e-9, P.share), 0.6 + r() * 0.8), cost: tri(r, 0.9, 1, 1.3)}, um = P.price * f.price * (1 - fr - rr) - P.make * f.cost - P.freight - P.inv; runs.push(cv.map((u) => u * f.vol * f.share * um - P.fixed)); }
   const at = (m) => runs.map((x) => x[m]), q = (m, p) => qtl(at(m), p), pos = (m) => at(m).filter((x) => x >= 0).length / N;
   const first = (p) => { for (let m = 1; m <= 36; m++) if (pos(m) >= p) return m; return null; }, b50 = first(0.5), b90 = first(0.9), gp = gapOpen(l);
   const PH = [['Prepare', 'today to launch', 0, `Spend ${usd(P.fixed)} before revenue (launch and campaigns). Gate: gap still open at launch in ${Math.round(gp * 100)}% of rival runs.`],
@@ -1534,15 +1554,15 @@ function stPhaseMC(l, P) {
     <div class="legend"><span><i style="background:var(--acc)"></i>median cumulative cash</span><span><i style="background:var(--accl)"></i>P10 to P90 of ${fmt(N)} runs</span></div>`;
   $('#st-mc-t').innerHTML = `<table class="t"><tr><th>Phase</th><th class="n">P10</th><th class="n">Median</th><th class="n">P90</th><th class="n">Paid back</th></tr>${PH.map(([n, w, m, d]) => `<tr><td><b>${n}</b><small style="display:block;color:var(--mute);font-size:11px;line-height:1.3">${w}. ${esc(d)}</small></td>${m ? [0.1, 0.5, 0.9].map((p) => { const v = q(m, p); return `<td class="n" style="color:${v < 0 ? 'var(--red)' : 'var(--ink)'}">${usd(v)}</td>`; }).join('') + `<td class="n">${Math.round(pos(m) * 100)}%</td>` : `<td class="n" colspan="3" style="color:var(--red)">${usd(-P.fixed)}</td><td class="n">0%</td>`}</tr>`).join('')}</table>
     <p class="note">Cumulative cash at the end of each phase. Paid back = share of runs with cumulative cash at or above $0.</p>`;
-  $('#st-mc-f').innerHTML = `<b>Monte Carlo inputs (illustrative, not team values):</b> price 85% to 105% of plan (triangular), market volume 70% to 120% (triangular), your share 60% to 140% of plan (uniform), making cost 90% to 130% (triangular). Volume by month follows the plan ramp (${A.ramp} months to full share) and market growth. Fixed and campaign cost ${usd(P.fixed)} at launch. ${fmt(N)} runs, fixed seed. Team ranges: <span class="tag chk">pending</span>`;
+  $('#st-mc-f').innerHTML = `<b>Monte Carlo inputs ${WIF() ? '(what-if, handoff proposal: price 70/100/115%, volume 60/100/140%, share 2/5/10%, product cost range; downside draws move together)' : '(official mode, illustrative):'}</b> price 85% to 105% of plan (triangular), market volume 70% to 120% (triangular), your share 60% to 140% of plan (uniform), making cost 90% to 130% (triangular). Volume by month follows the plan ramp (${A.ramp} months to full share) and market growth. Fixed and campaign cost ${usd(P.fixed)} at launch. ${fmt(N)} runs, fixed seed. Team ranges: <span class="tag chk">pending</span>`;
 }
 function gtmSim(l, P) {
   const tot = P.yrs.reduce((a, b) => a + b, 0);
   if (!P.price || !P.mkt) { $('#sim-q').textContent = 'No price or volume for this line, so the simulators are not available.'; ['#sim-mc', '#sim-c', '#sim-g', '#sim-f'].forEach((x) => { $(x).innerHTML = ''; }); return; }
   const r = rng(20261215), N = 2000, out = [], E = econ(l, P); let hit = 0;
-  for (let i = 0; i < N; i++) { const f = {price: tri(r, 0.85, 1, 1.05), vol: tri(r, 0.7, 1, 1.2), share: 0.6 + r() * 0.8, cost: tri(r, 0.9, 1, 1.3)}; out.push(simProfit(P, f)); const n = E.net * f.price; if ((n - l.cost * f.cost) / n >= A.floor - 1e-9) hit++; }
+  for (let i = 0; i < N; i++) { const f = drawF(r, l, P) || {price: tri(r, 0.85, 1, 1.05), vol: tri(r, 0.7, 1, 1.2), share: 0.6 + r() * 0.8, cost: tri(r, 0.9, 1, 1.3)}; out.push(simProfit(P, f)); const n = E.net * f.price; if ((n - l.cost * f.cost) / n >= A.floor - 1e-9) hit++; }
   const p10 = qtl(out, 0.1), p50 = qtl(out, 0.5), p90 = qtl(out, 0.9), loss = out.filter((x) => x < 0).length;
-  $('#sim-q').innerHTML = `In ${fmt(N)} simulated launches the 3-year profit is <span class="ans">${usd(p10)}</span> to <span class="ans">${usd(p90)}</span> (P10 to P90), median ${usd(p50)}. Base case ${usd(tot)}. Chance of a loss: ${pct(loss, N)}%. Chance the margin after fees meets the ${Math.round(A.floor * 100)}% floor (team approved): ${pct(hit, N)}%.`;
+  $('#sim-q').innerHTML = `In ${fmt(N)} simulated launches the 3-year profit is <span class="ans">${usd(p10)}</span> to <span class="ans">${usd(p90)}</span> (P10 to P90), median ${usd(p50)}. Base case ${usd(tot)}. Chance of a loss: ${pct(loss, N)}%${loss === 0 ? ' (a simulated 0% is not certainty)' : ''}. Chance the margin after fees meets the ${Math.round(A.floor * 100)}% floor (team approved): ${pct(hit, N)}%.`;
   const lo = Math.min(...out), hi = Math.max(...out), nb = 24, bw = (hi - lo) / nb || 1, bins = Array(nb).fill(0); out.forEach((x) => { bins[Math.min(nb - 1, Math.floor((x - lo) / bw))]++; });
   const mb = Math.max(...bins), Wd = 440, Ht = 150, X = (v) => 10 + (v - lo) / ((hi - lo) || 1) * (Wd - 20);
   $('#sim-mc').innerHTML = `<svg viewBox="0 0 ${Wd} ${Ht + 22}" width="100%" role="img" aria-label="Distribution of 3-year profit">${bins.map((b, i) => `<rect x="${X(lo + i * bw) + 1}" y="${Ht - b / mb * (Ht - 10)}" width="${Math.max(1, (Wd - 20) / nb - 2)}" height="${b / mb * (Ht - 10)}" rx="2" fill="${lo + (i + 1) * bw <= 0 ? 'var(--grayl)' : 'var(--accm)'}" data-tip="${usd(lo + i * bw)} to ${usd(lo + (i + 1) * bw)}: ${pct(b, N)}% of runs"></rect>`).join('')}
@@ -1665,7 +1685,7 @@ function infoExtra() {
   const G = [['ANDA', 'Abbreviated New Drug Application: the FDA approval for a generic.'], ['Orange Book', 'FDA list of approved drugs and their holders.'], ['NDC', 'National Drug Code: the FDA code of one package.'], ['GPO', 'Group purchasing organization: negotiates contracts for hospitals.'], ['Margin after fees', '(net price after channel fees - base unit cost) / net price. The cutoff uses it.'], ['Landed margin', '(net price - supplier price - freight - inventory - risk) / net price.'], ['EOQ', 'Economic order quantity: the shipment size with the lowest total cost.'], ['P10, P50, P90', '10% of simulated results are below P10; half below P50; 90% below P90.'], ['Synthetic', 'A made-up value for private data no public source shows. Hatched tag.'], ['Pending', 'A value or link the team has not given yet.']];
   $('#i-gl').innerHTML = `<p class="note" style="margin:0 0 6px"><b>Claims rules</b> (team brief): every outreach message is a draft, pre-launch, until people and regulatory approve it. No supply commitments before capacity is verified. Not allowed: "award us before the next stock-out", "day-one stock in every distribution center", "we commit to safety stock", "now from a new US supplier". No patient ads, SMS or public paid social.</p><dl class="kv">${G.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`;
 }
-const OPEN = [["done", "Afton Scientific site", "Supply", "Confirmed: 2020 Avon Court, Charlottesville, VA (Virginia Governor news release, Oct 2024). Afton website blocks automated reads."], ["done", "Label dates", "Data", "Filled for 161 of 188 lines from the openFDA label API (newest label of the same drug and form). The sell sheet \"What it is\" line now shows."], ["open", "IV bag filling partner (holds all daptomycin bags)", "Client (AditusRx)", "No partner shows IV bag filling on public pages. Ask the client which partner, or another CDMO, fills IV bags. Meanwhile present a vial line that passes as the backup choice."], ["open", "Gentamicin and tobramycin overlap", "Customer, channel and B2B marketing role", "Answer the 4 channel-fit questions for both drugs in \"Add your data\". That replaces synthetic channel fit and narrows the score range."], ["open", "Unit cost a container (drives 76 to 91% margins)", "Client and partners", "Ask 2 partners for a budget price for a vial, a powder vial and an IV bag. Enter it in \"Add your data\"; the margin flag clears when the margin is below 80%."], ["open", "Monte Carlo and scenario ranges", "Prioritization and business case role", "Approve the stated ranges (price 85 to 105%, volume 70 to 120%, share 60 to 140%, cost 90 to 130%) or set new ones on page 0."], ["open", "Truck rate, order and pallet sizes, LTL rate", "Supply chain role", "Get one truckload and one LTL quote for the recommended route; enter them on page 0."], ["open", "Budget amounts, learning-loop frequency, dashboard name", "Team lead", "Decide in one team meeting. Recommendation: review the loop monthly, after the FDA Orange Book update."], ["open", "Partner capability, quotes, capacity, lead times", "Client (AditusRx)", "Send one request for information to the 4 partners with the top line, its format and the yearly units from page 4."], ["open", "Company name matches", "Competitor portfolio role", "Confirm or reject each match in \"Company matching review\" below (about 10 minutes)."], ["open", "Return loads after the last stop", "Supply chain role", "Ask the carrier for a backhaul near the last stop. Until then no return load is counted."], ["open", "Wholesaler hub locations", "Customer, channel and B2B marketing role", "Ask the Cencora, Cardinal Health and McKesson account teams which distribution center serves the recommended hospital group."], ["open", "45 lines with a price per claim", "Prioritization and business case role", "Keep them flagged; do not present them as top picks without a GPO contract price."], ["open", "Inpatient volume missing from CMS", "Customer, channel and B2B marketing role", "Ask a GPO (Vizient, Premier or HealthTrust) for purchase volume of the top 3 drugs; until then the CMS number is a floor."], ["open", "Competitor customer segments and channels", "Competitor portfolio role", "Ask the GPO and the reference hospital which suppliers they buy from."], ["open", "Routes, volume check, hospital list, label dates not in the daily run", "Data and integration role", "Rerun monthly by hand (scripts in engine/); they change slowly."]];
+const OPEN = [["done", "Afton Scientific site", "Supply", "Confirmed: 2020 Avon Court, Charlottesville, VA (Virginia Governor release, Oct 2024)."], ["done", "Label dates", "Data", "Filled for 161 of 188 lines from openFDA labels."], ["done", "Baxter as exact-format rival", "Competitor portfolio role", "Shown in the deep dive: NDA 213645, premixed frozen bag in the same 3 strengths (handoff, FDA review and label)."], ["done", "Singota for bags", "Supply", "Excluded for IV bags: its own FAQ excludes bag filling (handoff). Never selected for a bag route."], ["done", "Budget envelope and review cadence", "Team lead", "Proposed: $115k (GPO $40k, wholesaler $30k, awareness $20k, supply assurance $25k); weekly review; name \"AditusRx Launch Radar\". Team may edit."], ["done", "What-if values", "Business case role", "Loaded as \"Illustrative what-if\" mode on page 0: product cost ranges, 5% share, ranges 70/100/115% price, 60/100/140% volume, all-in truck $3.25 a mile. Official mode unchanged."], ["open", "IV bag filling partner", "Client (AditusRx) + procurement", "Ask which US site can make the exact frozen bag: qualified line, stability, capacity, cold chain, regulatory route, written quote. Fresenius Kabi is an outside lead only. Daptomycin stays Hold until then."], ["open", "Gentamicin and tobramycin channel and licensing", "Customer, channel and B2B marketing role", "Confirm exact NDCs; tobramycin 1.2 g is a pharmacy bulk package. Channel fit 1/3/5 and licensing 1/1/5 are scenario only; enter real answers in \"Add your data\"."], ["open", "Cost quotes", "Client and partners", "RFQ to 2 partners: exact presentation, 50k/100k/250k units, minimum batch, API in or out, validation cost, yield, lead time, Incoterms."], ["open", "Simulation ranges sign-off", "Prioritization and business case role", "Approve the what-if ranges before any are used in the official case."], ["open", "Frozen-lane carrier quote", "Supply chain role", "Ask a carrier for a frozen-lane quote, capacity, insurance and return-load availability; identify the warehouse that serves the target hospitals."], ["open", "Company name matches", "Competitor portfolio role", "Check legal entity, labeler, ANDA/NDA applicant and product ID for each peer; mark reviewed only after a named person signs off."], ["open", "Price per claim and outlier prices", "Prioritization and business case role", "Flagged \"price not validated\" on cards and page 4. Normalize price per container (payment per billing unit x billing units per container) before any validated margin."], ["open", "Hospital inpatient use and accounts", "Customer, channel and B2B marketing role", "CMS data is a partial demand proxy. Request purchase data from a GPO, hospital or wholesaler; hospital locations are leads only."], ["open", "Monthly refresh of routes, volume, hospitals, labels", "Data and integration role", "Rerun by hand monthly (scripts in engine/)."]];
 function renderInfo(full) {
   { const o = OPEN.filter((x) => x[0] === 'open').length; $('#i-open-q').innerHTML = `<span class="ans">${o}</span> open, ${OPEN.length - o} closed today. Each open item names the role that closes it and the recommended next step.`;
     $('#i-open').innerHTML = `<tr><th>Status</th><th>Item</th><th>Owner (role)</th><th>Recommended next step</th></tr>` + OPEN.map(([st, it, ow, rc]) => `<tr><td><span class="tag ${st === 'done' ? 'ok' : 'chk'}">${st}</span></td><td><b>${esc(it)}</b></td><td>${esc(ow)}</td><td>${esc(rc)}</td></tr>`).join(''); }
@@ -1705,6 +1725,18 @@ const PARTIAL = {assume: () => renderAssume(false), run: () => {}, find: () => r
 
 /* ---------------- events ---------------- */
 let raf = 0, lastTop = '';
+function modeUI() {
+  const m = $('#as-mode'); if (m) m.value = A.mode || 'official';
+  const n = $('#as-mode-n'); if (n) n.innerHTML = WIF() ? 'What-if uses the handoff values: product cost ranges (base), 5% share, 12-month ramp, $500k launch cost, all-in truck $3.25 a mile + stop and monitoring fees, label carton sizes. Switch back to compare.' : 'Official: public evidence and the team settings. The what-if mode loads the handoff demo values.';
+  let w = $('#wif-mark'); if (!w) { document.body.insertAdjacentHTML('afterbegin', '<div id="wif-mark" style="position:sticky;top:0;z-index:2000;background:var(--accl);color:var(--ink);text-align:center;font:600 12.5px Inter,sans-serif;padding:5px" hidden></div>'); w = $('#wif-mark'); }
+  w.hidden = !WIF(); w.textContent = 'Illustrative what-if: synthetic demo values from the team handoff. Not evidence, not a validated business case. Switch back on page 0.';
+}
+function setMode(m) {
+  if (m === A.mode) return;
+  if (m === 'whatif') { A.offSave = {share: A.share, ramp: A.ramp, fixed: A.fixed}; A.share = 5; A.ramp = 12; A.fixed = 500; }
+  else { const o = A.offSave || {}; A.share = o.share ?? A0.share; A.ramp = o.ramp ?? A0.ramp; A.fixed = o.fixed ?? A0.fixed; }
+  A.mode = m; saveA(); modeUI(); recalc(); go(ST.view, false);
+}
 function recalc() {
   cancelAnimationFrame(raf);
   raf = requestAnimationFrame(() => {
@@ -1714,6 +1746,7 @@ function recalc() {
 }
 document.addEventListener('input', (e) => {
   const t = e.target;
+  if (t.id === 'as-mode') { setMode(t.value); return; }
   if (t.dataset.a) { const k = t.dataset.a, it = ITEM[k]; setP(A, k, +t.value); saveA(); const row = t.closest('.sl'); row.querySelector('b').textContent = showV(+t.value, it[5]); row.classList.toggle('chg', Math.abs(+t.value - getP(A0, k)) > 1e-9); recalc(); }
   if (t.id === 'f-srch') { ST.f.q = t.value; renderFind(false); }
   if (t.id === 'i-sh-s') { ST.pg['i-sh'] = 0; infoTables(); }
