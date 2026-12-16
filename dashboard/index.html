@@ -13,7 +13,8 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#eef0f4,#0f1216);--card:light-dark(#ffffff,#181c22);--card2:light-dark(#f5f6f8,#20252c);--ink:light-dark(#121417,#eef1f5);--mute:light-dark(#646b76,#9aa3ae);--line:light-dark(#e6e8ec,#2a3038);
 --acc:light-dark(#2f8fe6,#5aa9f0);--accm:light-dark(#8cc0f2,#3b77b0);--accl:light-dark(#d7e9fb,#1d3550);--gray:light-dark(#c9ced6,#4a525d);--grayl:light-dark(#eceef2,#262b33);--dn:light-dark(#8a929d,#7c8590);
---red:light-dark(#d1170e,#ff6b63);--org:light-dark(#c77700,#f2a600);--r:22px;--ease:cubic-bezier(.2,.8,.2,1)}
+--red:light-dark(#d1170e,#ff6b63);
+--c-ds:light-dark(#009e73,#2fc79a);--c-pr:light-dark(#7b5bd6,#a48df0);--c-eg:light-dark(#cc79a7,#e39cc4);--c-li:light-dark(#b3b300,#d6d64a);--c-cf:light-dark(#8c564b,#c08a7e);--c-sc:light-dark(#56b4c9,#7fcbdc);--c-sh:light-dark(#4b4b8f,#9a9ae0);--c-x:light-dark(#6b7280,#9aa3ae);--org:light-dark(#c77700,#f2a600);--r:22px;--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
@@ -169,7 +170,15 @@ a.src{color:inherit;text-decoration:none;transition:box-shadow .2s}a.src:hover{b
 .route{display:grid;grid-template-columns:minmax(150px,36%) 1fr 100px;gap:10px;align-items:center;font-size:12.5px;margin:4px 0;padding:5px 8px;border-radius:10px;transition:background .3s}
 .route.best{background:var(--accl)}.route.cur{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .route .stackbar{margin:0;height:14px}.route b{text-align:right}.route small{display:block;color:var(--mute);font-size:11px}
-table.cmp td.bst{background:var(--accl);font-weight:600}table.cmp td.wst{color:var(--mute)}
+table.cmp td.bst{background:var(--accl);font-weight:700;box-shadow:inset 3px 0 0 var(--acc)}table.cmp td.bst::before{content:"\2605 best ";font-size:10.5px;font-weight:600;color:var(--acc)}table.cmp td.wst{color:var(--mute)}table.cmp td.wst::before{content:"\25BE ";font-size:10px}
+.cc{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:16px;padding:0 4px;border-radius:5px;font-size:9.5px;font-weight:700;letter-spacing:.02em;color:#fff;background:var(--c);vertical-align:1px;margin-right:5px}
+.wr{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--grayl);margin:2px 0 4px}.wr i{display:block;height:100%}
+.wrl{display:flex;flex-wrap:wrap;gap:3px 8px;font-size:11.5px;color:var(--mute)}
+.fsel{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.fsel label{display:grid;gap:3px;font-size:11.5px;color:var(--mute)}.fsel .chk2{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);padding-bottom:7px}
+.opp.hl,.heat tr.hl td{outline:2.5px solid var(--ink);outline-offset:-2px}.opp.hl{box-shadow:0 0 0 2px var(--ink)}.opp.hl .rk::after{content:" \25CF selected";font-weight:700}
+.selbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--card2);border-radius:12px;padding:8px 12px;margin-top:10px;font-size:13px}.selbar[hidden]{display:none}
+.heat td.cv{color:var(--ink)}.heat td.cv.lo{color:var(--mute)}
+.cfl{font-size:12px;margin:6px 0;padding:6px 8px;border-left:3px solid var(--org);background:var(--card2);border-radius:6px;line-height:1.4}
 .pc{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}.pc ul{margin:4px 0 0;padding-left:18px;font-size:13px}.pc li{margin:3px 0}
 .outr{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
 .wc{background:var(--card2);border-radius:14px;padding:14px;font-size:13px;display:flex;flex-direction:column;gap:4px}
@@ -252,13 +261,14 @@ table.cmp td.bst{background:var(--accl);font-weight:600}table.cmp td.wst{color:v
       <article class="card c12">
         <div class="hd"><h2>Which product lines are the best launch options?</h2></div>
         <p class="q" id="f-q"></p>
-        <div class="chips" style="align-items:center">
-          <span class="scopebox" id="f-scope"></span><span style="width:10px"></span><span class="chips" id="f-fmt"></span><span style="width:10px"></span>
-          <span class="chips" id="f-sh"></span><span style="width:10px"></span>
-          <button class="chip" id="f-pass" aria-pressed="true">Pass the cutoffs only</button>
+        <div class="fsel"><span class="scopebox" id="f-scope"></span>
+          <label>Format<select class="sel" id="f-fmt"></select></label>
+          <label>Demand reason<select class="sel" id="f-sh"></select></label>
+          <label>Shortage season<select class="sel" id="f-se"></select></label>
+          <label class="chk2"><input type="checkbox" id="f-pass" checked> Pass the cutoffs only</label>
           <input class="srch" id="f-srch" placeholder="Search a drug" aria-label="Search a drug" style="margin-left:auto">
         </div>
-        <div class="chips" id="f-se" style="margin-top:8px"></div>
+        <div class="selbar" id="selbar" hidden></div>
       </article>
       <div class="c12 top5" id="top5"></div>
       <article class="card c5">
@@ -358,15 +368,34 @@ const YR = 3.15576e10;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const D = {lines: [], groups: {}, ctx: {}, shortages: [], precedents: [], signals: [], radar: [], meta: {}, changes: null, rules: {}, result: {}, pk: null};
-const ST = {sc: {route: '', cls: ''}, view: 'run', ran: sessionStorage.getItem('radar.ran') === '1', line: '', f: {fmt: '', sh: '', pass: true, q: '', se: ''}, pg: {}, cmp: [], cmpFor: ''};
+const ST = {sel: '', sc: {route: '', cls: ''}, view: 'run', ran: sessionStorage.getItem('radar.ran') === '1', line: '', f: {fmt: '', sh: '', pass: true, q: '', se: ''}, pg: {}, cmp: [], cmpFor: ''};
 const CRIT = [['demand_stability', 'Demand stability'], ['price_signal', 'Price signal'], ['entry_gap', 'Entry gap'], ['licensing', 'Licensing'], ['channel_fit', 'Channel fit'], ['scale', 'Scale'], ['shortage_signal', 'Shortage signal']];
 const CN = Object.fromEntries(CRIT);
+const CC = {demand_stability: ['--c-ds', 'DS'], price_signal: ['--c-pr', 'PR'], entry_gap: ['--c-eg', 'EG'], licensing: ['--c-li', 'LI'], channel_fit: ['--c-cf', 'CF'], scale: ['--c-sc', 'SC'], shortage_signal: ['--c-sh', 'SH']};
+const ccol = (k) => `var(${(CC[k] || ['--c-x'])[0]})`, ccode = (k) => (CC[k] || [0, 'X' + (CRIT.findIndex((c) => c[0] === k) - 6)])[1];
+const cchip = (k) => `<span class="cc" style="--c:${ccol(k)}" aria-hidden="true">${ccode(k)}</span>`;
 /* scope (G7): route, class, formats from data/scope.json (config/scope.json); fallback to the engine rules */
 const SCP = () => D.scope || {default: {route: 'injectable', class: (D.rules.scope?.classes || [''])[0]}, routes: [{name: 'injectable', loaded: true, formats: D.rules.scope?.formats || []}], classes: (D.rules.scope?.classes || []).map((n) => ({name: n, loaded: true}))};
 const scR = () => SCP().routes.find((r) => r.name === ST.sc.route) || SCP().routes[0], scC = () => SCP().classes.find((c) => c.name === ST.sc.cls) || {name: ST.sc.cls, loaded: false};
 const scOn = () => !!(scR().loaded && scC().loaded), FMTS = () => scR().formats || [];
 const scTxt = () => `${ST.sc.cls.toLowerCase()}, ${ST.sc.route}: ${FMTS().join(', ') || 'formats not set'}`;
 const scMiss = () => `Data for ${!scC().loaded ? ST.sc.cls : ''}${!scC().loaded && !scR().loaded ? ', ' : ''}${!scR().loaded ? ST.sc.route + ' route' : ''} is not loaded. The daily run loads only ${SCP().classes.filter((c) => c.loaded).map((c) => c.name).join(', ')}, ${SCP().routes.filter((r) => r.loaded).map((r) => r.name).join(', ')}.`;
+/* F4: the criteria that gave the most points under the weights on page 0 */
+function whyRank(l) {
+  const t = CRIT.map(([k]) => [k, l.pts[k] || 0]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
+  return `<div><div class="wr" role="img" aria-label="Points by criterion">${t.map(([k, v]) => `<i style="width:${v}%;background:${ccol(k)}" data-tip="${esc(CN[k])}: ${v.toFixed(1)} points"></i>`).join('')}</div>
+    <div class="wrl">${t.slice(0, 3).map(([k, v]) => `<span>${cchip(k)}${esc(CN[k])} ${v.toFixed(0)}</span>`).join('')}</div></div>`;
+}
+/* F3: why the drug is short or wanted in the market, not only the shortage list */
+function reasons(l) {
+  const r = [], sh = l.shortage_signal_value || '', so = seasonOf(l), g = grp(l), gr = growth(ctx(l));
+  if (/FDA/.test(sh)) r.push(['fda', 'FDA shortage list']); if (/ASHP/.test(sh)) r.push(['ashp', 'ASHP shortage list']);
+  if (so && so.hot) r.push(['season', `seasonal peak ${MN[so.peak]}`]);
+  if (/discontinu/i.test(g.supply_detail || '') || /company leaving/.test(l.check_flags || '')) r.push(['exit', 'a holder is leaving']);
+  if (gr > 0.02) r.push(['growth', `claims growing ${Math.round(gr * 100)}% a year`]);
+  return r;
+}
+const RSN = [['', 'Any reason'], ['list', 'On a shortage list'], ['fda', 'FDA shortage list'], ['ashp', 'ASHP shortage list'], ['season', 'Seasonal peak soon'], ['exit', 'A holder is leaving'], ['growth', 'Claims growing'], ['none', 'No demand reason']];
 const peakTxt = (l) => { const so = seasonOf(l); if (so) return MN[so.peak] + (so.hot ? ' (soon)' : ''); const a = D.season[l.molecule], n = a ? a.reduce((x, y) => x + y, 0) : 0; return n ? `too few FDA postings (${n})` : 'no FDA postings'; };
 const SUP = {A: {name: 'Supplier A', where: 'US contract manufacturer, New Jersey', f: 0.8, lead: 120, ot: 88, moq: 20000},
   B: {name: 'Supplier B', where: 'US contract manufacturer, North Carolina', f: 1.25, lead: 75, ot: 95, moq: 10000},
@@ -417,8 +446,8 @@ function slider(p) {
   const [k, label, min, max, step, u] = ITEM[p], v = getP(A, k), ch = Math.abs(v - getP(A0, k)) > 1e-9;
   return `<label class="sl${ch ? ' chg' : ''}" data-row="${esc(k)}"><span>${esc(label)}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-a="${esc(k)}" aria-label="${esc(label)}"><b>${showV(v, u)}</b></label>`;
 }
-const changed = () => Object.keys(ITEM).filter((k) => Math.abs(getP(A, k) - getP(A0, k)) > 1e-9).length + (A.sup !== A0.sup) + (A.car !== A0.car);
-function loadA() { A = JSON.parse(JSON.stringify(A0)); try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s) Object.keys(ITEM).concat(['sup', 'car', 'camp']).forEach((k) => { const v = getP(s, k); if (v != null) setP(A, k, v); }); } catch (e) { /* keep defaults */ } }
+const changed = () => Object.keys(ITEM).filter((k) => Math.abs(getP(A, k) - getP(A0, k)) > 1e-9).length + (A.sup !== A0.sup) + (A.car !== A0.car) + (A.extra || []).length;
+function loadA() { A = JSON.parse(JSON.stringify(A0)); try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s) { Object.keys(ITEM).concat(['sup', 'car', 'camp']).forEach((k) => { const v = getP(s, k); if (v != null) setP(A, k, v); }); A.extra = Array.isArray(s.extra) ? s.extra.filter((x) => x && /^x_/.test(x.k) && x.n).map((x) => ({k: String(x.k), n: String(x.n).slice(0, 40), w: Math.max(1, Math.min(40, +x.w || 1))})) : []; } } catch (e) { /* keep defaults */ } }
 const saveA = () => { try { localStorage.setItem(LS, JSON.stringify(A)); } catch (e) { /* private mode */ } };
 
 /* ---------------- scoring (same rules as engine/decision.py, with the assumptions) ---------------- */
@@ -445,6 +474,7 @@ function rescore() {
       const q1 = +((/first route (\d)/.exec(l.channel_fit_source) || [0, 3])[1]), q3 = +((/care setting (\d)/.exec(l.channel_fit_source) || [0, 3])[1]);
       s.channel_fit = Math.round((q1 + A.q2 + q3) / 3 * 100) / 100; syn.channel_fit = 1;
     } else s.channel_fit = fnum(l.channel_fit_score);
+    (A.extra || []).forEach((x) => { const v = ((U.critv || {})[x.k] || {})[l.line_id]; s[x.k] = v == null ? null : +v; if (v != null) ud[x.k] = 1; });
     let pts = 0, miss = 0, kw = 0; l.pts = {};
     CRIT.forEach(([k]) => { const w = W[k] || 0; if (s[k] == null) { miss += w; l.pts[k] = null; } else { pts += w * s[k] / 5; kw += w; l.pts[k] = w * s[k] / 5 / WT * 100; } });
     l.s = s; l.syn = syn; l.cov = kw / WT; l.lo = Math.round((pts + miss / 5) / WT * 1000) / 10; l.hi = Math.round((pts + miss) / WT * 1000) / 10; l.sc = l.lo;
@@ -533,6 +563,17 @@ function why(k) {
   if (k === 'q2') { const q = ((n.channel_rubric || {}).questions || [])[1]; return `<small class="why">${q ? `Rubric (p. 3): 5 = ${esc(q['5'])} 3 = ${esc(q['3'])} 1 = ${esc(q['1'])}` : need}</small>`; }
   return `<small class="why">${need}</small>`;
 }
+/* A3: user criteria. Stored in this browser with the assumptions. A line with no score for it counts as missing (low end), like any missing value. */
+function addCritForm() {
+  const ex = (A.extra || []);
+  return `<div class="band"><b>Add a criterion</b> (a what-if in this browser; the official run does not change). Each line counts as missing until you give it a score in "Add your data".
+    <div class="fsel" style="margin-top:6px"><label>Name<input class="sel" id="xc-n" maxlength="40" placeholder="for example: Partner readiness"></label><label>Weight (points)<input class="sel" id="xc-w" type="number" min="1" max="40" value="10" style="width:80px"></label><button class="btn ghost" id="xc-add">Add</button></div>
+    ${ex.length ? '<ul style="margin:8px 0 0;padding-left:18px">' + ex.map((x, i) => `<li>${cchip(x.k)}${esc(x.n)}: ${x.w} points <button class="linkb" data-xdel="${i}">Remove</button></li>`).join('') + '</ul>' : ''}</div>`;
+}
+function syncExtra() {
+  CRIT.splice(7); (A.extra || []).forEach((x) => { CRIT.push([x.k, x.n]); CN[x.k] = x.n; A.w[x.k] = x.w; });
+  Object.keys(A.w).forEach((k) => { if (!CRIT.some((c) => c[0] === k)) delete A.w[k]; });
+}
 /* 0 assumptions */
 const shortL = (t) => t.replace(/ \(.*\)/, '');
 function secSum(s) {
@@ -541,7 +582,8 @@ function secSum(s) {
   return `${it.length <= 3 ? it.length + ' values' : (w ? 'Top 3' : 'First 3') + ' of ' + it.length}${nc ? `, ${nc} changed` : ''}: ` + top.map((x) => `${shortL(x.i[1])} ${showV(x.v, x.i[5])}`).join('; ') + '. Click to open.';
 }
 function renderAssume(full) {
-  if (full) $('#as-secs').innerHTML = SPEC.map((s, si) => `<details class="card c6 asec"><summary><div class="hd"><h2>${esc(s.sec)}</h2><span class="tag ${s.tag === 'syn' ? 'syn' : s.tag === 'team' ? 'team' : ''}">${esc(s.tagT)}</span><span class="chev" aria-hidden="true">&#9656;</span></div><p class="note sum" data-sum="${si}"></p></summary><p class="q">${esc(s.note)}${s.sec === 'Score weights' && NT().caveat ? ' ' + esc(NT().caveat) : ''}</p>${s.items.map((i) => slider(i[0]) + why(i[0])).join('')}${s.sec === 'Score weights' ? '<p class="note" id="as-wsum"></p>' : ''}${/^Score bands/.test(s.sec) ? bandHtml('scale', 'Scale') + bandHtml('channel_fit', 'Channel fit') : ''}</details>`).join('') +
+  if (full) $('#as-secs').innerHTML = SPEC.map((s, si) => `<details class="card c6 asec"><summary><div class="hd"><h2>${esc(s.sec)}</h2><span class="tag ${s.tag === 'syn' ? 'syn' : s.tag === 'team' ? 'team' : ''}">${esc(s.tagT)}</span><span class="chev" aria-hidden="true">&#9656;</span></div><p class="note sum" data-sum="${si}"></p></summary><p class="q">${esc(s.note)}${s.sec === 'Score weights' && NT().caveat ? ' ' + esc(NT().caveat) : ''}</p>${s.items.map((i) => (/^w\./.test(i[0]) ? slider(i[0]).replace('<span>', `<span>${cchip(i[0].slice(2))}`) : slider(i[0])) + why(i[0])).join('')}${s.sec === 'Score weights' ? addCritForm() : ''}${s.sec === 'Score weights' ? '<p class="note" id="as-wsum"></p>' : ''}${/^Score bands/.test(s.sec) ? bandHtml('scale', 'Scale') + bandHtml('channel_fit', 'Channel fit') : ''}</details>`).join('') +
+    `<article class="card c12"><div class="hd"><h2>Synthetic and assumed inputs</h2><span class="tag syn">Synthetic</span></div><p class="q">Values no public source gives. They never count as real data.</p><div id="as-syn"></div></article>` +
     `<article class="card c12"><div class="hd"><h2>Fixed by the case (not adjustable)</h2></div><ul class="fixed note" style="margin:0;padding-left:18px">
       <li>Scope: ${esc(scTxt())}; generic path only. Change the class or route on page 2.</li>
       <li>Cutoffs: a generic path is open; no DEA Schedule II quota or radioactive materials license.</li>
@@ -549,6 +591,18 @@ function renderAssume(full) {
       <li>A missing value scores 1 (the low end); the range shows the score if it scored 5. <span class="tag chk">team to decide</span> ${esc(NT().missing_data?.team || '')}</li>
       <li>Clear lead (dominance): the top line's low end must be above number 2's high end. <span class="tag chk">${esc(NT().cutoffs?.clear_lead?.status || 'pending team value')}</span></li>
       <li>Channel fit rubric (team file p. 3): ${esc(NT().channel_rubric?.rule || '')} ${esc(NT().channel_rubric?.limit || '')}</li></ul></article>`;
+  if ($('#as-syn')) { const L = D.lines, nSyn = L.filter((l) => /^SYNTHETIC/.test(l.channel_fit_source || '')).length, nLic = L.filter((l) => l.syn.licensing).length;
+    $('#as-syn').innerHTML = `<table class="t"><tr><th>Input</th><th>Value now</th><th>Used in</th><th>Status</th></tr>` + [
+      ['Unit cost a container', `vial $${A.cost.vial}, powder vial $${A.cost['powder vial']}, IV bag $${A.cost['IV bag']}`, 'margin after fees, cutoff, go to market', 'syn', 'Synthetic'],
+      ['Channel fees and Medicaid rebate', `GPO ${(A.gpo * 100).toFixed(1)}%, wholesaler ${(A.whl * 100).toFixed(1)}%, returns ${(A.ret * 100).toFixed(1)}%, rebate ${(A.reb * 100).toFixed(0)}% on ${(A.mshare * 100).toFixed(0)}% of units`, 'all margins', 'team', 'Team assumption'],
+      ['Licensing openness', `holders that left the drug: 5 at ${A.licMany}+, 3 at ${A.licSome}+`, `licensing score (${nLic} lines)`, 'syn', 'Synthetic proxy'],
+      ['Channel fit answers', `question 2 = ${A.q2}; questions 1 and 3 from public signals`, `channel fit score (${nSyn} of ${L.length} lines)`, 'syn', 'Synthetic'],
+      ['Suppliers A, B, C and carriers', 'US states only; cost factor, lead time, on-time rate', 'go to market, landed margin', 'syn', 'Synthetic'],
+      ['Price, share and ramp at launch', `price ${A.price}%, share ${A.share ? A.share + '%' : 'even split with rivals'}, ${A.ramp} months to full share`, 'go to market', 'team', 'Assumption'],
+      ['Launch and promotion costs', `$${fmt(A.fixed * 1000)} fixed; campaign costs`, 'breakeven, profit', 'syn', 'Synthetic'],
+      ['Margin floor', `${Math.round(A.floor * 100)}%`, 'cutoff', 'chk', 'Pending team value'],
+      ['Clear lead (dominance)', 'top low end above number 2 high end', 'recommendation', 'chk', 'Pending team value']]
+      .map(([a, b, c, t, n]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td><td>${esc(c)}</td><td><span class="tag ${t}">${esc(n)}</span></td></tr>`).join('') + '</table>'; }
   document.querySelectorAll('[data-sum]').forEach((el) => { el.textContent = secSum(SPEC[+el.dataset.sum]); });
   const ws = Object.values(A.w).reduce((a, b) => a + b, 0), t = D.lines[0];
   if ($('#as-wsum')) $('#as-wsum').textContent = `Total ${ws} points, scaled to 100.`;
@@ -621,26 +675,35 @@ function filtered() {
   const f = ST.f, q = f.q.trim().toUpperCase();
   if (!scOn()) return [];
   return D.lines.filter((l) => seasonOk(l) && (!f.fmt || l.format === f.fmt) && (!f.pass || l.ok) && (!q || l.molecule.includes(q)) &&
-    (!f.sh || (f.sh === 'any' ? l.shortage_signal_value !== 'neither' : f.sh === 'FDA' ? /FDA/.test(l.shortage_signal_value) : f.sh === 'ASHP' ? /ASHP/.test(l.shortage_signal_value) : l.shortage_signal_value === 'neither')));
+    (!f.sh || ((k) => { const r = reasons(l).map((x) => x[0]); return k === 'none' ? !r.length : k === 'list' ? r.includes('fda') || r.includes('ashp') : r.includes(k); })(f.sh)));
+}
+function selLine(id) { ST.sel = ST.sel === id ? '' : id; renderFind(false); }
+function selBar(L, F, T) {
+  const l = ST.sel && LBY()[ST.sel], el = $('#selbar'); if (!l) { el.hidden = true; return; }
+  const ti = T.indexOf(l), steps = [['in scope', L.includes(l)], [l.ok ? 'passes the cutoffs' : 'fails: ' + l.fails.map((x) => CUT[x] || x).join(', '), l.ok], ['matches your filters', F.includes(l)], [ti >= 0 ? `top 5, #${ti + 1}` : 'not in the top 5', ti >= 0]];
+  el.hidden = false;
+  el.innerHTML = `<b>Selected: ${esc(lineName(l))} ${esc(lineSub(l))}</b><span>${steps.map(([t, ok]) => `${ok ? '&#10003;' : '&#10007;'} ${esc(t)}`).join(' &middot; ')}</span><span style="margin-left:auto;display:flex;gap:10px"><button class="linkb" data-open="${esc(l.line_id)}">Open deep dive &rarr;</button><button class="linkb" id="sel-x">Clear</button></span>`;
 }
 function renderFind(full) {
   if (full) {
     const o = (a, v) => a.map((x) => `<option value="${esc(x.name)}"${x.name === v ? ' selected' : ''}>${esc(x.name)}${x.loaded ? '' : ' (data not loaded)'}</option>`).join('');
     $('#f-scope').innerHTML = `<span class="note" style="margin:0">Scope:</span><select class="sel" id="sc-cls" aria-label="Therapeutic class">${o(SCP().classes, ST.sc.cls)}</select><select class="sel" id="sc-route" aria-label="Route of administration">${o(SCP().routes, ST.sc.route)}</select>`;
-    $('#f-fmt').innerHTML = [['', 'All formats'], ...FMTS().map((x) => [x, x[0].toUpperCase() + x.slice(1)])].map(([k, n]) => `<button class="chip" data-ff="${k}" aria-pressed="${ST.f.fmt === k}">${n}</button>`).join('');
-    $('#f-sh').innerHTML = [['', 'Any shortage status'], ['any', 'On a shortage list'], ['FDA', 'FDA list'], ['none', 'No shortage']].map(([k, n]) => `<button class="chip" data-fs="${k}" aria-pressed="${ST.f.sh === k}">${n}</button>`).join('');
+    const op = (a, v) => a.map(([k, n]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    $('#f-fmt').innerHTML = op([['', 'All formats'], ...FMTS().map((x) => [x, x[0].toUpperCase() + x.slice(1)])], ST.f.fmt);
+    $('#f-sh').innerHTML = op(RSN, ST.f.sh);
     const nx = NEXT3();
-    $('#f-se').innerHTML = `<span class="note" style="margin:0 4px 0 0">Shortage season:</span>` + [['', 'Any'], ['next', `Peak in the next 3 months (${MN[nx[0]]} to ${MN[nx[2]]})`], ['q0', 'Peak Jan to Mar'], ['q1', 'Apr to Jun'], ['q2', 'Jul to Sep'], ['q3', 'Oct to Dec'], ['none', 'No pattern']].map(([k, n]) => `<button class="chip" data-fse="${k}" aria-pressed="${ST.f.se === k}">${n}</button>`).join('');
-    $('#f-pass').setAttribute('aria-pressed', ST.f.pass); $('#f-srch').value = ST.f.q;
+    $('#f-se').innerHTML = op([['', 'Any'], ['next', `Peak in the next 3 months (${MN[nx[0]]} to ${MN[nx[2]]})`], ['q0', 'Peak Jan to Mar'], ['q1', 'Peak Apr to Jun'], ['q2', 'Peak Jul to Sep'], ['q3', 'Peak Oct to Dec'], ['none', 'No pattern']], ST.f.se);
+    $('#f-pass').checked = ST.f.pass; $('#f-srch').value = ST.f.q;
   }
   const F = filtered(), T = F.slice(0, 5), L = scOn() ? D.lines : [], ok = L.filter((l) => l.ok);
   const onSh = T.filter((l) => l.shortage_signal_value !== 'neither').length, mg = T.filter((l) => l.mg != null).map((l) => l.mg);
   $('#f-q').innerHTML = T.length ? `Out of <span class="ans">${L.length}</span> product lines (${esc(scTxt())}), <span class="ans">${F.length}</span> match the filters. The leader is <span class="ans">${esc(lineName(T[0]))} ${esc(lineSub(T[0]))}</span> at ${T[0].sc} points${T[1] ? `, ${(T[0].sc - T[1].sc).toFixed(1)} ahead of number 2` : ''}. ${onSh} of the top ${T.length} are on a shortage list${mg.length ? `; median margin ${Math.round(qtl(mg, 0.5) * 100)}%` : ''}. ${T.filter((l) => seasonOf(l)?.hot).length} have their shortage peak in the next 3 months. Click a line for its deep dive.` : scOn() ? 'No line matches these filters.' : '';
   flip($('#top5'), '.opp', () => {
-    $('#top5').innerHTML = T.map((l, i) => `<button class="opp" data-k="${esc(l.line_id)}" data-line="${esc(l.line_id)}" style="--i:${i}"><span class="rk">#${i + 1}${l.rk !== i + 1 ? ` (overall #${l.rk})` : ''}</span>
+    $('#top5').innerHTML = T.map((l, i) => `<button class="opp${ST.sel === l.line_id ? ' hl' : ''}" data-k="${esc(l.line_id)}" data-line="${esc(l.line_id)}" style="--i:${i}"><span class="rk">#${i + 1}${l.rk !== i + 1 ? ` (overall #${l.rk})` : ''}</span>
       <div style="display:flex;gap:12px;align-items:center">${ring(l.sc, 64, l.ok ? 'var(--acc)' : 'var(--gray)')}<h3>${esc(lineName(l))}<small>${esc(lineSub(l))}</small></h3></div>
-      <dl><dt>Shortage</dt><dd>${esc(l.shortage_signal_value === 'neither' ? 'none' : l.shortage_signal_value)}</dd><dt>Rivals</dt><dd>${esc(l.entry_gap_value)}</dd><dt>Margin after fees</dt><dd title="(net price after channel fees minus unit cost) / net price, before logistics">${l.mg == null ? 'no price' : Math.round(l.mg * 100) + '%'}</dd><dt>Shortage peak</dt><dd>${peakTxt(l)}</dd><dt>Data</dt><dd>${Math.round(l.cov * 100)}%</dd></dl>
-      <span class="go">Deep dive &rarr;</span></button>`).join('') || (scOn() ? '<p class="note">No line matches these filters.</p>' : `<p class="nodata">${esc(scMiss())}</p>`);
+      ${whyRank(l)}
+      <dl><dt>Demand reason</dt><dd>${esc(reasons(l).map((x) => x[1]).join(', ') || 'none found')}</dd><dt>Rivals</dt><dd>${esc(l.entry_gap_value)}</dd><dt>Margin after fees</dt><dd title="(net price after channel fees minus unit cost) / net price, before logistics">${l.mg == null ? 'no price' : Math.round(l.mg * 100) + '%'}</dd><dt>Data</dt><dd>${Math.round(l.cov * 100)}%</dd></dl>
+      <span class="go" data-open="${esc(l.line_id)}" role="link">Deep dive &rarr;</span></button>`).join('') || (scOn() ? '<p class="note">No line matches these filters.</p>' : `<p class="nodata">${esc(scMiss())}</p>`);
   });
   // funnel
   const fn = [['In scope', L.length, scTxt()], ['Pass the cutoffs', ok.length, 'margin, coverage, generic path, permits'], ['Match your filters', F.length, 'format, shortage, search'], ['Top 5', T.length, 'shown above']];
@@ -649,21 +712,33 @@ function renderFind(full) {
   $('#fun').innerHTML = fn.map(([n, v, d], i) => `<div class="hb"><span>${n}<small>${d}</small></span><i style="height:22px;border-radius:7px"><u style="width:${pct(v, L.length)}%;background:${i === 3 ? 'var(--acc)' : i === 0 ? 'var(--gray)' : 'var(--accm)'};border-radius:7px"></u></i><b>${v}</b></div>`).join('');
   // heat
   const cr = CRIT.slice().sort((a, b) => (A.w[b[0]] || 0) - (A.w[a[0]] || 0));
-  $('#heat').innerHTML = `<tr><th>Line</th>${cr.map(([k, n]) => `<th>${esc(n)}<br><span style="font-weight:400">${A.w[k]} pts</span></th>`).join('')}<th>Score</th></tr>` +
-    T.map((l, i) => `<tr><td data-line="${esc(l.line_id)}">${i + 1}. ${esc(lineName(l))} <span style="color:var(--mute);font-weight:400">${esc(l.format)}</span></td>${cr.map(([k, n]) => { const s = l.s[k]; const c = s == null ? 'h0' : s >= 4.5 ? 'h5' : s >= 2.5 ? 'h3' : 'h1';
-      return `<td class="${c}${l.syn[k] ? ' hs' : ''}" data-tip="${esc(n)}: ${s == null ? 'no data' : s + ' of 5'}${l.syn[k] ? ' (synthetic input)' : ''}">${s == null ? '-' : +(+s).toFixed(1)}</td>`; }).join('')}<td style="font-weight:700">${l.sc}</td></tr>`).join('');
+  $('#heat').innerHTML = `<tr><th>Line</th>${cr.map(([k, n]) => `<th>${cchip(k)}<br>${esc(n)}<br><span style="font-weight:400">${A.w[k]} pts</span></th>`).join('')}<th>Score</th></tr>` +
+    T.map((l, i) => `<tr data-line="${esc(l.line_id)}" class="${ST.sel === l.line_id ? 'hl' : ''}" style="cursor:pointer"><td>${i + 1}. ${esc(lineName(l))} <span style="color:var(--mute);font-weight:400">${esc(l.format)}</span></td>${cr.map(([k, n]) => { const s = l.s[k];
+      return s == null ? `<td class="h0" data-tip="${esc(n)}: no data">-</td>` : `<td class="cv${s < 2.5 ? ' lo' : ''}${l.syn[k] ? ' hs' : ''}" style="background:color-mix(in srgb, ${ccol(k)} ${Math.round(12 + s / 5 * 58)}%, transparent)" data-tip="${esc(n)}: ${s} of 5${l.syn[k] ? ' (synthetic input)' : ''}">${+(+s).toFixed(1)}</td>`; }).join('')}<td style="font-weight:700">${l.sc}</td></tr>`).join('');
   // strip
   const W = 1000, RH = 46, fm = FMTS(), sc = F.length ? F : L.length ? L : [{sc: 0}], lo = Math.floor(Math.min(...sc.map((l) => l.sc)) / 10) * 10, hi = Math.min(100, Math.ceil(Math.max(...sc.map((l) => l.sc)) / 10) * 10 || 100);
   const X = (v) => 110 + (v - lo) / ((hi - lo) || 1) * (W - 130), top = new Set(T.map((l) => l.line_id));
   const best = fm.map((f) => [f, F.filter((l) => l.format === f)]).filter(([, a]) => a.length).map(([f, a]) => `${f} ${a.length}`).join(', ');
-  $('#strip-q').innerHTML = `Each dot is one product line in your filter (${best || 'none'}). Blue = top 5, gray = the rest, hollow = fails a cutoff. Hover for the name, click to open.`;
+  $('#strip-q').innerHTML = `Each dot is one product line in your filter (${best || 'none'}). Large blue = top 5, gray = the rest, hollow = fails a cutoff, ringed = selected. Click a dot, a card or a table row to select it everywhere; double-click or "Open deep dive" opens it.`;
+  selBar(L, F, T);
   $('#strip').innerHTML = `<svg class="strip" viewBox="0 0 ${W} ${RH * 3 + 40}" width="100%" role="img" aria-label="Scores by format">${fm.map((f, r) => `<text x="0" y="${r * RH + 28}" class="lb">${f}</text><line x1="110" x2="${W - 20}" y1="${r * RH + 24}" y2="${r * RH + 24}" stroke="var(--line)"/>`).join('')}
     ${[lo, (lo + hi) / 2, hi].map((v) => `<text x="${X(v)}" y="${RH * 3 + 22}" text-anchor="middle">${v}</text>`).join('')}
     ${L.filter((l) => F.includes(l)).sort((a, b) => top.has(a.line_id) - top.has(b.line_id)).map((l) => { const r = fm.indexOf(l.format), t = top.has(l.line_id), y = r * RH + 24 + ((hashS(l.line_id) % 13) - 6);
-      return `<circle cx="${X(l.sc)}" cy="${y}" r="${t ? 8 : 5}" fill="${t ? 'var(--acc)' : l.ok ? 'var(--gray)' : 'none'}" stroke="${t ? 'var(--card)' : l.ok ? 'none' : 'var(--gray)'}" stroke-width="${t ? 2 : 1.5}" data-line="${esc(l.line_id)}" data-tip="${esc(lineName(l) + ' ' + lineSub(l))}: ${l.sc} points${l.ok ? '' : ' (fails: ' + l.fails.map((x) => CUT[x] || x).join(', ') + ')'}" style="cursor:pointer"/>`; }).join('')}
+      const hs = ST.sel === l.line_id;
+      return `<circle cx="${X(l.sc)}" cy="${y}" r="${hs ? 10 : t ? 8 : 5}" fill="${t ? 'var(--acc)' : l.ok ? 'var(--gray)' : 'none'}" stroke="${hs ? 'var(--ink)' : t ? 'var(--card)' : l.ok ? 'none' : 'var(--gray)'}" stroke-width="${hs ? 3 : t ? 2 : 1.5}" data-line="${esc(l.line_id)}" data-tip="${esc(lineName(l) + ' ' + lineSub(l))}: ${l.sc} points${l.ok ? '' : ' (fails: ' + l.fails.map((x) => CUT[x] || x).join(', ') + ')'}" style="cursor:pointer"/>`; }).join('')}
     <text x="${X(hi)}" y="${RH * 3 + 34}" text-anchor="middle">points</text></svg>`;
 }
 
+function conflictTxt(f, l) {
+  const g = grp(l);
+  if (/disagree on a holder/.test(f)) return `Orange Book vs FDA NDC Directory. ${g.holder_conflict ? g.holder_conflict.replace(/^conflict: /, '').replace('DISCN in Orange Book, active NDC listing:', 'Orange Book marks these applications discontinued (DISCN), but the NDC Directory still lists an active package:') : 'Detail not in the data.'} Check: is the listing stale or was the product moved to another application?`;
+  if (/per claim/.test(f)) return 'CMS Medicaid paid amount is per claim, not per container: a claim can hold more than one container. Check the package size before using the price.';
+  if (/ASHP entry not revised/.test(f)) return `ASHP entry date vs today: the ASHP record was not revised in the last 90 days. Check the ASHP page for the current status.`;
+  if (/price outlier/.test(f)) return 'CMS flags this drug as a price outlier in its own data. Check the paid amount against another price source.';
+  if (/FDA list but not on the ASHP/.test(f)) return 'FDA shortage list vs ASHP current shortages: FDA lists it, ASHP does not. Check both pages on the same day.';
+  return 'Check the source records.';
+}
+const compOf = (h) => { const u = String(h).toUpperCase().replace(/[.,()]/g, ' ').replace(/\s+/g, ' ').trim(); return (D.comp?.companies || []).find((x) => (x.aliases || []).some((a) => u === a || u.startsWith(a + ' '))); };
 /* client peers (D4): data/competitors.json; class for this line, never all marked as direct rivals */
 function peerClass(x, l) { return x.lines.includes(l.line_id) ? ['exact product overlap', 'holds this line'] : (x.labels_scored_drugs || []).includes(l.molecule) ? ['product overlap (labeler)', 'sells this drug as a labeler; format and strength not checked'] : x.generic_packages ? ['channel overlap', 'other generic injectables in the FDA data, not this drug'] : ['business model or manufacturing role', x.in_data ? 'only brand packages in the FDA data' : 'not in our FDA data']; }
 function peersHtml(l) {
@@ -726,7 +801,7 @@ function renderDrug(full) {
   const strong = cr.filter(([k]) => l.s[k] === 5).map(([, n]) => n), weak = cr.filter(([k]) => l.s[k] != null && l.s[k] < 2.5).map(([, n]) => n);
   $('#dd-cr-q').innerHTML = `Strong: <span class="ans">${esc(strong.join(', ') || 'none')}</span>. Weak: <span class="ans">${esc(weak.join(', ') || 'none')}</span>. Bar length = the criterion's weight; fill = points earned.`;
   $('#dd-cr').innerHTML = cr.map(([k, n]) => { const w = (W[k] || 0) / WT * 100, p = l.pts[k];
-    return `<div class="crit"><span>${esc(n)}</span><div class="tr" style="width:${w / mxw * 100}%"><u class="${l.syn[k] ? 'hatch' : ''}" style="width:${p == null ? 0 : p / w * 100}%;background:var(--acc)"></u></div><b>${p == null ? '-' : p.toFixed(1)} / ${w.toFixed(0)}</b><small data-tip="${esc(l[k + '_source'] || '')}">${esc(valTxt(l, k))}${l.syn[k] ? ' · synthetic' : ''}${l.ud[k] ? ' · your data' : ''} · ${esc(String(l[k + '_source'] || '').split(/[.(;]/)[0].slice(0, 70))}${l[k + '_date'] ? ' · ' + esc(l[k + '_date']) : ''}<span class="srcl">Sources: ${critSrc(k, false)}</span>${k === 'channel_fit' && chScenario(l) != null ? `<span class="srcl">Rubric scenario (team p. 3: shortage alone max 3, unknown volume blank): ${chScenario(l).toFixed(2)} / 5, ${(chScenario(l) * (W[k] || 0) / WT * 100 / 5).toFixed(1)} of ${((W[k] || 0) / WT * 100).toFixed(0)} points. Not used in the score.</span>` : ''}</small></div>`; }).join('');
+    return `<div class="crit"><span>${cchip(k)}${esc(n)}</span><div class="tr" style="width:${w / mxw * 100}%"><u class="${l.syn[k] ? 'hatch' : ''}" style="width:${p == null ? 0 : p / w * 100}%;background:${ccol(k)}"></u></div><b>${p == null ? '-' : p.toFixed(1)} / ${w.toFixed(0)}</b><small data-tip="${esc(l[k + '_source'] || '')}">${esc(valTxt(l, k))}${l.syn[k] ? ' · synthetic' : ''}${l.ud[k] ? ' · your data' : ''} · ${esc(String(l[k + '_source'] || '').split(/[.(;]/)[0].slice(0, 70))}${l[k + '_date'] ? ' · ' + esc(l[k + '_date']) : ''}<span class="srcl">Sources: ${critSrc(k, false)}</span>${k === 'channel_fit' && chScenario(l) != null ? `<span class="srcl">Rubric scenario (team p. 3: shortage alone max 3, unknown volume blank): ${chScenario(l).toFixed(2)} / 5, ${(chScenario(l) * (W[k] || 0) / WT * 100 / 5).toFixed(1)} of ${((W[k] || 0) / WT * 100).toFixed(0)} points. Not used in the score.</span>` : ''}</small></div>`; }).join('');
   // waterfall
   const p = l.price;
   if (p) {
@@ -753,15 +828,16 @@ function renderDrug(full) {
   // competition
   const hs = String(l.generic_holders || '').split(';').map((x) => x.trim()).filter(Boolean), nd = (/^(\d+) ANDA/.exec(l.licensing_source || '') || [])[1];
   const prec = D.precedents.filter((x) => x.molecule === l.molecule && x.dosage_form_group === l.dosage_form_group), yte = prec.map((x) => +x.years_to_entry).filter((x) => x > 0);
-  $('#dd-cp-q').innerHTML = `<span class="ans">${hs.length}</span> active generic holders${nd ? `; <span class="ans">${nd}</span> holders left the drug (possible license partners)` : ''}.`;
-  $('#dd-cp').innerHTML = hs.map((h) => `<div class="hb"><span>${esc(tc(h))}</span><i><u style="width:100%;background:var(--gray)"></u></i><b>active</b></div>`).join('') +
+  const lv = ['low', 'medium', 'high'], base = hs.length >= 5 ? 2 : hs.length <= 2 ? 0 : 1, short = /FDA|ASHP/.test(l.shortage_signal_value || ''), inten = lv[Math.max(0, base - (short ? 1 : 0))];
+  $('#dd-cp-q').innerHTML = `Competitive intensity: <span class="ans">${inten}</span> <span class="tag syn">assumption</span> ${hs.length} active generic holders (5 or more = high, 2 or fewer = low)${short ? '; on a shortage list, so demand is above supply: one level lower' : ''}.${nd ? ` <span class="ans">${nd}</span> holders left the drug (possible license partners).` : ''}`;
+  $('#dd-cp').innerHTML = hs.map((h) => { const x = compOf(h); return `<div class="hb" data-tip="${esc(x ? x.role || x.name : 'Not in the client peer list or the research extension')}"><span>${esc(tc(h))}<small>${x ? esc(x.list + ': ' + (x.role || x.class)) : 'position pending: not in the client or research lists'}</small></span><i><u style="width:100%;background:var(--gray)"></u></i><b>active</b></div>`; }).join('') +
     (yte.length ? `<p class="note">${yte.length} earlier cases: a new generic came ${qtl(yte, 0.5).toFixed(1)} years (median) after a shortage.</p>` : '<p class="note">No earlier case of a new generic after a shortage for this drug.</p>') + peersHtml(l);
   // context
   const fl = String(l.check_flags || '').split(';').map((x) => x.trim()).filter(Boolean);
   $('#dd-cx').innerHTML = `<dl class="facts"><dt>WHO essential medicine</dt><dd>${c.eml_2025 === 'TRUE' ? 'Yes (2025 list)' : c.eml_2025 === 'FALSE' ? 'No' : 'no data'}</dd>
     <dt>Antibiotic stewardship</dt><dd>${c.aware_category ? `WHO AWaRe ${esc(c.aware_category)}` : 'not in AWaRe'}</dd><dt>Disposal</dt><dd>${c.epa_waste_code ? `EPA hazardous ${esc(c.epa_waste_code)}` : 'not on the EPA lists'}</dd>
     <dt>License level</dt><dd>${esc(c.license_level || 'none found')}</dd><dt>Packages</dt><dd>${esc(l.n_packages)}</dd>
-    <dt>Checks</dt><dd>${fl.length ? fl.map((f) => `<span class="tag chk" style="margin:0 4px 4px 0">${esc(f)}</span>`).join('') : 'none'}</dd></dl>`;
+    <dt>Checks</dt><dd>${fl.length ? '' : 'none'}</dd></dl>${fl.map((f) => `<div class="cfl"><b>${esc(f)}</b><br>${esc(conflictTxt(f, l))}</div>`).join('')}`;
   const so = seasonOf(l);
   $('#dd-sh').insertAdjacentHTML('beforeend', so ? `<p class="note" style="margin:12px 0 2px">Shortage postings by month for ${esc(tc(l.molecule))} (all forms): peak in <b>${MN[so.peak]}</b>${so.hot ? ', within the next 3 months' : ''}.</p>` + colsChart(MN.map((m, i) => [m[0], so.a[i]]), (k, v, i) => i === so.peak ? 'var(--acc)' : 'var(--accm)', (k, v) => `${v} postings`, 70, false) : '<p class="note">Too few postings for a seasonal pattern.</p>');
   ddMC(l);
@@ -777,27 +853,33 @@ function cmpSel() {
   const o = (id) => D.lines.map((x) => `<option value="${esc(x.line_id)}" ${x.line_id === id ? 'selected' : ''}>#${x.rk} ${esc(lineName(x))}, ${esc(lineSub(x))}</option>`).join('');
   $('#cmp-s').innerHTML = `<span class="note" style="margin:0">Compare with:</span>` + ST.cmp.map((id, i) => `<select class="sel" data-cmp="${i}" aria-label="Comparison ${i + 1}" style="max-width:300px">${o(id)}</select>`).join('');
 }
+/* D7: amount in one container from the strength text; unknown when it cannot be read */
+function amt(l) { const m = /([\d.]+)\s*(mg|g|mcg|units?|unit)\b/i.exec(l.strength || ''); if (!m) return {n: null, u: 'unit'}; let n = +m[1], u = m[2].toLowerCase(); if (u === 'g') { n *= 1000; u = 'mg'; } if (u === 'mcg') { n /= 1000; u = 'mg'; } if (/^unit/.test(u)) u = 'unit'; return {n, u}; }
+const perMg = (x) => { const a = amt(x); return x.price && a.n ? x.price / a.n : null; };
 function renderCmp(l) {
   const by = LBY(), L = [l, ...ST.cmp.map((id) => by[id]).filter(Boolean)], shN = {neither: 0, ASHP: 1, FDA: 2, 'FDA and ASHP': 3};
   const lic = (x) => +((/^(\d+) ANDA/.exec(x.licensing_source || '') || [])[1] || 0), gap = (x) => { const m = monteCarlo(x); return m.open / m.N; };
   const M = [['Score', (x) => x.sc, 1, (v) => v.toFixed(1)], ['Margin after fees', (x) => x.mg, 1, (v) => v == null ? 'no price' : Math.round(v * 100) + '%'], ['Active rivals', (x) => fnum(x.entry_gap_value), -1, (v) => v ?? 'n/a'],
     ['Holders that left (license partners)', lic, 1, (v) => v], ['Shortage status', (x) => shN[x.shortage_signal_value] ?? 0, 1, (v, x) => x.shortage_signal_value === 'neither' ? 'none' : x.shortage_signal_value],
     ['Gap open at launch', gap, 1, (v) => Math.round(v * 100) + '%'], ['Public claims 2024', (x) => claimsNow(ctx(x)), 1, (v) => fmt(v)], ['Claims growth a year', (x) => growth(ctx(x)), 1, (v) => (v >= 0 ? '+' : '') + Math.round(v * 100) + '%'],
-    ['Shortage peak in the next 3 months', (x) => seasonOf(x)?.hot ? 1 : 0, 1, (v) => v ? 'yes' : 'no'], ['Data coverage', (x) => x.cov, 1, (v) => Math.round(v * 100) + '%']];
+    ['Shortage peak in the next 3 months', (x) => seasonOf(x)?.hot ? 1 : 0, 1, (v) => v ? 'yes' : 'no'], ['Data coverage', (x) => x.cov, 1, (v) => Math.round(v * 100) + '%'],
+    ['Price a container', (x) => x.price || null, -1, (v) => v == null ? 'unknown' : '$' + v.toFixed(2)], ['Price per mg (or per unit)', (x) => perMg(x), -1, (v, x) => v == null ? 'unknown' : '$' + (v < 0.1 ? v.toFixed(4) : v.toFixed(3)) + ' per ' + amt(x).u]];
   const pros = [], cons = [];
   const rows = M.map(([lab, fn, dir, f]) => {
     const v = L.map(fn), ok = v.map((x) => x != null && isFinite(x)), vv = v.filter((x, i) => ok[i]).map((x) => x * dir), hi = Math.max(...vv), lo = Math.min(...vv), same = hi === lo;
     if (!same && ok[0]) { const others = L.slice(1).map((x, i) => f(v[i + 1], x)).join(', '); if (v[0] * dir === hi) pros.push(`${lab}: ${f(v[0], l)} (others ${others})`); else if (v[0] * dir === lo) cons.push(`${lab}: ${f(v[0], l)} (others ${others})`); }
     return `<tr><td>${esc(lab)}</td>${L.map((x, i) => `<td class="n ${!same && ok[i] && v[i] * dir === hi ? 'bst' : !same && ok[i] && v[i] * dir === lo ? 'wst' : ''}">${esc(f(v[i], x))}</td>`).join('')}</tr>`;
   }).join('');
-  $('#cmp-q').innerHTML = `This line against ${L.length - 1} similar lines: the same drug in another form and the closest scores in the same format. Blue = best in the row. Change any of them below.`;
+  const sib = D.lines.filter((x) => x.molecule === l.molecule);
+  $('#cmp-q').innerHTML = `This line against ${L.length - 1} other lines. "&#9733; best" marks the best value in a row and &#9662; the weakest. Price per mg makes different pack sizes comparable; "unknown" means no price or no readable strength (never 0). In the FDA data ${esc(tc(l.molecule))} is listed in ${sib.length} scored ${sib.length === 1 ? 'line' : 'lines'}: ${esc(sib.map(lineSub).join('; '))}. A listing is not proof that a strength sells. Not a claim of clinical interchangeability.
+    <span style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><button class="btn ghost" data-cmpset="sib">Compare the strengths of this drug</button><button class="btn ghost" data-cmpset="near">Closest lines (default)</button></span>`;
   $('#cmp').innerHTML = `<thead><tr><th></th>${L.map((x, i) => `<th class="n">${i ? '' : 'This line: '}${esc(lineName(x))}<br><span style="font-weight:400">${esc(lineSub(x))}</span></th>`).join('')}</tr></thead><tbody>${rows}</tbody>`;
   $('#cmp-pc').innerHTML = `<div><b style="color:var(--acc)">Pros of ${esc(lineName(l))}</b><ul>${pros.map((x) => `<li>${esc(x)}</li>`).join('') || '<li>No row where it is the best.</li>'}</ul></div><div><b>Cons</b><ul>${cons.map((x) => `<li>${esc(x)}</li>`).join('') || '<li>No row where it is the weakest.</li>'}</ul></div>`;
 }
 function ddMC(l) {
   l = l || LBY()[ST.line]; const mc = monteCarlo(l), mx = Math.max(...mc.rivals, 1);
   const rv = Array.from({length: Math.min(mx, 12) + 1}, (_, k) => [String(k), mc.rivals.filter((x) => x === k).length]);
-  $('#dd-mc-q').innerHTML = `In <span class="ans">${pct(mc.open, mc.N)}%</span> of ${fmt(mc.N)} simulated runs the shortage is still on and no new rival has come when you launch in ${A.ttm} months. Median rivals at launch: <span class="ans">${qtl(mc.rivals, 0.5)}</span> (10% to 90%: ${qtl(mc.rivals, 0.1)} to ${qtl(mc.rivals, 0.9)}).`;
+  $('#dd-mc-q').innerHTML = `In <span class="ans">${pct(mc.open, mc.N)}%</span> of ${fmt(mc.N)} simulated runs the shortage is still on and no new rival has come when you launch in ${A.ttm} months. Median rivals at launch: <span class="ans">${qtl(mc.rivals, 0.5)}</span> (10% to 90%: ${qtl(mc.rivals, 0.1)} to ${qtl(mc.rivals, 0.9)}).<br><span class="note">How to read it: the start point is launch = today + time to market (${A.ttm} months, slider below). Each run draws a shortage length and the times new generics took to enter in past cases, sped up or slowed by the rival speed slider. "Rivals at launch" = today's ${fnum(l.entry_gap_value) ?? 0} active holders plus the new ones that came before launch in that run; the median is the middle run. A longer time to market or faster rivals gives more rivals and a lower chance the gap is still open. These are scenario estimates, not counts of real companies.</span>`;
   $('#dd-mc').innerHTML = `<div class="grid" style="gap:0 24px"><div class="c6"><p class="note" style="margin:0 0 2px">Rivals at your launch (share of runs)</p>${colsChart(rv.map(([k, v]) => [k, pct(v, mc.N)]), (k) => +k === qtl(mc.rivals, 0.5) ? 'var(--acc)' : 'var(--gray)', (k, v) => `${k} rivals: ${v}% of runs`, 110)}</div>
     <div class="c6"><p class="note" style="margin:0 0 2px">Chance of a new rival within</p>${hbar('12 months', pct(mc.riv12, mc.N), 100, pct(mc.riv12, mc.N) + '%', 'var(--gray)')}${hbar('24 months', pct(mc.riv24, mc.N), 100, pct(mc.riv24, mc.N) + '%', 'var(--gray)')}${hbar('Gap open at launch', pct(mc.open, mc.N), 100, pct(mc.open, mc.N) + '%', 'var(--acc)')}<p class="note">From ${mc.nOwn ? mc.nOwn + ' earlier cases of this drug and ' : ''}${mc.nAll} earlier cases where a new generic followed a shortage, and past shortage lengths.</p></div></div>`;
 }
@@ -950,7 +1032,7 @@ function gtmWho(l, P) {
 }
 
 /* ---------------- your data (this browser only) ---------------- */
-const UD = 'radar.userdata.v1', U0 = () => ({cost: {}, lic: {}, ch: {}, sup: [], car: [], contacts: []});
+const UD = 'radar.userdata.v1', U0 = () => ({cost: {}, lic: {}, ch: {}, sup: [], car: [], contacts: [], critv: {}});
 let U = U0(), FKIND = 'cost', FPRE = {};
 function cleanU(x) {
   const o = U0(); if (!x || typeof x !== 'object') return o;
@@ -959,12 +1041,13 @@ function cleanU(x) {
   Object.entries(x.ch || {}).forEach(([k, v]) => { if (Array.isArray(v)) o.ch[String(k)] = v.slice(0, 4).map((q) => Math.max(0, Math.min(5, +q || 0))); });
   (x.sup || []).forEach((v) => { if (v && v.name && isFinite(+v.unit) && isFinite(+v.lead)) o.sup.push({name: String(v.name), where: String(v.where || ''), unit: +v.unit, lead: +v.lead, ot: +v.ot || 95, moq: +v.moq || 0}); });
   (x.car || []).forEach((v) => { if (v && v.name && isFinite(+v.cost) && isFinite(+v.days)) o.car.push({name: String(v.name), cost: +v.cost, days: +v.days, cold: v.cold === 'yes' ? 'yes' : 'no'}); });
+  Object.entries(x.critv || {}).forEach(([k, m]) => { if (m && typeof m === 'object') { o.critv[String(k)] = {}; Object.entries(m).forEach(([l, v]) => { if ([1, 2, 3, 4, 5].includes(+v)) o.critv[String(k)][String(l)] = +v; }); } });
   (x.contacts || []).forEach((v) => { if (v && v.name) o.contacts.push({name: String(v.name), role: String(v.role || ''), org: String(v.org || ''), kind: CK.some((k) => k[0] === v.kind) ? v.kind : 'other', email: String(v.email || ''), note: String(v.note || '')}); });
   return o;
 }
 const loadU = () => { try { U = cleanU(JSON.parse(localStorage.getItem(UD) || 'null')); } catch (e) { U = U0(); } };
 const saveU = () => { try { localStorage.setItem(UD, JSON.stringify(U)); } catch (e) { /* private mode */ } };
-const nU = () => Object.keys(U.cost).length + Object.keys(U.lic).length + Object.keys(U.ch).length + U.sup.length + U.car.length + U.contacts.length;
+const nU = () => Object.keys(U.cost).length + Object.keys(U.lic).length + Object.keys(U.ch).length + U.sup.length + U.car.length + U.contacts.length + Object.values(U.critv || {}).reduce((a, m) => a + Object.keys(m).length, 0);
 function afterU() { for (const k in MCC) delete MCC[k]; rescore(); PARTIAL[ST.view](); $('#add-btn').textContent = nU() ? `+ Add your data (${nU()})` : '+ Add your data'; }
 function drawer(open, kind, pre) {
   const d = $('#drw'); if (kind) FKIND = kind; FPRE = pre || {};
@@ -972,7 +1055,7 @@ function drawer(open, kind, pre) {
   d.hidden = false; drwRender(); requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('on')));
 }
 function drwRender() {
-  const FK = [['cost', 'Unit cost'], ['lic', 'Licensing answer'], ['ch', 'Channel fit answers'], ['sup', 'Supplier quote'], ['car', 'Carrier quote'], ['contact', 'Contact']];
+  const FK = [['cost', 'Unit cost'], ['lic', 'Licensing answer'], ['ch', 'Channel fit answers'], ['sup', 'Supplier quote'], ['car', 'Carrier quote'], ['contact', 'Contact'], ...((A.extra || []).length ? [['crit', 'Your criterion score']] : [])];
   $('#drw-k').innerHTML = FK.map(([k, n]) => `<button class="chip" type="button" data-fk="${k}" aria-pressed="${FKIND === k}">${n}</button>`).join('');
   const cur = LBY()[ST.line] || D.lines[0], lineOpt = D.lines.map((x) => `<option value="${esc(x.line_id)}" ${x === cur ? 'selected' : ''}>${esc(lineName(x) + ', ' + lineSub(x))}</option>`).join('');
   const molOpt = [...new Set(D.lines.map((x) => x.molecule))].sort().map((m) => `<option value="${esc(m)}" ${m === cur.molecule ? 'selected' : ''}>${esc(tc(m))}</option>`).join('');
@@ -983,12 +1066,14 @@ function drwRender() {
     ch: `<label>Product line<select name="line">${lineOpt}</select></label>${q5('q1', '1. First route to buyers (1 to 5)')}${q5('q2', '2. Volume not yet committed (1 to 5)')}${q5('q3', '3. Care setting fit (1 to 5)')}${q5('q4', '4. Format trend (1 to 5)')}<p class="note" style="margin:0">Answer at least 2. The average is the channel fit score.</p>`,
     sup: `${inp('name', 'Supplier name', 'text', 'required')}${inp('where', 'Where and what (US state, for example: Ohio, fill-finish)')}${inp('unit', 'Cost a unit ($)', 'number', 'step="0.01" min="0" required')}${inp('lead', 'Lead time (days)', 'number', 'min="1" required')}${inp('ot', 'On time (%)', 'number', 'min="0" max="100"')}${inp('moq', 'Minimum order (units)', 'number', 'min="0"')}`,
     car: `${inp('name', 'Carrier name', 'text', 'required')}${inp('cost', 'Cost a shipment ($)', 'number', 'min="0" required')}${inp('days', 'Transit days', 'number', 'min="0" required')}<label>Cold chain?<select name="cold"><option value="yes">yes</option><option value="no">no</option></select></label>`,
+    crit: `<label>Your criterion<select name="ck">${(A.extra || []).map((x) => `<option value="${esc(x.k)}">${esc(x.n)}</option>`).join('')}</select></label><label>Product line<select name="line">${lineOpt}</select></label><label>Score<select name="v"><option>5</option><option>3</option><option>1</option></select></label><p class="note" style="margin:0">A what-if in this browser. Lines with no score count as missing (the low end).</p>`,
     contact: `${inp('name', 'Name', 'text', 'required')}${inp('role', 'Role')}${inp('org', 'Organization')}<label>Type<select name="kind">${CK.map(([k, n]) => `<option value="${k}" ${FPRE.kind === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>${inp('email', 'Email', 'email')}${inp('note', 'Note')}`};
   $('#drw-f').innerHTML = F[FKIND] + '<button class="btn acc" type="submit">Add</button>';
   const by = LBY(), ll = (k) => by[k] ? `${lineName(by[k])}, ${lineSub(by[k])}` : k;
   const E = [...Object.entries(U.cost).map(([k, v]) => ['cost', k, `Unit cost, ${ll(k)}: $${v}`]), ...Object.entries(U.lic).map(([k, v]) => ['lic', k, `Licensing, ${tc(k)}: ${v.open}${v.holder ? ' (' + v.holder + ')' : ''}`]),
     ...Object.entries(U.ch).map(([k, v]) => ['ch', k, `Channel fit, ${ll(k)}: ${v.map((x) => x || '-').join(', ')}`]), ...U.sup.map((x, i) => ['sup', i, `Supplier ${x.name}: $${x.unit} a unit, ${x.lead} days`]),
-    ...U.car.map((x, i) => ['car', i, `Carrier ${x.name}: $${x.cost} a shipment, ${x.days} days`]), ...U.contacts.map((x, i) => ['contacts', i, `Contact ${x.name}${x.role ? ', ' + x.role : ''}${x.org ? ', ' + x.org : ''}`])];
+    ...U.car.map((x, i) => ['car', i, `Carrier ${x.name}: $${x.cost} a shipment, ${x.days} days`]), ...U.contacts.map((x, i) => ['contacts', i, `Contact ${x.name}${x.role ? ', ' + x.role : ''}${x.org ? ', ' + x.org : ''}`]),
+    ...Object.entries(U.critv || {}).flatMap(([k, m]) => Object.entries(m).map(([lid, v]) => ['critv', k + '/' + lid, `${(A.extra || []).find((x) => x.k === k)?.n || 'Removed criterion'}, ${ll(lid)}: ${v}`]))];
   $('#drw-list').innerHTML = E.map(([k, i, t]) => `<div class="ent"><div>${esc(t)}</div><button class="linkb" data-del="${k}|${esc(i)}">Remove</button></div>`).join('') || '<p class="note" style="margin:0">No entries yet.</p>';
 }
 function flowSVG(P, l) {
@@ -1064,6 +1149,8 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.id === 'dd-sel') { ST.line = t.value; go('drug', false); }
+  if (t.id === 'f-fmt' || t.id === 'f-sh' || t.id === 'f-se') { ST.f[{'f-fmt': 'fmt', 'f-sh': 'sh', 'f-se': 'se'}[t.id]] = t.value; renderFind(false); }
+  if (t.id === 'f-pass') { ST.f.pass = t.checked; renderFind(false); }
   if (t.id === 'sc-cls' || t.id === 'sc-route') { ST.sc[t.id === 'sc-cls' ? 'cls' : 'route'] = t.value; ST.f.fmt = ''; renderFind(true); }
   if (t.dataset.camp) { A.camp[t.dataset.camp] = t.checked; saveA(); gtmCalc(); }
   if (t.dataset.cmp != null) { ST.cmp[+t.dataset.cmp] = t.value; renderCmp(LBY()[ST.line]); }
@@ -1076,28 +1163,34 @@ document.addEventListener('submit', (e) => {
   else if (FKIND === 'lic') U.lic[f.mol] = {open: f.open, holder: f.holder, date: f.date};
   else if (FKIND === 'ch') { const q = ['q1', 'q2', 'q3', 'q4'].map((k) => +f[k] || 0); if (q.filter((x) => x).length < 2) { toast('Answer at least 2 questions'); return; } U.ch[f.line] = q; }
   else if (FKIND === 'sup') U.sup.push({name: f.name, where: f.where, unit: +f.unit, lead: +f.lead, ot: +f.ot || 95, moq: +f.moq || 0});
+  else if (FKIND === 'crit') { (U.critv ||= {})[f.ck] = {...(U.critv[f.ck] || {}), [f.line]: +f.v}; }
   else if (FKIND === 'car') U.car.push({name: f.name, cost: +f.cost, days: +f.days, cold: f.cold});
   else U.contacts.push({name: f.name, role: f.role, org: f.org, kind: f.kind, email: f.email, note: f.note});
   saveU(); afterU(); drwRender(); toast('Added. It is marked "your data" where it is used.');
 });
 document.addEventListener('click', (e) => {
+  const op = e.target.closest('[data-open]'); if (op) { e.stopPropagation(); ST.line = op.dataset.open; go('drug'); return; }
   const b = e.target.closest('button,[data-line],[data-go]'); if (!b) return;
   if (b.closest('#steps') && b.dataset.v) { if (!b.disabled) go(b.dataset.v); return; }
   if (b.id === 'run-btn') { runEngine(); return; }
-  if (b.id === 'as-reset') { A = JSON.parse(JSON.stringify(A0)); saveA(); if (ST.ran) rescore(); renderAssume(true); toast('All assumptions are back at the base values'); return; }
+  if (b.id === 'xc-add') { const n = $('#xc-n').value.trim(), w = Math.max(1, Math.min(40, +$('#xc-w').value || 0)); if (!n) { toast('Give the criterion a name'); return; } A.extra = [...(A.extra || []), {k: 'x_' + Date.now().toString(36), n: n.slice(0, 40), w}]; syncExtra(); saveA(); rescore(); renderAssume(true); toast(`${n} added with ${w} points`); return; }
+  if (b.dataset.xdel != null) { const x = (A.extra || [])[+b.dataset.xdel]; A.extra.splice(+b.dataset.xdel, 1); if (x && U.critv) delete U.critv[x.k]; syncExtra(); saveA(); rescore(); renderAssume(true); return; }
+  if (b.dataset.cmpset) { const l = LBY()[ST.line]; ST.cmp = b.dataset.cmpset === 'sib' ? D.lines.filter((x) => x.molecule === l.molecule && x !== l).slice(0, 3).map((x) => x.line_id) : peers(l); if (!ST.cmp.length) { toast('No other strength of this drug in the data'); ST.cmp = peers(l); } cmpSel(); renderCmp(l); return; }
+  if (b.id === 'sel-x') { ST.sel = ''; renderFind(false); return; }
+  if (b.id === 'as-reset') { A = JSON.parse(JSON.stringify(A0)); syncExtra(); saveA(); if (ST.ran) rescore(); renderAssume(true); toast('All assumptions are back at the base values'); return; }
   if (b.id === 'dd-sim') { go('gtm'); return; }
   if (b.dataset.go) { go(b.dataset.go); return; }
+  if (b.dataset.line && b.closest('#v-find')) { selLine(b.dataset.line); return; }
   if (b.dataset.line) { ST.line = b.dataset.line; go('drug'); return; }
   if (b.dataset.ff != null) { ST.f.fmt = b.dataset.ff; $$('#f-fmt .chip').forEach((x) => x.setAttribute('aria-pressed', x === b)); renderFind(false); return; }
   if (b.dataset.fs != null) { ST.f.sh = b.dataset.fs; $$('#f-sh .chip').forEach((x) => x.setAttribute('aria-pressed', x === b)); renderFind(false); return; }
-  if (b.id === 'f-pass') { ST.f.pass = !ST.f.pass; b.setAttribute('aria-pressed', ST.f.pass); renderFind(false); return; }
   if (b.dataset.sup) { A.sup = b.dataset.sup; saveA(); gtmCalc(); return; }
   if (b.dataset.car) { A.car = b.dataset.car; saveA(); gtmCalc(); return; }
   if (b.id === 'add-btn') { drawer(true); return; }
   if (b.id === 'drw-x') { drawer(false); return; }
   if (b.dataset.fk) { FKIND = b.dataset.fk; FPRE = {}; drwRender(); return; }
   if (b.dataset.addc) { drawer(true, 'contact', {kind: b.dataset.addc}); return; }
-  if (b.dataset.del) { const [k, i] = b.dataset.del.split('|'); if (Array.isArray(U[k])) U[k].splice(+i, 1); else delete U[k][i]; saveU(); afterU(); drwRender(); return; }
+  if (b.dataset.del) { const [k, i] = b.dataset.del.split('|'); if (k === 'critv') { const [ck, lid] = i.split('/'); if (U.critv[ck]) delete U.critv[ck][lid]; } else if (Array.isArray(U[k])) U[k].splice(+i, 1); else delete U[k][i]; saveU(); afterU(); drwRender(); return; }
   if (b.id === 'drw-clr') { U = U0(); saveU(); afterU(); drwRender(); toast('All your entries are removed'); return; }
   if (b.id === 'drw-exp') { const txt = JSON.stringify(U, null, 2);
     if (window.claude && window.claude.use) { window.claude.use('downloads').then((dl) => dl ? dl.save({filename: 'radar-team-data.json', data: txt}).then(() => toast('File saved'), () => toast('The file was not saved')) : toast('Saving files is not available in this view')); return; }
@@ -1110,6 +1203,7 @@ document.addEventListener('click', (e) => {
 const tip = $('#tip');
 document.addEventListener('mouseover', (e) => { const t = e.target.closest('[data-tip]'); if (!t) { tip.style.opacity = 0; return; } tip.textContent = t.dataset.tip; tip.style.opacity = 1; });
 document.addEventListener('mousemove', (e) => { if (tip.style.opacity === '1') { tip.style.left = Math.min(innerWidth - 310, e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 16) + 'px'; } });
+document.addEventListener('dblclick', (e) => { const t = e.target.closest('#v-find [data-line]'); if (t) { ST.line = t.dataset.line; go('drug'); } });
 window.addEventListener('popstate', () => go(location.hash.slice(1) || 'run', false));
 
 /* ---------------- load ---------------- */
@@ -1123,7 +1217,7 @@ Promise.all([getJSON('data/meta.json'), getJSON('data/decision.json'), getJSON('
     D.shortages.forEach((x) => { if (!x.ip || !x.group_molecule) return; const k = x.group_molecule + '|' + x.company_name + '|' + x.ip; if (ss.has(k)) return; ss.add(k); const m = new Date(x.ip).getUTCMonth(); if (isNaN(m)) return; (D.season[x.group_molecule] ||= Array(12).fill(0))[m]++; });
     loadU();
     D.precedents = unpack(pr); D.radar = rad ? unpack(rad) : []; D.signals = sg ? unpack(sg) : [];
-    ST.sc = {route: SCP().default.route, cls: SCP().default.class}; A0 = defaults(D.rules); loadA(); rescore(); if (nU()) $('#add-btn').textContent = `+ Add your data (${nU()})`; lastTop = D.lines[0] ? D.lines[0].line_id : '';
+    ST.sc = {route: SCP().default.route, cls: SCP().default.class}; A0 = defaults(D.rules); A0.extra = []; loadA(); syncExtra(); rescore(); if (nU()) $('#add-btn').textContent = `+ Add your data (${nU()})`; lastTop = D.lines[0] ? D.lines[0].line_id : '';
     if (!ST.line && D.lines[0]) ST.line = D.lines[0].line_id;
     $('#loading').hidden = true; $('#app').hidden = false;
     go(location.hash.slice(1) || 'run', false);

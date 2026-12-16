@@ -7,6 +7,9 @@
    "list": "client peer list",
    "role": "Partner-network specialty injectables; focused launches.",
    "model": "partner network",
+   "aliases": [
+    "AVENACY"
+   ],
    "class": "channel overlap",
    "in_data": true,
    "matched_names": [
@@ -32,6 +35,9 @@
    "list": "client peer list",
    "role": "Differentiated specialty generics and partnered production.",
    "model": "partner network",
+   "aliases": [
+    "LONG GROVE"
+   ],
    "class": "channel overlap",
    "in_data": true,
    "matched_names": [
@@ -48,6 +54,9 @@
    "list": "client peer list",
    "role": "Sterile manufacture and fill-finish / CDMO benchmark.",
    "model": "manufacturing role",
+   "aliases": [
+    "EXELA"
+   ],
    "class": "channel overlap",
    "in_data": true,
    "matched_names": [
@@ -65,6 +74,9 @@
    "list": "client peer list",
    "role": "Complex sterile products and niche supply.",
    "model": "niche supplier",
+   "aliases": [
+    "NEXUS"
+   ],
    "class": "channel overlap",
    "in_data": true,
    "matched_names": [
@@ -83,6 +95,9 @@
    "list": "client peer list",
    "role": "Scaled generic injectable portfolio.",
    "model": "generic portfolio",
+   "aliases": [
+    "MEITHEAL"
+   ],
    "class": "exact product overlap",
    "in_data": true,
    "matched_names": [
@@ -123,6 +138,9 @@
    "list": "client peer list",
    "role": "Manufacturing, outsourcing and partner distribution.",
    "model": "manufacturing role",
+   "aliases": [
+    "NEPHRON"
+   ],
    "class": "channel overlap",
    "in_data": true,
    "matched_names": [
@@ -139,6 +157,9 @@
    "list": "client peer list",
    "role": "Sterile injectable manufacturing / outsourcing benchmark.",
    "model": "manufacturing role",
+   "aliases": [
+    "BPI LABS"
+   ],
    "class": "channel overlap",
    "in_data": true,
    "matched_names": [
@@ -156,6 +177,9 @@
    "list": "client peer list",
    "role": "Institutional injectable portfolio and sales channel.",
    "model": "generic portfolio",
+   "aliases": [
+    "WG CRITICAL CARE"
+   ],
    "class": "channel overlap",
    "in_data": true,
    "matched_names": [
@@ -188,6 +212,9 @@
    "list": "client peer list",
    "role": "Generic injectable portfolio and partnership benchmark.",
    "model": "generic portfolio",
+   "aliases": [
+    "ARMAS"
+   ],
    "class": "channel overlap",
    "in_data": true,
    "matched_names": [
@@ -213,6 +240,10 @@
    "list": "research extension",
    "role": "",
    "model": "",
+   "aliases": [
+    "PFIZER",
+    "HOSPIRA"
+   ],
    "class": "exact product overlap",
    "in_data": true,
    "matched_names": [
@@ -276,6 +307,9 @@
    "list": "research extension",
    "role": "",
    "model": "",
+   "aliases": [
+    "SAGENT"
+   ],
    "class": "exact product overlap",
    "in_data": true,
    "matched_names": [
@@ -322,6 +356,10 @@
    "list": "research extension",
    "role": "",
    "model": "",
+   "aliases": [
+    "VIATRIS",
+    "MYLAN"
+   ],
    "class": "exact product overlap",
    "in_data": true,
    "matched_names": [
@@ -374,6 +412,9 @@
    "list": "research extension",
    "role": "",
    "model": "",
+   "aliases": [
+    "FRESENIUS KABI"
+   ],
    "class": "exact product overlap",
    "in_data": true,
    "matched_names": [
@@ -473,6 +514,9 @@
    "list": "research extension",
    "role": "",
    "model": "",
+   "aliases": [
+    "HIKMA"
+   ],
    "class": "exact product overlap",
    "in_data": true,
    "matched_names": [
@@ -579,6 +623,9 @@
    "list": "research extension",
    "role": "",
    "model": "",
+   "aliases": [
+    "EUGIA"
+   ],
    "class": "exact product overlap",
    "in_data": true,
    "matched_names": [
@@ -656,6 +703,9 @@
    "list": "research extension",
    "role": "",
    "model": "",
+   "aliases": [
+    "CIVICA"
+   ],
    "class": "channel overlap",
    "in_data": true,
    "matched_names": [
@@ -683,6 +733,9 @@
    "list": "research extension",
    "role": "",
    "model": "",
+   "aliases": [
+    "BAXTER"
+   ],
    "class": "exact product overlap",
    "in_data": true,
    "matched_names": [
@@ -734,6 +787,9 @@
    "list": "research extension",
    "role": "",
    "model": "",
+   "aliases": [
+    "B BRAUN"
+   ],
    "class": "channel overlap",
    "in_data": true,
    "matched_names": [
@@ -758,6 +814,9 @@
    "list": "research extension",
    "role": "",
    "model": "",
+   "aliases": [
+    "SANDOZ"
+   ],
    "class": "exact product overlap",
    "in_data": true,
    "matched_names": [
@@ -813,6 +872,9 @@
    "list": "research extension",
    "role": "",
    "model": "",
+   "aliases": [
+    "AMNEAL"
+   ],
    "class": "exact product overlap",
    "in_data": true,
    "matched_names": [

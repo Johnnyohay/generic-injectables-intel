@@ -74,7 +74,7 @@ def build_competitors(root: Path = ROOT) -> dict:
                   if any(name_matches(c(h.strip()), st) for h in str(l.get("generic_holders") or "").split(";") if h.strip())]
             cls = CLASSES[0] if ln else CLASSES[1] if gen else CLASSES[2]
             out.append({"name": x["name"], "list": "client peer list" if lst == "client_peer_list" else "research extension",
-                        "role": x.get("role", ""), "model": x.get("model", ""), "class": cls, "in_data": bool(names),
+                        "role": x.get("role", ""), "model": x.get("model", ""), "aliases": st, "class": cls, "in_data": bool(names),
                         "matched_names": sorted(names), "generic_packages": gen, "brand_packages": brand, "lines": ln,
                         "labels_scored_drugs": sorted(lab)})
     return {"note": "Name match only (company-name cleaning plus name stems): a person confirms each match. "
