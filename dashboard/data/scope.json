@@ -1,0 +1,68 @@
+{
+ "default": {
+  "route": "injectable",
+  "class": "Anti-infectives"
+ },
+ "routes": [
+  {
+   "name": "injectable",
+   "loaded": true,
+   "formats": [
+    "vial",
+    "powder vial",
+    "IV bag"
+   ]
+  },
+  {
+   "name": "oral",
+   "loaded": false,
+   "formats": []
+  }
+ ],
+ "classes": [
+  {
+   "name": "Anti-infectives",
+   "loaded": true
+  },
+  {
+   "name": "Oncology",
+   "loaded": false
+  },
+  {
+   "name": "Anesthesia and analgesia",
+   "loaded": false
+  },
+  {
+   "name": "Cardiovascular",
+   "loaded": false
+  },
+  {
+   "name": "Hematology and anticoagulation",
+   "loaded": false
+  },
+  {
+   "name": "Nutrition, fluids and electrolytes",
+   "loaded": false
+  },
+  {
+   "name": "Endocrine and metabolism",
+   "loaded": false
+  },
+  {
+   "name": "Neurology and psychiatry",
+   "loaded": false
+  },
+  {
+   "name": "Gastrointestinal and antiemetics",
+   "loaded": false
+  },
+  {
+   "name": "Medical imaging",
+   "loaded": false
+  },
+  {
+   "name": "Antidotes and reversal agents",
+   "loaded": false
+  }
+ ]
+}

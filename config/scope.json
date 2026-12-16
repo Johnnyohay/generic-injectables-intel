@@ -1,0 +1,9 @@
+{
+  "_note": "Scope of the dashboard (G7, Dec 15). Route, therapeutic class and formats per route. The engine scope is config/decision.yaml (scope); the defaults here must match it (tests/test_scope.py). 'loaded' says if the daily run has data for it. Class names come from config/therapeutic_classes.yaml. Run python -m engine.scope_export after a change.",
+  "default": {"route": "injectable", "class": "Anti-infectives"},
+  "routes": [
+    {"name": "injectable", "loaded": true, "formats": ["vial", "powder vial", "IV bag"]},
+    {"name": "oral", "loaded": false, "formats": []}
+  ],
+  "loaded_classes": ["Anti-infectives"]
+}
