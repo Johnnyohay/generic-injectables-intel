@@ -232,6 +232,9 @@ def score_row(sc: dict, w: dict) -> tuple:
 
 # ---------------------------------------------------------------- run all steps
 
+PARENTERAL = r"INJECT|INTRAVENOUS|INTRAMUSCULAR|SUBCUTANEOUS|INTRATHECAL"
+
+
 def orange_book_injectables(ob_zip) -> pd.DataFrame:
     """Every injectable approval in the full Orange Book file (RX and discontinued), with appl_key and match key."""
     import io
@@ -240,7 +243,9 @@ def orange_book_injectables(ob_zip) -> pd.DataFrame:
         return pd.DataFrame(columns=["k", "appl_key", "applicant_full_name", "ob_type", "rld"])
     z = zipfile.ZipFile(ob_zip)
     t = pd.read_csv(io.BytesIO(z.read(next(x for x in z.namelist() if x.lower().endswith("products.txt")))), sep="~", dtype=str).fillna("")
-    t = t[t["DF;Route"].str.upper().str.contains("INJECT")]
+    # Dec 15 fix: the Orange Book names many injectables by route only ("POWDER;INTRAVENOUS", "SOLUTION;INTRAMUSCULAR").
+    # Reading only "INJECT" dropped 2,149 rows (334 ingredients), so dalbavancin and moxifloxacin had no reference.
+    t = t[t["DF;Route"].str.upper().str.contains(PARENTERAL)]
     return pd.DataFrame({"k": t["Ingredient"].map(lambda x: key(x, sep=r";")), "appl_key": t["Appl_Type"] + t["Appl_No"].str.zfill(6),
                          "applicant_full_name": t["Applicant_Full_Name"], "ob_type": t["Type"], "rld": t["RLD"]})
 

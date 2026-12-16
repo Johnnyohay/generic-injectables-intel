@@ -410,3 +410,20 @@ def test_ai_answers_are_checked():
     assert not a.name_ok("Bupivacaine with Epinephrine", "EPINEPHRINE; LIDOCAINE")
     assert not a.name_ok("Ferric Gluconate Complex", "FERRIC CARBOXYMALTOSE")
     assert a._amount_ok("Heparin 1,000 units/mL, 10 mL vial", 10000) and not a._amount_ok("Heparin 1,000 units/mL", 5000)
+
+
+def test_orange_book_reads_route_only_injectables(tmp_path):
+    """Dec 15: 'POWDER;INTRAVENOUS' and 'SOLUTION;INTRAMUSCULAR' are injectables; eye drops and tablets are not."""
+    import zipfile
+    from engine.decision import orange_book_injectables
+    rows = ["Ingredient~DF;Route~Trade_Name~Applicant~Strength~Appl_Type~Appl_No~Product_No~TE_Code~Approval_Date~RLD~RS~Type~Applicant_Full_Name",
+            "DALBAVANCIN HYDROCHLORIDE~POWDER;INTRAVENOUS~X~A~1~A~000001~001~~~No~No~RX~A INC",
+            "MOXIFLOXACIN HYDROCHLORIDE~SOLUTION;INTRAVENOUS~X~B~1~A~000002~001~~~No~No~RX~B INC",
+            "GENTAMICIN SULFATE~INJECTABLE;INJECTION~X~C~1~A~000003~001~~~No~No~RX~C INC",
+            "MOXIFLOXACIN HYDROCHLORIDE~SOLUTION/DROPS;OPHTHALMIC~X~D~1~A~000004~001~~~No~No~RX~D INC",
+            "AMOXICILLIN~TABLET;ORAL~X~E~1~A~000005~001~~~No~No~RX~E INC"]
+    z = tmp_path / "ob.zip"
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr("products.txt", "\n".join(rows))
+    ob = orange_book_injectables(z)
+    assert sorted(ob.appl_key) == ["A000001", "A000002", "A000003"]
