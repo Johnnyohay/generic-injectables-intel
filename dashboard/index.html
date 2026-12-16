@@ -221,6 +221,14 @@ dl.kv{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:6px 12px;mar
 @media (max-width:1100px){.top5{grid-template-columns:repeat(2,minmax(0,1fr))}.pipe{grid-template-columns:repeat(4,minmax(0,1fr))}.c3,.c4,.c5,.c7,.c8{grid-column:span 12}.c6{grid-column:span 12}.opts{grid-template-columns:1fr}}
 @media (max-width:640px){.top5{grid-template-columns:1fr}.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.steps button span{display:none}.steps button{padding:6px}}
 .lg-tt{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none;font:600 11.5px Inter,sans-serif;padding:2px 6px}.lg-tt:before{display:none}
+.hlw{padding:10px 14px!important}.hlbar{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.hlt{font-size:12px;color:var(--mute);margin-right:8px}.hlt b{color:var(--ink)}
+.hst{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;background:none;border-radius:999px;padding:3px 9px;font:500 12px Inter,sans-serif;color:var(--mute);cursor:pointer}
+.hst i{width:8px;height:8px;border-radius:50%;background:var(--gray);flex:none}.hst.ok i{background:var(--acc)}.hst.back i{background:var(--org)}
+.hst.here{color:var(--ink);font-weight:600}.hst.on{border-color:var(--acc);background:var(--accl)}.hst:hover{border-color:var(--line)}.hsep{width:8px;height:1px;background:var(--line)}
+.hlp{display:grid;grid-template-columns:1.4fr 1fr auto;gap:16px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.45}.hlp small{display:block;color:var(--mute);font-size:11px;margin-bottom:2px}
+.hla{display:flex;flex-direction:column;gap:6px;min-width:200px}@media (max-width:800px){.hlp{grid-template-columns:1fr}}
+.hln{display:block;font-size:14px;margin:2px 0 4px}.hlp p{margin:0 0 6px}.hlp details summary{cursor:pointer;color:var(--mute);font-size:11.5px}.hlk{margin-top:8px}.hlk.ok{color:var(--acc)!important}.hlk.back{color:var(--org)!important}
+.mcanim polygon{animation:mcf .9s ease both}.mcanim polyline{stroke-dasharray:2000;animation:mcd 1.4s ease both}@keyframes mcf{from{opacity:0}}@keyframes mcd{from{stroke-dashoffset:2000}to{stroke-dashoffset:0}}@media (prefers-reduced-motion:reduce){.mcanim *{animation:none!important}}
 </style>
 </head>
 <body>
@@ -266,7 +274,6 @@ dl.kv{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:6px 12px;mar
       </article>
       <article class="card c12"><div class="hd"><h2>Official run and how much is real data</h2></div><p class="q" id="off-q"></p><div id="off-bar"></div><div id="off"></div></article>
       <article class="card c12"><div class="hd"><h2>Who does the work: the agents</h2><span class="tag">status from the last real run</span></div><p class="q" id="ag-q"></p><div class="outr" id="ag"></div><div id="ag-ch"></div></article>
-      <article class="card c12"><div class="hd"><h2>Workflow: logic and human check per step</h2><span class="tag team">Human in the loop</span></div><p class="q" id="wf-q"></p><div class="scroll"><table class="t" id="wf"></table></div></article>
       <article class="card c12" id="chg-card">
         <div class="hd"><h2>Since the last data run</h2></div>
         <p class="q" id="chg-q"></p><div id="chg"></div>
@@ -336,8 +343,10 @@ dl.kv{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:6px 12px;mar
       <article class="card c12"><div class="hd"><h2>Competitor positioning</h2><span class="tag ok">FDA NDC Directory and Orange Book</span></div><p class="q" id="g-co-q"></p><div class="grid" style="gap:16px"><div class="c6" id="g-co-m"></div><div class="c6" id="g-co"></div></div></article>
       <article class="card c8"><div class="hd"><h2>Finances: when does the launch pay back?</h2></div><p class="q" id="g-be-q"></p><div id="g-be"></div></article>
       <article class="card c4"><div class="hd"><h2>One unit: price to margin</h2></div><p class="q" id="g-u-q"></p><div id="g-u"></div><div id="g-fs"></div></article>
-      <article class="card c12"><div class="hd"><h2>Monte Carlo and sensitivity: how sure is the 3-year profit?</h2><span class="tag syn">Illustrative</span></div><p class="q" id="sim-q"></p>
-        <div class="grid" style="gap:16px"><div class="c6" id="sim-mc"></div><div class="c6"><div class="fsel" id="sim-c"></div><div id="sim-g"></div></div></div><p class="formula" id="sim-f"></p></article>
+      <article class="card c12" id="mc-card"><div class="hd"><h2>Monte Carlo launch simulation: when does it pay back, and how sure is the profit?</h2><span class="tag syn">Illustrative ranges</span><button class="btn ghost" id="mc-run" style="margin-left:auto">Run again (new draws)</button></div>
+        <p class="q" id="st-mc-q"></p><div class="grid" style="gap:16px"><div class="c7" id="st-mc-c"></div><div class="c5" id="st-mc-t"></div></div>
+        <h3 style="margin:16px 0 4px;font-size:14px">3-year profit across the runs, and what moves it</h3><p class="q" id="sim-q"></p>
+        <div class="grid" style="gap:16px"><div class="c6" id="sim-mc"></div><div class="c6"><div class="fsel" id="sim-c"></div><div id="sim-g"></div></div></div><p class="formula" id="sim-f"></p><p class="formula" id="st-mc-f"></p></article>
       <article class="card c12"><div class="hd"><h2>Logistics: where to start and how to deliver</h2><span class="tag syn">Road routes real (OpenStreetMap); rates and order sizes synthetic</span></div>
         <p class="q" id="lg-q"></p>
         <div class="grid" style="gap:16px"><div class="c7"><div id="lg-map" style="height:500px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--card2);position:relative"></div><div class="legend" id="lg-leg"></div></div><div class="c5" id="lg-r"></div></div>
@@ -346,7 +355,6 @@ dl.kv{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:6px 12px;mar
         <details class="asec"><summary>All manufacturer and hospital-group options (click a row to use it)</summary><div class="scroll" id="lg-t"></div></details>
         <details class="asec"><summary>Settings and landed cost underneath</summary><div class="grid" style="gap:16px;margin-top:8px"><div class="c6" id="g-ls"></div><div class="c6"><div class="kpis" id="g-lk"></div></div></div><p class="formula" id="lg-f"></p></details>
       </article>
-      <article class="card c12"><div class="hd"><h2>Monte Carlo by go-to-market phase: when is the launch safe?</h2><span class="tag syn">Illustrative ranges</span></div><p class="q" id="st-mc-q"></p><div class="grid" style="gap:16px"><div class="c7" id="st-mc-c"></div><div class="c5" id="st-mc-t"></div></div><p class="formula" id="st-mc-f"></p></article>
       <article class="card c12"><div class="hd"><h2>Promotion plan: steps to take</h2><span class="tag team">Team brief stages</span></div><p class="q" id="g-cp-q"></p><div id="g-stg"></div><div id="g-cp"></div><div id="g-bud"></div></article>
       <article class="card c12"><div class="hd"><h2>Marketing campaign: where we sell and what we promote</h2><span class="tag chk">Draft, pre-launch</span></div><div id="g-mk"></div></article>
       <article class="card c12"><div class="hd"><h2>Learning loop</h2></div><div id="g-ll"></div></article>
@@ -577,7 +585,7 @@ function go(v, push = true) {
   VIEWS.forEach((x) => { $('#v-' + x).hidden = x !== v; });
   const el = $('#v-' + v); el.classList.remove('anim'); void el.offsetWidth; el.classList.add('anim');
   $$('.card,.opp', el).forEach((c, i) => c.style.setProperty('--i', Math.min(i, 12)));
-  RENDER[v](true); logicBox(v); modeUI(); countUp(el);
+  RENDER[v](true); hitl(v); modeUI(); countUp(el);
   $$('.card,.opp', el).forEach((c, i) => c.style.setProperty('--i', Math.min(i, 12)));
   clearTimeout(go.t); go.t = setTimeout(() => el.classList.remove('anim'), 1700);
   if (push && location.hash.slice(1) !== v) history.pushState(null, '', '#' + v);
@@ -722,11 +730,6 @@ function renderAgents() {
       ['Next action', ov ? 'Compare the top 2 in the deep dive before a decision.' : 'Confirm the team values marked pending, then lock the official run.', '']] : [];
   $('#ag-ch').innerHTML = C.length ? `<table class="t" style="margin-top:10px"><tr><th>Challenge check</th><th>Result</th></tr>${C.map(([a, b, c]) => `<tr><td>${a}${c ? ` <span class="tag ${c}">${c === 'ok' ? 'ok' : 'check'}</span>` : ''}</td><td>${esc(b)}</td></tr>`).join('')}</table>` : '';
   // human in the loop: each step states its logic, the role that checks it, and a sign-off kept in this browser
-  const HL = loadJ('radar.r2.hitl') || {}, ST = hSteps();
-  const done = ST.filter((x) => HL[x[0]]).length;
-  $('#wf-q').innerHTML = `<span class="ans">${done} of ${ST.length}</span> steps signed off. Each step shows how it decides and which role checks it. The page never approves or sends anything by itself.`;
-  $('#wf').innerHTML = `<tr><th>Step</th><th>Logic: how it decides</th><th>Human check</th><th>Sign-off</th></tr>` + ST.map(([n, pg, lg, who, chk]) => { const h = HL[n];
-    return `<tr><td><b>${esc(n)}</b><small style="display:block;color:var(--mute)">${esc(pg)}</small></td><td style="font-size:12.5px">${esc(lg)}</td><td style="font-size:12.5px"><b>${esc(who)}</b><br>${esc(chk)}</td><td>${h ? `<span class="tag ok">signed off</span><small style="display:block">${esc(h.by)}, ${esc(h.at)}</small><button class="linkb" data-hl-x="${esc(n)}">Undo</button>` : `<input class="sel" data-hl-by="${esc(n)}" maxlength="60" placeholder="name or role" style="width:120px"><button class="btn ghost" data-hl="${esc(n)}" style="margin-top:4px">Sign off</button>`}</td></tr>`; }).join('');
 }
 function hSteps() { const t = (D.lines || []).filter((x) => x.ok).sort((a, b) => b.sc - a.sc)[0], rec = t ? recLabel(t) : null;
   return [
@@ -738,16 +741,44 @@ function hSteps() { const t = (D.lines || []).filter((x) => x.ok).sort((a, b) =>
     ['6. Deep dive', 'page 3', 'Monte Carlo of rivals by launch date, shortage history, volume check (CMS units vs container), competitors by FDA packages and form.', 'Competitor portfolio role', 'Rivals and other-format sellers are right for this format.'],
     ['7. Go-to-market plan', 'page 4', 'Truck routes from OpenStreetMap, EIA diesel, synthetic rates; finances from price x share x volume; scenarios (2 x 2) and Monte Carlo by phase.', 'Supply chain role + business case role', 'Synthetic rates and ranges are replaced or accepted as illustrative.'],
     ['8. Outreach drafts', 'page 4', 'Messages are generated from the line data and blocked if they use a "Not allowed" phrase. All are drafts, pre-launch (FDA Form 2253 note).', 'Customer, channel and B2B marketing role', 'A person approves and sends each message; nothing is sent by the page.'],
-    ['9. Decide', 'pages 1 and 2', 'Lock the official run, then approve the recommendation. Both are stored with name and date.', 'Team lead', 'Steps 1 to 8 are signed off.']];
+    ['9. Decide', 'pages 1 and 2', 'Lock the official run, then approve the recommendation. Both are stored with name and date.', 'Team lead', 'Steps 1 to 8 are approved.']];
 }
-/* logic box at the top of each page: the steps of that page, their logic and human check */
-const VSTEP = {assume: [1], run: [0, 2, 3, 8], find: [1, 4], drug: [5], gtm: [6, 7]};
-function logicBox(v) {
-  const el = $('#v-' + v); if (!el || !VSTEP[v] || !(D.lines || []).length) return; let b = $('#lgx-' + v);
-  if (!b) { el.insertAdjacentHTML('afterbegin', `<details class="card c12 asec" id="lgx-${v}"><summary><div class="hd"><h2>Logic and human check for this page</h2><span class="tag team">Human in the loop</span></div></summary><div></div></details>`); b = $('#lgx-' + v); }
-  const S = hSteps(), H = loadJ('radar.r2.hitl') || {};
-  b.querySelector('div:last-child').innerHTML = `<table class="t"><tr><th>Step</th><th>Logic: how it decides</th><th>Human check</th><th>Sign-off</th></tr>${VSTEP[v].map((i) => S[i]).map(([n, pg, lg, who, chk]) => `<tr><td><b>${esc(n)}</b></td><td style="font-size:12.5px">${esc(lg)}</td><td style="font-size:12.5px"><b>${esc(who)}</b><br>${esc(chk)}</td><td>${H[n] ? `<span class="tag ok">signed off</span><small style="display:block">${esc(H[n].by)}, ${esc(H[n].at)}</small>` : '<span class="tag chk">not signed off</span><small style="display:block">sign off on page 1</small>'}</td></tr>`).join('')}</table>`;
+/* human in the loop: a slim step bar on every page. Each step: logic, who checks it, Approve or Send back (back opens that step's page). Kept in this browser. */
+const PLAIN = [
+ ['The engine gets the newest public FDA, shortage and CMS files and joins them.', 'every source shows today\'s date and no warning is unexplained.', 'a source is missing, old or wrong.'],
+ ['Each product line gets a score out of 100 from 7 criteria and the team weights.', 'the weights, bands and cutoffs are the ones the team agreed.', 'a weight or cutoff is wrong, or a score looks wrong for a product you know.'],
+ ['A local AI writes short findings from the scores. It cannot change a score.', 'each finding matches the numbers it cites.', 'a finding states a number or fact that is not in the table.'],
+ ['Rule checks test the result: close scores, AI against rules, and how much is real data.', 'you read each failed check and it makes sense.', 'a check fails and nobody can explain why.'],
+ ['Each line gets Pursue, Investigate further, Hold or Reject, with the reason.', 'you agree with the label and its reason.', 'the label is wrong. Write why.'],
+ ['For the chosen product: rivals, shortage history, volume check and competitor positions.', 'the rivals listed really sell this exact format.', 'a rival is missing or should not be there.'],
+ ['Route, cost, profit, scenarios and Monte Carlo for the launch.', 'the rates and ranges are accepted as illustrative, or replaced with real quotes.', 'a rate, route or range is not realistic.'],
+ ['Draft messages to buyers, made from the product data. Nothing is sent.', 'the text is correct and uses no "Not allowed" phrase.', 'a claim in a message is wrong or not allowed.'],
+ ['The team locks the official run and approves the recommendation.', 'steps 1 to 8 are approved.', 'any earlier step was sent back.']];
+const VSTEP = {assume: [1], run: [0, 2, 3, 8], find: [1, 4], drug: [5], gtm: [6, 7], info: []};
+const SVIEW = ['run', 'assume', 'find', 'run', 'find', 'drug', 'gtm', 'gtm', 'run'], HLK = 'radar.r2.hitl';
+const hlGet = () => loadJ(HLK) || {};
+function hitl(v) {
+  const el = $('#v-' + v); if (!el || !(D.lines || []).length) return;
+  let b = $('#hl-' + v); if (!b) { el.insertAdjacentHTML('afterbegin', `<div class="card c12 hlw" id="hl-${v}"></div>`); b = $('#hl-' + v); }
+  const S = hSteps(), H = hlGet(), mine = VSTEP[v] || [], sel = ST.hl?.[v] ?? (mine[0] ?? -1), nOk = S.filter((x) => H[x[0]]?.st === 'ok').length, nBack = S.filter((x) => H[x[0]]?.st === 'back').length;
+  const chip = (x, i) => { const h = H[x[0]], c = h ? (h.st === 'ok' ? 'ok' : 'back') : '', short = x[0].replace(/^\d+\.\s*/, '');
+    return `<button class="hst ${c}${mine.includes(i) ? ' here' : ''}${i === sel ? ' on' : ''}" data-hst="${i}" data-hv="${v}" title="${esc(x[0])}: ${h ? (h.st === 'ok' ? 'approved' : 'sent back') : 'waiting'}"><i></i>${i + 1} ${esc(short)}</button>`; };
+  const x = S[sel], h = x && H[x[0]];
+  b.innerHTML = `<div class="hlbar"><span class="hlt" title="Click a step to see what it does, then Approve it or Send it back">Human in the loop: click a step, check it, decide · <b>${nOk}/${S.length}</b> approved${nBack ? ` · <b>${nBack}</b> sent back` : ''}</span>${S.map(chip).join('<span class="hsep"></span>')}</div>` +
+    (x ? `<div class="hlp"><div><small>Step ${sel + 1} of ${S.length} · shown on ${esc(x[1])}</small><b class="hln">${esc(x[0].replace(/^\d+\.\s*/, ''))}</b><p>${esc(PLAIN[sel][0])}</p><details><summary>How it decides (detail)</summary>${esc(x[2])}</details></div><div><small>Who decides</small><b>${esc(x[3])}</b><small class="hlk ok">Approve if</small>${esc(PLAIN[sel][1])}<small class="hlk back">Send back if</small>${esc(PLAIN[sel][2])}</div><div class="hla"><small>Your decision</small>${h ? `<span class="tag ${h.st === 'ok' ? 'ok' : 'chk'}">${h.st === 'ok' ? 'approved' : 'sent back'}</span> <small>${esc(h.by)}, ${esc(h.at)}${h.why ? ': ' + esc(h.why) : ''}</small><button class="linkb" data-hlu="${sel}" data-hv="${v}">Undo</button>`
+      : `<input class="sel" id="hl-by-${v}" maxlength="60" placeholder="name or role"><input class="sel" id="hl-why-${v}" maxlength="120" placeholder="reason (needed to send back)"><span style="display:flex;gap:6px"><button class="btn acc" data-hla="${sel}" data-hv="${v}">Approve</button><button class="btn ghost" data-hlb="${sel}" data-hv="${v}">Send back</button></span>`}</div></div>` : '');
 }
+document.addEventListener('click', (e) => { if (e.target.id === 'mc-run') { MCS++; recalc(); } });
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-hst],[data-hla],[data-hlb],[data-hlu]'); if (!t) return;
+  const v = t.dataset.hv, S = hSteps(), H = hlGet();
+  if (t.dataset.hst != null) { ST.hl = ST.hl || {}; const i = +t.dataset.hst; ST.hl[v] = ST.hl[v] === i ? -1 : i; hitl(v); return; }
+  if (t.dataset.hlu != null) { delete H[S[+t.dataset.hlu][0]]; saveJ(HLK, H); hitl(v); return; }
+  const i = +(t.dataset.hla ?? t.dataset.hlb), by = ($('#hl-by-' + v).value || '').trim(), why = ($('#hl-why-' + v).value || '').trim(), back = t.dataset.hlb != null;
+  if (!by) { toast('Enter who decides'); return; } if (back && !why) { toast('Enter why it goes back'); return; }
+  H[S[i][0]] = {st: back ? 'back' : 'ok', by, why, at: new Date().toLocaleDateString('en-CA')}; saveJ(HLK, H);
+  if (back && SVIEW[i] !== ST.view) { toast(`Sent back: fix it here, then approve again`); go(SVIEW[i]); } else hitl(v);
+});
 /* addition 3: one recommendation, or "Investigate further" when the top 2 ranges overlap; team approval in this browser */
 function renderRec(L) {
   const ok = L.filter((l) => l.ok).slice().sort((a, b) => b.sc - a.sc), t = ok[0], t2 = ok.find((x) => t && x.molecule !== t.molecule), el = $('#rec-q'); if (!el) return;
@@ -1530,11 +1561,12 @@ function stScen(l, P) {
     <p class="note"><b>Axes:</b> the two uncertainties that move profit most. Rivals: ${few} and ${many} are the low and high ends (P10, P90) of the deep-dive rival model; price falls with more makers (FDA 2019 study). Demand: 120% and 70% of the plan volume (simulator range, illustrative). <b>Signposts to watch:</b> new FDA generic approvals for this drug (rivals); CMS claims trend (demand).</p>`;
 }
 /* Monte Carlo by go-to-market phase: cumulative cash at the end of each phase, 1,000 runs (same input ranges as the profit simulator) */
+let MCS = 0;
 function stPhaseMC(l, P) {
   const el = $('#st-mc-c'); if (!el) return;
   if (!P.price || !P.mkt || P.unitM === 0) { $('#st-mc-q').textContent = 'No price or volume for this line, so the phase simulation is not available.'; ['#st-mc-c', '#st-mc-t', '#st-mc-f'].forEach((x) => { $(x).innerHTML = ''; }); return; }
   const fr = P.fee / P.price, rr = P.risk / P.price, cv = [0]; P.months.forEach((v, i) => { const d = v - (i ? P.months[i - 1] : -P.fixed); cv.push(cv[i] + d / P.unitM); });
-  const N = 1000, r = rng(hashS(l.line_id + 'phase')), runs = [];
+  const N = 1000, r = rng(hashS(l.line_id + 'phase' + MCS)), runs = [];
   for (let i = 0; i < N; i++) { const f = drawF(r, l, P) || {price: tri(r, 0.85, 1, 1.05), vol: tri(r, 0.7, 1, 1.2), share: Math.min(1 / Math.max(1e-9, P.share), 0.6 + r() * 0.8), cost: tri(r, 0.9, 1, 1.3)}, um = P.price * f.price * (1 - fr - rr) - P.make * f.cost - P.freight - P.inv; runs.push(cv.map((u) => u * f.vol * f.share * um - P.fixed)); }
   const at = (m) => runs.map((x) => x[m]), q = (m, p) => qtl(at(m), p), pos = (m) => at(m).filter((x) => x >= 0).length / N;
   const first = (p) => { for (let m = 1; m <= 36; m++) if (pos(m) >= p) return m; return null; }, b50 = first(0.5), b90 = first(0.9), gp = gapOpen(l);
@@ -1543,7 +1575,7 @@ function stPhaseMC(l, P) {
   $('#st-mc-q').innerHTML = `In ${fmt(N)} simulated launches, the plan pays back by month <span class="ans">${b50 ?? 'not in 36'}</span> in half the runs and by month <span class="ans">${b90 ?? 'not in 36'}</span> in 9 of 10 runs. ${b90 && b90 <= 12 ? 'Payback is safe inside the Repeat phase: scale up in Grow.' : b50 && b50 <= 12 ? 'Payback is likely by Repeat but not sure: keep Grow spend staged until month ' + (b90 ?? 36) + '.' : 'Payback comes late: keep spend small until the Repeat phase shows orders.'}`;
   const W = 520, H = 220, mn = Math.min(0, ...Array.from({length: 37}, (_, m) => q(m, 0.1))), mx = Math.max(1, ...Array.from({length: 37}, (_, m) => q(m, 0.9))), X = (m) => 54 + m / 36 * (W - 64), Y = (v) => 10 + (mx - v) / ((mx - mn) || 1) * (H - 40);
   const band = (a, b) => Array.from({length: 37}, (_, m) => `${X(m)},${Y(q(m, a))}`).join(' ') + ' ' + Array.from({length: 37}, (_, m) => `${X(36 - m)},${Y(q(36 - m, b))}`).join(' ');
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Cumulative cash by month, Monte Carlo range">
+  el.innerHTML = `<svg class="mcanim" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Cumulative cash by month, Monte Carlo range">
     ${[[0, 6, 'Win'], [6, 12, 'Repeat'], [12, 36, 'Grow']].map(([a, b, t], i) => `<rect x="${X(a)}" y="6" width="${X(b) - X(a)}" height="${H - 36}" fill="${i % 2 ? 'var(--grayl)' : 'transparent'}" opacity=".6"/><text x="${(X(a) + X(b)) / 2}" y="18" text-anchor="middle" style="font-size:11px;font-weight:600;fill:var(--mute)">${t}</text>`).join('')}
     <line x1="54" x2="${W - 10}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-opacity=".4"/><text x="48" y="${Y(0) + 4}" text-anchor="end" style="font-size:10px;fill:var(--mute)">$0</text>
     <text x="48" y="${Y(mx) + 8}" text-anchor="end" style="font-size:10px;fill:var(--mute)">${usd(mx)}</text>${Y(mn) - Y(0) > 14 ? `<text x="48" y="${Y(mn)}" text-anchor="end" style="font-size:10px;fill:var(--mute)">${usd(mn)}</text>` : ''}
@@ -1559,7 +1591,7 @@ function stPhaseMC(l, P) {
 function gtmSim(l, P) {
   const tot = P.yrs.reduce((a, b) => a + b, 0);
   if (!P.price || !P.mkt) { $('#sim-q').textContent = 'No price or volume for this line, so the simulators are not available.'; ['#sim-mc', '#sim-c', '#sim-g', '#sim-f'].forEach((x) => { $(x).innerHTML = ''; }); return; }
-  const r = rng(20261215), N = 2000, out = [], E = econ(l, P); let hit = 0;
+  const r = rng(20261215 + MCS), N = 2000, out = [], E = econ(l, P); let hit = 0;
   for (let i = 0; i < N; i++) { const f = drawF(r, l, P) || {price: tri(r, 0.85, 1, 1.05), vol: tri(r, 0.7, 1, 1.2), share: 0.6 + r() * 0.8, cost: tri(r, 0.9, 1, 1.3)}; out.push(simProfit(P, f)); const n = E.net * f.price; if ((n - l.cost * f.cost) / n >= A.floor - 1e-9) hit++; }
   const p10 = qtl(out, 0.1), p50 = qtl(out, 0.5), p90 = qtl(out, 0.9), loss = out.filter((x) => x < 0).length;
   $('#sim-q').innerHTML = `In ${fmt(N)} simulated launches the 3-year profit is <span class="ans">${usd(p10)}</span> to <span class="ans">${usd(p90)}</span> (P10 to P90), median ${usd(p50)}. Base case ${usd(tot)}. Chance of a loss: ${pct(loss, N)}%${loss === 0 ? ' (a simulated 0% is not certainty)' : ''}. Chance the margin after fees meets the ${Math.round(A.floor * 100)}% floor (team approved): ${pct(hit, N)}%.`;
