@@ -425,14 +425,15 @@
   {
    "k": "AF",
    "name": "Afton Scientific",
-   "site": "Charlottesville, VA",
+   "site": "Charlottesville, VA (2020 Avon Court)",
    "st": "VA",
-   "verified": false,
+   "verified": true,
    "url": "https://www.aftonscientific.com/",
    "formats": [
     "vial"
    ],
-   "cap": "Aseptic vial filling 2 to 100 mL (trade press; the company website could not be read to confirm the site)."
+   "cap": "Aseptic vial filling 2 to 100 mL (trade press; the company website could not be read to confirm the site).",
+   "site_source": "Virginia Governor news release, Oct 2024: https://www.governor.virginia.gov/newsroom/news-releases/2024/october/name-1034052-en.html"
   },
   {
    "k": "SG",

@@ -2,7 +2,7 @@
 Routing: Valhalla, public FOSSGIS server (OpenStreetMap data), truck profile, no key. At most 1 request a second.
 Hospitals: CMS Hospital General Information (acute care, with emergency services) + CMS Provider of Services beds,
 placed at the Census ZIP code center (approximate). Manufacturers: the client's 4 partners, city center of the site
-named on each company's website (Afton: site unverified). Run: python -m engine.routes_export"""
+named on each company's website (Afton: Virginia Governor release). Run: python -m engine.routes_export"""
 import csv
 import itertools
 import json
@@ -166,7 +166,7 @@ def main():
     meta = {"routing": "Valhalla (OpenStreetMap data), public FOSSGIS server, truck profile, no key", "date": time.strftime("%Y-%m-%d"),
             "hospitals": "CMS Hospital General Information (Oct 2026) acute care with emergency services; beds from CMS Provider of Services (Q3 2026); location = Census ZIP code center (approximate)",
             "split": "a leg longer than 1,500 km is split at its midpoint (public server limit)",
-            "manufacturers": "city center of the site named on each company's website (Afton Scientific: site unverified)",
+            "manufacturers": "city center of the site named on each company's website (Afton Scientific: Virginia Governor release, Oct 2024)",
             "clusters": f"k-means on hospital locations ({N_CLUSTERS} groups); top {TOP_CLUSTERS} by beds of the {STOPS} largest hospitals; stops = those {STOPS} hospitals"}
     hs = [[h["id"], h["name"], h["city"], h["st"], h["beds"], h["lat"], h["lon"], h["cl"], h["own"]] for h in H]
     (ROOT / "dashboard" / "data" / "routes.json").write_text(json.dumps({"meta": meta, "mfr": [list(m) for m in MFR], "clusters": clusters, "pairs": pairs,
