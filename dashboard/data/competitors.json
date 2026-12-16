@@ -38,7 +38,7 @@
    "aliases": [
     "LONG GROVE"
    ],
-   "class": "channel overlap",
+   "class": "exact product overlap",
    "in_data": true,
    "matched_names": [
     "LONG GROVE PHARMACEUTICALS",
@@ -46,8 +46,12 @@
    ],
    "generic_packages": 10,
    "brand_packages": 7,
-   "lines": [],
-   "labels_scored_drugs": []
+   "lines": [
+    "DALBAVANCIN|powder vial|500 mg"
+   ],
+   "labels_scored_drugs": [
+    "DALBAVANCIN"
+   ]
   },
   {
    "name": "Exela Pharma Sciences",
@@ -110,11 +114,15 @@
    "generic_packages": 224,
    "brand_packages": 3,
    "lines": [
+    "DAPTOMYCIN|powder vial|500 mg",
     "MICAFUNGIN|powder vial|100 mg",
     "MICAFUNGIN|powder vial|200 mg",
     "MICAFUNGIN|powder vial|50 mg",
     "VANCOMYCIN|powder vial|2500 mg",
     "VANCOMYCIN|powder vial|5000 mg",
+    "DAPTOMYCIN|powder vial|250 mg",
+    "DAPTOMYCIN|powder vial|350 mg",
+    "TIGECYCLINE|powder vial|50 mg",
     "VANCOMYCIN|powder vial|1000 mg",
     "VANCOMYCIN|powder vial|1025 mg",
     "VANCOMYCIN|powder vial|1250 mg",
@@ -124,13 +132,19 @@
     "VANCOMYCIN|powder vial|500 mg",
     "VANCOMYCIN|powder vial|513 mg",
     "VANCOMYCIN|powder vial|750 mg",
-    "VANCOMYCIN|powder vial|769 mg"
+    "VANCOMYCIN|powder vial|769 mg",
+    "VORICONAZOLE|powder vial|200 mg"
    ],
    "labels_scored_drugs": [
     "AMPICILLIN; SULBACTAM",
+    "DALBAVANCIN",
+    "DAPTOMYCIN",
     "DOXYCYCLINE",
+    "LEFAMULIN",
     "MICAFUNGIN",
-    "VANCOMYCIN"
+    "TIGECYCLINE",
+    "VANCOMYCIN",
+    "VORICONAZOLE"
    ]
   },
   {
@@ -256,7 +270,7 @@
     "PFIZER LABORATORIES DIV PFIZER",
     "PFIZER LABORATORIES DIV PFIZER INC"
    ],
-   "generic_packages": 260,
+   "generic_packages": 259,
    "brand_packages": 210,
    "lines": [
     "GENTAMICIN|vial|800 mg",
@@ -290,11 +304,13 @@
     "CEFEPIME",
     "CEFTAZIDIME",
     "CEFTRIAXONE",
+    "DAPTOMYCIN",
     "ERTAPENEM",
     "ERYTHROMYCIN LACTOBIONATE",
     "FLUCONAZOLE",
     "GENTAMICIN",
     "LEVOFLOXACIN",
+    "LINEZOLID",
     "MEROPENEM",
     "METRONIDAZOLE",
     "PIPERACILLIN; TAZOBACTAM",
@@ -321,6 +337,9 @@
    "lines": [
     "CLINDAMYCIN|vial|900 mg",
     "CLINDAMYCIN|vial|600 mg",
+    "DAPTOMYCIN|powder vial|500 mg",
+    "DAPTOMYCIN|powder vial|250 mg",
+    "DAPTOMYCIN|powder vial|350 mg",
     "AMIKACIN|vial|1000 mg",
     "AMIKACIN|vial|500 mg",
     "CLINDAMYCIN|vial|300 mg"
@@ -331,14 +350,17 @@
     "AMPICILLIN",
     "AMPICILLIN; SULBACTAM",
     "AZITHROMYCIN",
+    "CASPOFUNGIN",
     "CEFEPIME",
     "CEFOXITIN",
     "CEFTAZIDIME",
     "CEFTRIAXONE",
     "CEFUROXIME",
     "CLINDAMYCIN",
+    "DAPTOMYCIN",
     "ERTAPENEM",
     "FLUCONAZOLE",
+    "FOSCARNET",
     "GANCICLOVIR",
     "LEVOFLOXACIN",
     "MEROPENEM",
@@ -380,11 +402,16 @@
    "lines": [
     "TOBRAMYCIN|powder vial|1200 mg",
     "RIFAMPIN|powder vial|600 mg",
+    "MOXIFLOXACIN|IV bag|400 mg in 250 mL",
+    "DAPTOMYCIN|powder vial|500 mg",
     "VANCOMYCIN|powder vial|2500 mg",
     "VANCOMYCIN|powder vial|5000 mg",
+    "DAPTOMYCIN|powder vial|250 mg",
+    "DAPTOMYCIN|powder vial|350 mg",
     "DOXYCYCLINE|powder vial|100 mg",
     "DOXYCYCLINE|powder vial|200 mg",
     "AMPHOTERICIN B|powder vial|50 mg",
+    "CIDOFOVIR|vial|375 mg",
     "VANCOMYCIN|powder vial|1000 mg",
     "VANCOMYCIN|powder vial|1025 mg",
     "VANCOMYCIN|powder vial|1250 mg",
@@ -395,13 +422,18 @@
     "VANCOMYCIN|powder vial|513 mg",
     "VANCOMYCIN|powder vial|750 mg",
     "VANCOMYCIN|powder vial|769 mg",
+    "POSACONAZOLE|vial|300.6 mg",
     "TOBRAMYCIN|vial|20 mg",
     "TOBRAMYCIN|vial|80 mg"
    ],
    "labels_scored_drugs": [
     "AMPHOTERICIN B",
+    "CIDOFOVIR",
+    "DAPTOMYCIN",
     "DOXYCYCLINE",
     "MEROPENEM",
+    "MOXIFLOXACIN",
+    "POSACONAZOLE",
     "RIFAMPIN",
     "TOBRAMYCIN",
     "VANCOMYCIN"
@@ -428,7 +460,7 @@
     "FRESENIUS KABI, USA LLC",
     "FRESENIUS KABI, USA, LLC"
    ],
-   "generic_packages": 625,
+   "generic_packages": 624,
    "brand_packages": 230,
    "lines": [
     "GENTAMICIN|vial|800 mg",
@@ -436,6 +468,9 @@
     "AZTREONAM|powder vial|1000 mg",
     "AZTREONAM|powder vial|2000 mg",
     "RIFAMPIN|powder vial|600 mg",
+    "DAPTOMYCIN|powder vial|500 mg",
+    "LINEZOLID|IV bag|200 mg in 100 mL",
+    "LINEZOLID|IV bag|600 mg in 300 mL",
     "MICAFUNGIN|powder vial|100 mg",
     "MICAFUNGIN|powder vial|200 mg",
     "MICAFUNGIN|powder vial|50 mg",
@@ -443,6 +478,9 @@
     "VANCOMYCIN|powder vial|5000 mg",
     "OXACILLIN|powder vial|1000 mg",
     "OXACILLIN|powder vial|2000 mg",
+    "DALBAVANCIN|powder vial|500 mg",
+    "DAPTOMYCIN|powder vial|250 mg",
+    "DAPTOMYCIN|powder vial|350 mg",
     "DOXYCYCLINE|powder vial|100 mg",
     "DOXYCYCLINE|powder vial|200 mg",
     "PIPERACILLIN; TAZOBACTAM|powder vial|2000 mg",
@@ -464,6 +502,7 @@
     "AMIKACIN|vial|1000 mg",
     "CEFOTETAN|powder vial|1000 mg",
     "CEFOTETAN|powder vial|2000 mg",
+    "POSACONAZOLE|vial|300.6 mg",
     "ACYCLOVIR|vial|500 mg",
     "GANCICLOVIR|powder vial|500 mg",
     "CHLORAMPHENICOL|powder vial|1000 mg",
@@ -484,6 +523,7 @@
     "AMPICILLIN",
     "AZITHROMYCIN",
     "AZTREONAM",
+    "CASPOFUNGIN",
     "CEFAZOLIN",
     "CEFEPIME",
     "CEFOTETAN",
@@ -492,13 +532,18 @@
     "CHLORAMPHENICOL",
     "CILASTATIN; IMIPENEM",
     "COLISTIMETHATE",
+    "DALBAVANCIN",
+    "DAPTOMYCIN",
     "DOXYCYCLINE",
     "ERTAPENEM",
+    "FOSCARNET",
     "GANCICLOVIR",
     "GENTAMICIN",
     "LEVOFLOXACIN",
+    "LINEZOLID",
     "MEROPENEM",
     "MICAFUNGIN",
+    "MOXIFLOXACIN",
     "NAFCILLIN",
     "OXACILLIN",
     "PENTAMIDINE ISETHIONATE",
@@ -506,7 +551,8 @@
     "POLYMYXIN B",
     "RIFAMPIN",
     "TOBRAMYCIN",
-    "VANCOMYCIN"
+    "VANCOMYCIN",
+    "VORICONAZOLE"
    ]
   },
   {
@@ -549,6 +595,8 @@
     "CEFEPIME|powder vial|1000 mg",
     "CEFEPIME|powder vial|2000 mg",
     "CEFEPIME|powder vial|500 mg",
+    "LINEZOLID|IV bag|200 mg in 100 mL",
+    "LINEZOLID|IV bag|600 mg in 300 mL",
     "MICAFUNGIN|powder vial|100 mg",
     "MICAFUNGIN|powder vial|200 mg",
     "MICAFUNGIN|powder vial|50 mg",
@@ -605,12 +653,15 @@
     "CEFUROXIME",
     "CLINDAMYCIN",
     "COLISTIMETHATE",
+    "DAPTOMYCIN",
     "DOXYCYCLINE",
     "ERTAPENEM",
     "FLUCONAZOLE",
+    "FOSCARNET",
     "GANCICLOVIR",
     "GENTAMICIN",
     "LEVOFLOXACIN",
+    "LINEZOLID",
     "MEROPENEM",
     "MICAFUNGIN",
     "POLYMYXIN B",
@@ -638,11 +689,16 @@
     "GENTAMICIN|vial|800 mg",
     "AMPICILLIN; SULBACTAM|powder vial|1000 mg",
     "AMPICILLIN; SULBACTAM|powder vial|2000 mg",
+    "DAPTOMYCIN|powder vial|500 mg",
+    "LINEZOLID|IV bag|200 mg in 100 mL",
+    "LINEZOLID|IV bag|600 mg in 300 mL",
     "VANCOMYCIN|powder vial|2500 mg",
     "VANCOMYCIN|powder vial|5000 mg",
     "OXACILLIN|powder vial|1000 mg",
     "OXACILLIN|powder vial|2000 mg",
     "ERTAPENEM|powder vial|1000 mg",
+    "DAPTOMYCIN|powder vial|250 mg",
+    "DAPTOMYCIN|powder vial|350 mg",
     "PIPERACILLIN; TAZOBACTAM|powder vial|2000 mg",
     "PIPERACILLIN; TAZOBACTAM|powder vial|3000 mg",
     "PIPERACILLIN; TAZOBACTAM|powder vial|4000 mg",
@@ -650,6 +706,7 @@
     "POLYMYXIN B|powder vial|500000 units",
     "ACYCLOVIR|vial|1000 mg",
     "AMPHOTERICIN B|powder vial|50 mg",
+    "TIGECYCLINE|powder vial|50 mg",
     "VANCOMYCIN|powder vial|1000 mg",
     "VANCOMYCIN|powder vial|1025 mg",
     "VANCOMYCIN|powder vial|1250 mg",
@@ -660,12 +717,14 @@
     "VANCOMYCIN|powder vial|513 mg",
     "VANCOMYCIN|powder vial|750 mg",
     "VANCOMYCIN|powder vial|769 mg",
+    "POSACONAZOLE|vial|300.6 mg",
     "ACYCLOVIR|vial|500 mg",
     "LEVOFLOXACIN|vial|750 mg",
     "MEROPENEM|vial|1000 mg",
     "NAFCILLIN|powder vial|1000 mg",
     "NAFCILLIN|powder vial|10000 mg",
     "NAFCILLIN|powder vial|2000 mg",
+    "VORICONAZOLE|powder vial|200 mg",
     "GENTAMICIN|vial|20 mg",
     "GENTAMICIN|vial|80 mg",
     "AZITHROMYCIN|powder vial|500 mg",
@@ -686,16 +745,21 @@
     "AMPICILLIN",
     "AMPICILLIN; SULBACTAM",
     "AZITHROMYCIN",
+    "DAPTOMYCIN",
     "ERTAPENEM",
     "GENTAMICIN",
     "LEVOFLOXACIN",
+    "LINEZOLID",
     "MEROPENEM",
     "NAFCILLIN",
     "OXACILLIN",
     "PIPERACILLIN; TAZOBACTAM",
     "POLYMYXIN B",
+    "POSACONAZOLE",
+    "TIGECYCLINE",
     "TOBRAMYCIN",
-    "VANCOMYCIN"
+    "VANCOMYCIN",
+    "VORICONAZOLE"
    ]
   },
   {
@@ -713,7 +777,7 @@
     "CIVICA, INC",
     "CIVICA, INC."
    ],
-   "generic_packages": 82,
+   "generic_packages": 83,
    "brand_packages": 20,
    "lines": [],
    "labels_scored_drugs": [
@@ -722,10 +786,12 @@
     "CEFAZOLIN",
     "CEFTRIAXONE",
     "CLINDAMYCIN",
+    "DAPTOMYCIN",
     "MEROPENEM",
     "METRONIDAZOLE",
     "PIPERACILLIN; TAZOBACTAM",
-    "VANCOMYCIN"
+    "VANCOMYCIN",
+    "VORICONAZOLE"
    ]
   },
   {
@@ -770,7 +836,9 @@
     "CEFEPIME",
     "CEFTRIAXONE",
     "CLINDAMYCIN",
+    "DAPTOMYCIN",
     "FLUCONAZOLE",
+    "FOSCARNET",
     "GENTAMICIN",
     "LEVOFLOXACIN",
     "METRONIDAZOLE",
@@ -836,10 +904,13 @@
     "PENICILLIN G POTASSIUM|powder vial|1e+06 units",
     "PENICILLIN G POTASSIUM|powder vial|2e+07 units",
     "PENICILLIN G POTASSIUM|powder vial|5e+06 units",
+    "LINEZOLID|IV bag|200 mg in 100 mL",
+    "LINEZOLID|IV bag|600 mg in 300 mL",
     "ISONIAZID|vial|1000 mg",
     "PIPERACILLIN; TAZOBACTAM|powder vial|2000 mg",
     "PIPERACILLIN; TAZOBACTAM|powder vial|3000 mg",
     "PIPERACILLIN; TAZOBACTAM|powder vial|4000 mg",
+    "VORICONAZOLE|powder vial|200 mg",
     "CLINDAMYCIN|IV bag|900 mg in 50 mL",
     "CLINDAMYCIN|IV bag|300 mg in 50 mL",
     "CLINDAMYCIN|IV bag|600 mg in 50 mL",
@@ -857,14 +928,17 @@
    ],
    "labels_scored_drugs": [
     "AMPICILLIN",
+    "CASPOFUNGIN",
     "CEFAZOLIN",
     "CEFTRIAXONE",
     "CLINDAMYCIN",
     "ISONIAZID",
+    "LINEZOLID",
     "MEROPENEM",
     "PENICILLIN G POTASSIUM",
     "PENICILLIN G SODIUM",
-    "PIPERACILLIN; TAZOBACTAM"
+    "PIPERACILLIN; TAZOBACTAM",
+    "VORICONAZOLE"
    ]
   },
   {
@@ -891,13 +965,16 @@
     "METRONIDAZOLE|IV bag|500 mg in 100 mL",
     "DOXYCYCLINE|powder vial|100 mg",
     "DOXYCYCLINE|powder vial|200 mg",
+    "FOSCARNET|IV bag|6000 mg in 250 mL",
     "MEROPENEM|vial|1000 mg",
     "MEROPENEM|vial|500 mg"
    ],
    "labels_scored_drugs": [
     "DOXYCYCLINE",
+    "FOSCARNET",
     "MEROPENEM",
-    "METRONIDAZOLE"
+    "METRONIDAZOLE",
+    "TIGECYCLINE"
    ]
   }
  ]
