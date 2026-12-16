@@ -96,7 +96,7 @@
    "page": 1
   },
   "clear_lead": {
-   "status": "team approved (client number)",
+   "status": "team approved",
    "note": "Dominance rule: the top line's low end must be above number 2's high end. Assumed to be the team's dominance cutoff (not verified).",
    "page": 1
   }
