@@ -229,8 +229,8 @@
   },
   "vizient_eml": {
    "name": "Vizient Essential Medications List",
-   "url": "",
-   "note": "Public PDF read by the team. Not in the team file.",
+   "url": "https://www.vizientinc.com/what-we-do/pharmacy/drug-shortages",
+   "note": "Public PDF read by the team. Not in the team file. Link: Vizient drug shortage page that hosts the 2025 Essential Medications List; the list itself may need a Vizient account.",
    "page": null
   },
   "epa_waste": {
@@ -241,9 +241,33 @@
   },
   "news_radar": {
    "name": "Pharma news radar",
-   "url": "",
+   "url": "https://github.com/Johnnyohay/learning-hub/tree/main/subjects/radar",
    "note": "Team learning-hub feed. Not in the team file.",
    "page": null
+  },
+  "atri_2026": {
+   "name": "ATRI, Operational Costs of Trucking 2026 (2025 data)",
+   "url": "https://truckingresearch.org/2026/07/new-atri-report-details-accelerating-costs-and-low-profitability-despite-cuts/",
+   "note": "Average truck cost $2.336 a mile in 2025: $1.854 non-fuel, about $0.48 fuel. National average, not pharma or cold chain.",
+   "used": true
+  },
+  "eia_diesel": {
+   "name": "EIA, weekly on-highway diesel prices by region",
+   "url": "https://www.eia.gov/petroleum/gasdiesel/",
+   "note": "Dec 14, 2026, $ a gallon: U.S. 5.015; New England 5.636; Central Atlantic 5.675; Lower Atlantic 4.913; Midwest 4.828; Gulf Coast 4.713; Rocky Mountain 4.892; West Coast less California 5.350; California 6.522.",
+   "used": true
+  },
+  "fda_generic_price": {
+   "name": "FDA, Generic Competition and Drug Prices (Dec 2019)",
+   "url": "https://www.fda.gov/media/133509/download",
+   "note": "Generic price vs brand before generic entry (AMP): 1 maker -39%, 2 makers -54%, 4 makers -79%, 6 or more over -95%. No single figure for 3 or 5 makers. Retail and pharmacy drugs, 2015 to 2017 entries; not hospital injectables only.",
+   "used": true
+  },
+  "cms_hospitals": {
+   "name": "CMS Hospital General Information",
+   "url": "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+   "note": "4,749 acute care, critical access, VA, DoD, children's and cancer hospitals (file of Oct 26, 2026). Locations only: no stock levels, no purchase data.",
+   "used": true
   }
  },
  "criterion_sources": {
@@ -318,5 +342,149 @@
   "Pharma news radar": [
    "news_radar"
   ]
+ },
+ "diesel_by_padd": {
+  "date": "2026-12-14",
+  "us": 5.015,
+  "1A": 5.636,
+  "1B": 5.675,
+  "1C": 4.913,
+  "2": 4.828,
+  "3": 4.713,
+  "4": 4.892,
+  "5": 5.35,
+  "CA": 6.522
+ },
+ "truck_cost": {
+  "nonfuel": 1.854,
+  "fuel": 0.48,
+  "total": 2.336,
+  "year": 2025
+ },
+ "price_by_makers": [
+  [
+   1,
+   -39,
+   "FDA"
+  ],
+  [
+   2,
+   -54,
+   "FDA"
+  ],
+  [
+   3,
+   null,
+   "not published: between -54% and -79%"
+  ],
+  [
+   4,
+   -79,
+   "FDA"
+  ],
+  [
+   5,
+   null,
+   "not published: between -79% and -95%"
+  ],
+  [
+   6,
+   -95,
+   "FDA, 6 or more: over -95%"
+  ]
+ ],
+ "partners": [
+  {
+   "name": "Alcami",
+   "site": "Charleston, SC",
+   "st": "SC",
+   "cap": "Sterile fill-finish: liquid and freeze-dried vials (2 to 50 mL), prefilled syringes; isolator line added 2024; DEA licensed. Also RTP/Morrisville, NC.",
+   "url": "https://www.alcami.com/drug-product-manufacturing/sterile-fill-finish-manufacturing/"
+  },
+  {
+   "name": "Thermo Fisher (Patheon)",
+   "site": "Greenville, NC",
+   "st": "NC",
+   "cap": "Sterile liquids and freeze-dried vials, prefilled syringes. Other US sterile sites: Ridgefield, NJ and Plainville, MA (clinical scale).",
+   "url": "https://www.patheon.com/us/en/site-locations/greenville-nc.html"
+  },
+  {
+   "name": "Afton Scientific",
+   "site": "Charlottesville, VA",
+   "st": "VA",
+   "cap": "Aseptic vial filling 2 to 100 mL, batches up to about 20,000 units; isolator line for vials, syringes and cartridges due 2H 2026.",
+   "url": "https://www.pharmaceuticalonline.com/ecommcenter/aftonscientific"
+  },
+  {
+   "name": "Singota Solutions",
+   "site": "Bloomington, IN",
+   "st": "IN",
+   "cap": "Robotic gloveless aseptic filling of vials, syringes and cartridges; small-batch clinical supply.",
+   "url": "https://www.pharmaceuticalonline.com/ecommcenter/singota"
+  }
+ ],
+ "format_trend": {
+  "source": "FDA NDC Directory pulled Dec 9, 2026; generic anti-infective packages still listed, by marketing start year",
+  "rule": "proposed: growing if 2025-26 is 20% above 2023-24, declining if 20% below",
+  "rows": [
+   [
+    "powder vial",
+    81,
+    123,
+    "growing"
+   ],
+   [
+    "IV bag",
+    5,
+    5,
+    "stable"
+   ],
+   [
+    "vial",
+    36,
+    9,
+    "declining"
+   ],
+   [
+    "pharmacy bulk",
+    10,
+    8,
+    "stable"
+   ]
+  ],
+  "limit": "Listings, not use. Packages withdrawn since are not counted. Not used in the score."
+ },
+ "match_check": {
+  "by": "Claude",
+  "date": "2026-12-16",
+  "result": "All matched names belong to the named company: spelling variants and own subsidiaries (for example Hikma Portugal, Fresenius Kabi Austria, Hospira Worldwide). No wrong match found. Not checked by a person."
+ },
+ "client_site": {
+  "url": "https://aditusrx.net",
+  "note": "Site of \"ADITUSRx America Inc\": building a U.S. pharmaceutical manufacturing platform. Matches the client brief; ownership not confirmed."
+ },
+ "settings": {
+  "covMin": "Engine cutoff: a line needs data for at least half of the weight, so a score is not built mainly on missing values.",
+  "cost": "Synthetic placeholder a container (config). No public source gives contract manufacturing cost. Replace with a supplier quote.",
+  "gpo": "Team Role 4 brief (Dec 13). Federal safe-harbor rule: GPO fees must be 3% or less, or disclosed (42 CFR 1001.952(j)). 1.5% is inside that limit.",
+  "whl": "Team Role 4 brief (Dec 13). No public source checked.",
+  "ret": "Team Role 4 brief (Dec 13). No public source checked.",
+  "reb": "Federal law: the basic Medicaid rebate for generic drugs is 13% of the average manufacturer price (42 U.S.C. 1396r-8(c)(3)). An inflation rebate can add more.",
+  "mshare": "Team Role 4 brief (Dec 13). Hospital injectables go mostly to inpatient use, so the Medicaid share is small. Not checked against data.",
+  "licMany": "Config: the cut points split the Dec 15 lines into three groups of about equal size.",
+  "ttm": "Default. FDA goal: review most standard generic applications (ANDA) in 10 months (GDUFA). Development, stability and site work come before it.",
+  "speed": "Default: rivals enter as fast as in the past cases in the FDA data.",
+  "price": "Default: launch at today's public price signal.",
+  "share": "Default: an even share with the rivals at launch, 1 / (rivals + 1).",
+  "ramp": "Default. No public source checked.",
+  "fixed": "Synthetic default (filing, validation, launch stock). No public source checked.",
+  "mult": "Default: market = public program claims only (CMS outpatient), so it undercounts hospital inpatient use.",
+  "perShip": "Default. The logistics card shows the best amount (EOQ) for comparison.",
+  "safety": "Default. The logistics card shows the amount from the formula for comparison.",
+  "carry": "Default planning value. Not checked for this company.",
+  "service": "Default: 95% chance of no stock-out (z = 1.645).",
+  "cv": "Default. No weekly hospital demand data is public.",
+  "lost": "Default. No public source checked.",
+  "cold": "Default: room temperature. Set it per product from the FDA label."
  }
 }
