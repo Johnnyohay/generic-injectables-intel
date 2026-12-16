@@ -265,7 +265,7 @@ dl.kv{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:6px 12px;mar
       </article>
       <article class="card c12"><div class="hd"><h2>Official run and how much is real data</h2></div><p class="q" id="off-q"></p><div id="off-bar"></div><div id="off"></div></article>
       <article class="card c12"><div class="hd"><h2>Who does the work: the agents</h2><span class="tag">status from the last real run</span></div><p class="q" id="ag-q"></p><div class="outr" id="ag"></div><div id="ag-ch"></div></article>
-      <article class="card c12"><div class="hd"><h2>Workflow: steps for the team</h2></div><ol class="pipe" id="wf"></ol></article>
+      <article class="card c12"><div class="hd"><h2>Workflow: logic and human check per step</h2><span class="tag team">Human in the loop</span></div><p class="q" id="wf-q"></p><div class="scroll"><table class="t" id="wf"></table></div></article>
       <article class="card c12" id="chg-card">
         <div class="hd"><h2>Since the last data run</h2></div>
         <p class="q" id="chg-q"></p><div id="chg"></div>
@@ -720,9 +720,22 @@ function renderAgents() {
       ['Source', `${Math.round(m.real)}% of the top line's weight is real public data${m.missing ? `, ${Math.round(m.missing)}% missing` : ''}${m.synthetic ? `, ${Math.round(m.synthetic)}% synthetic` : ''}.`, m.real >= 70 ? 'ok' : 'chk'],
       ['Next action', ov ? 'Compare the top 2 in the deep dive before a decision.' : 'Confirm the team values marked pending, then lock the official run.', '']] : [];
   $('#ag-ch').innerHTML = C.length ? `<table class="t" style="margin-top:10px"><tr><th>Challenge check</th><th>Result</th></tr>${C.map(([a, b, c]) => `<tr><td>${a}${c ? ` <span class="tag ${c}">${c === 'ok' ? 'ok' : 'check'}</span>` : ''}</td><td>${esc(b)}</td></tr>`).join('')}</table>` : '';
-  // addition 3: step guide
-  const st = [['Set assumptions', 'page 0', 'Change weights or bands only with team approval.'], ['Run', 'page 1', 'Check the real-data share and the agents.'], ['Read the findings', 'page 2', 'Recommendation, why it ranks, what was excluded.'], ['Deep dive', 'page 3', 'Margins, rivals, shortage history of one line.'], ['Go to market', 'page 4', 'Route, budget, contacts, simulators.'], ['Approve', 'pages 1 and 2', 'Lock the official run and approve the recommendation.']];
-  $('#wf').innerHTML = st.map(([a, b, c], i) => `<li class="done"><span class="n">${i + 1}</span><b>${a}</b><em>${b}</em><small>${c}</small></li>`).join('');
+  // human in the loop: each step states its logic, the role that checks it, and a sign-off kept in this browser
+  const HL = loadJ('radar.hitl.v1') || {}, rec = t ? recLabel(t) : null;
+  const ST = [
+    ['1. Collect data', 'page 1', 'Daily GitHub run pulls FDA NDC Directory, Orange Book, FDA and ASHP shortage lists, CMS claims and prices; joins them by package code. A source that fails is marked, never filled in.', 'Data and integration role', 'Every source shows today\'s date; the 3 warning checks are read.'],
+    ['2. Score lines', 'pages 0 and 2', `7 criteria scored 1, 3 or 5 from set bands, weighted by team weights, scaled to 100. Range = missing data (1 to 5) plus synthetic inputs one point either way. Cutoffs remove a line (margin floor ${Math.round(A.floor * 100)}%, generic path, DEA).`, 'Prioritization and business case role', 'Weights, bands and cutoffs match the team decision; no change without approval.'],
+    ['3. AI analyst', 'page 2', 'A local model (Qwen on Ollama) writes findings from the scored table only. It cannot change a score and its text stays unverified.', 'Data and integration role', 'Each AI finding matches the numbers it cites.'],
+    ['4. Challenge', 'page 1', 'Rules check the result: score overlap, AI vs rules, real-data share. A failed check sends the line to Investigate further.', 'Competitor portfolio role', 'Read each failed check before step 5.'],
+    ['5. Label the line', 'pages 1 to 3', `Reject (fails a cutoff), Hold (gap open below ${Math.round(A.gapMin * 100)}%, no licensing data, or no partner for the format), Investigate further (range overlaps the next other drug, or low real data), else Pursue. Top line now: ${rec ? rec[0] + ', ' + rec[1] : 'none'}.`, 'Team lead', 'Agree the label, or record why not.'],
+    ['6. Deep dive', 'page 3', 'Monte Carlo of rivals by launch date, shortage history, volume check (CMS units vs container), competitors by FDA packages and form.', 'Competitor portfolio role', 'Rivals and other-format sellers are right for this format.'],
+    ['7. Go-to-market plan', 'page 4', 'Truck routes from OpenStreetMap, EIA diesel, synthetic rates; finances from price x share x volume; scenarios (2 x 2) and Monte Carlo by phase.', 'Supply chain role + business case role', 'Synthetic rates and ranges are replaced or accepted as illustrative.'],
+    ['8. Outreach drafts', 'page 4', 'Messages are generated from the line data and blocked if they use a "Not allowed" phrase. All are drafts, pre-launch (FDA Form 2253 note).', 'Customer, channel and B2B marketing role', 'A person approves and sends each message; nothing is sent by the page.'],
+    ['9. Decide', 'pages 1 and 2', 'Lock the official run, then approve the recommendation. Both are stored with name and date.', 'Team lead', 'Steps 1 to 8 are signed off.']];
+  const done = ST.filter((x) => HL[x[0]]).length;
+  $('#wf-q').innerHTML = `<span class="ans">${done} of ${ST.length}</span> steps signed off. Each step shows how it decides and which role checks it. The page never approves or sends anything by itself.`;
+  $('#wf').innerHTML = `<tr><th>Step</th><th>Logic: how it decides</th><th>Human check</th><th>Sign-off</th></tr>` + ST.map(([n, pg, lg, who, chk]) => { const h = HL[n];
+    return `<tr><td><b>${esc(n)}</b><small style="display:block;color:var(--mute)">${esc(pg)}</small></td><td style="font-size:12.5px">${esc(lg)}</td><td style="font-size:12.5px"><b>${esc(who)}</b><br>${esc(chk)}</td><td>${h ? `<span class="tag ok">signed off</span><small style="display:block">${esc(h.by)}, ${esc(h.at)}</small><button class="linkb" data-hl-x="${esc(n)}">Undo</button>` : `<input class="sel" data-hl-by="${esc(n)}" maxlength="60" placeholder="name or role" style="width:120px"><button class="btn ghost" data-hl="${esc(n)}" style="margin-top:4px">Sign off</button>`}</td></tr>`; }).join('');
 }
 /* addition 3: one recommendation, or "Investigate further" when the top 2 ranges overlap; team approval in this browser */
 function renderRec(L) {
@@ -1768,6 +1781,9 @@ document.addEventListener('click', (e) => {
 const tip = $('#tip');
 document.addEventListener('mouseover', (e) => { const t = e.target.closest('[data-tip]'); if (!t) { tip.style.opacity = 0; return; } tip.textContent = t.dataset.tip; tip.style.opacity = 1; });
 document.addEventListener('mousemove', (e) => { if (tip.style.opacity === '1') { tip.style.left = Math.min(innerWidth - 310, e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 16) + 'px'; } });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-hl],[data-hl-x]'); if (!b) return; const H = loadJ('radar.hitl.v1') || {};
+  if (b.dataset.hlX) delete H[b.dataset.hlX]; else { const k = b.dataset.hl, i = document.querySelector(`[data-hl-by="${CSS.escape(k)}"]`), by = (i && i.value || '').trim(); if (!by) { toast('Enter who signs off'); return; } H[k] = {by, at: new Date().toLocaleDateString('en-CA')}; }
+  saveJ('radar.hitl.v1', H); renderAgents(); });
 document.addEventListener('click', (e) => { if (!LMAP) return; if (e.target.closest('#lg-fit') && LMAP._fit) LMAP.fitBounds(LMAP._fit, {padding: [28, 28]}); if (e.target.closest('#lg-us')) LMAP.fitBounds([[24.5, -125], [49.5, -66.9]]); });
 document.addEventListener('click', (e) => { const r = e.target.closest('tr[data-lgp]'), b = e.target.closest('#lg-reset'); if (!r && !b) return; A.lgp = r ? r.dataset.lgp : ''; saveA(); gtmCalc(); });
 document.addEventListener('click', (e) => { const r = e.target.closest('.tmap rect[data-st]'); if (!r) return; const d = (A.dest && A.dest.length ? A.dest : DEST0F()).slice(), k = r.dataset.st, i = d.indexOf(k); if (i >= 0) { if (d.length === 1) { toast('Keep at least one destination'); return; } d.splice(i, 1); } else d.push(k); A.dest = d; saveA(); gtmCalc(); });
