@@ -301,7 +301,7 @@ details.fx{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}deta
       <div class="phead" id="ph-assume"></div>
       <article class="card c12">
         <p class="q">Move a slider and every page updates: scores, labels, ranking, deep dive and launch plan. A dot marks a changed value. Changes stay in this browser.</p>
-        <div class="runbox"><div id="as-now" style="flex:1"></div><button class="btn ghost" id="as-reset">Reset all</button></div>
+        <div class="runbox"><div id="as-now" style="flex:1"></div><button class="btn ghost" id="as-reset">Reset sliders</button><button class="btn ghost" id="clr-all" title="Deletes everything this page saved in your browser: settings, your data, approvals, budget, official run. Data from the public sources stays.">Clear all my data</button></div>
         <div class="fsel" style="margin-top:8px"><label>Mode<select class="sel" id="as-mode"><option value="official">Official evidence</option><option value="whatif">Illustrative what-if (handoff demo values)</option></select></label><span class="note" id="as-mode-n" style="margin:0"></span></div>
       </article>
       <div class="c12 grid" id="as-secs"></div>
@@ -1925,6 +1925,10 @@ document.addEventListener('click', (e) => {
   if (b.id === 'g-best') { const l = LBY()[ST.line], P = plan(l), r = routes(l, P.annual)[0]; if (!r || !P.annual) return; A.sup = r.s.k; A.car = r.c.k; A.perShip = Math.max(250, Math.min(50000, Math.round(r.Q / 250) * 250)); A.safety = Math.min(26, Math.max(0, Math.ceil(r.ss / Math.max(P.weekly, 1e-9)))); saveA(); renderGtm(true); toast(`Route set: ${rName(r)}`); return; }
   if (b.dataset.pg) { ST.pg[b.dataset.pg] = (ST.pg[b.dataset.pg] || 0) + +b.dataset.d; infoTables(); }
 });
+document.addEventListener('click', (e) => { const b = e.target.closest('#clr-all'); if (!b) return;
+  if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = 'Click again to delete all saved data'; b.style.borderColor = 'var(--org)'; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = 'Clear all my data'; b.style.borderColor = ''; } }, 5000); return; }
+  [localStorage, sessionStorage].forEach((st) => { try { Object.keys(st).filter((k) => k.startsWith('radar.')).forEach((k) => st.removeItem(k)); } catch (x) { /* storage blocked */ } });
+  location.hash = 'run'; location.reload(); });
 const tip = $('#tip');
 const showTip = (t) => { tip.textContent = t.dataset.tip; const r = t.getBoundingClientRect(); tip.style.left = Math.max(8, Math.min(innerWidth - 310, r.left)) + 'px'; tip.style.top = (r.bottom + 8) + 'px'; tip.style.opacity = 1; };
 document.addEventListener('focusin', (e) => { const t = e.target.closest && e.target.closest('[data-tip]'); if (t) showTip(t); else tip.style.opacity = 0; });
