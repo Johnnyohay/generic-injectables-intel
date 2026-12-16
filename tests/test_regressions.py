@@ -427,3 +427,12 @@ def test_orange_book_reads_route_only_injectables(tmp_path):
         f.writestr("products.txt", "\n".join(rows))
     ob = orange_book_injectables(z)
     assert sorted(ob.appl_key) == ["A000001", "A000002", "A000003"]
+
+
+def test_cms_name_drops_marks_and_diluents():
+    """Dec 16: 'Ceftriaxone In Is-Osm Dextrose*' must match ceftriaxone, so the price is per unit, not per claim."""
+    from engine.decision import cms_name
+    assert cms_name("Ceftriaxone In Is-Osm Dextrose*") == "Ceftriaxone"
+    assert cms_name("Clindamycin Phosphate/D5W*") == "Clindamycin Phosphate"
+    assert cms_name("Ciprofloxacin In 5 % Dextrose*") == "Ciprofloxacin"
+    assert cms_name("Ampicillin Sod/Sulbactam Sod*") == "Ampicillin Sod/Sulbactam Sod"

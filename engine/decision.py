@@ -195,11 +195,20 @@ def hcpcs_unit(desc: str) -> tuple:
     return n, u
 
 
+def cms_name(n: str) -> str:
+    """CMS generic names carry marks and diluents: 'Ceftriaxone In Is-Osm Dextrose*' -> 'Ceftriaxone',
+    'Clindamycin Phosphate/D5W*' -> 'Clindamycin Phosphate'. Dec 16 fix: these did not match, so the price fell back to per claim."""
+    n = re.sub(r"\*", "", str(n)).strip()
+    n = re.sub(r"\s+in\s+(is-osm|iso-osm|iso-osmotic|dextrose|d5w|nacl|sodium chloride|0\.9|5 ?%|water|lactated).*$", "", n, flags=re.I)
+    n = re.sub(r"\s*/\s*(d5w|ns|nacl|pf|sodium chloride|dextrose)\s*$", "", n, flags=re.I)
+    return n.strip()
+
+
 def cms_evidence(rows: list, years=(2024, 2022)) -> dict:
     """match key -> units (latest, two years before), patients latest, main HCPCS per-unit payment and unit size."""
     out = {}
     for r in rows:
-        k = key(r.get("Gnrc_Name", ""), sep=r"[;/]| AND |,")
+        k = key(cms_name(r.get("Gnrc_Name", "")), sep=r"[;/]| AND |,")
         if not k:
             continue
         d = out.setdefault(k, {"u_new": 0.0, "u_old": 0.0, "benes": 0.0, "main": None, "outlier": False})
