@@ -15,27 +15,27 @@
     "version": ""
   },
   "drugs_at_fda": {
-    "hash": "8af414498fb3b6c9021aaf839c36d6c7f993d133198bd65e35577529cb655546",
-    "changed_on": "2026-12-15",
+    "hash": "cdc915113b731321968ac064e3fef7e50423619ea8144edca200a00cdac85267",
+    "changed_on": "2026-12-17",
     "version": ""
   },
   "radar_hub": {
-    "hash": "6c2a37f0b5701254cf95ad0235633211f6487a13f7c173819d98adca847b619b",
-    "changed_on": "2026-12-16",
+    "hash": "ae749b28fcebf909f430f2dc346d04bf8aaaf50585adc0b99504c4f969221b45",
+    "changed_on": "2026-12-17",
     "version": ""
   },
   "ndc_excluded": {
-    "hash": "777f7a5d4194bebdb39daf3962402f09b9fb18c5ce4b77430eb8406cdb129289",
-    "changed_on": "2026-12-16",
-    "version": "http Wed, 16 Dec 2026 09:15:41 GMT \"86b9cf53e8ddd1:0\" 31823698"
+    "hash": "f5185b166f4fb1957b8912756882ba109b3be2b5223f9050ab0c96b050c069b1",
+    "changed_on": "2026-12-17",
+    "version": "http Thu, 17 Dec 2026 09:16:26 GMT \"35c2204b78edd1:0\" 31829706"
   },
   "_built": {
     "ndc": "1da2406a3e681273ef1559e2932ddeefec0be154e39e4c5e4933eab90cc5e9dd",
     "shortages_fda": "64b6d50445b7ad63367f7862c3cfe73813838133e285155ff10baf5b5623a60a",
     "orange_book": "6fcd9fda20cbfde1f089722b80e90cb1b5ff57d772685205c68b16eef9f920da",
-    "drugs_at_fda": "8af414498fb3b6c9021aaf839c36d6c7f993d133198bd65e35577529cb655546",
-    "ndc_excluded": "777f7a5d4194bebdb39daf3962402f09b9fb18c5ce4b77430eb8406cdb129289",
-    "radar_hub": "6c2a37f0b5701254cf95ad0235633211f6487a13f7c173819d98adca847b619b",
+    "drugs_at_fda": "cdc915113b731321968ac064e3fef7e50423619ea8144edca200a00cdac85267",
+    "ndc_excluded": "f5185b166f4fb1957b8912756882ba109b3be2b5223f9050ab0c96b050c069b1",
+    "radar_hub": "ae749b28fcebf909f430f2dc346d04bf8aaaf50585adc0b99504c4f969221b45",
     "_config": "b62b66ef9b91",
     "_code": "5b932a8ff758",
     "_inputs": "3a35411aef03",
