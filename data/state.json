@@ -1,13 +1,13 @@
 {
   "ndc": {
-    "hash": "1da2406a3e681273ef1559e2932ddeefec0be154e39e4c5e4933eab90cc5e9dd",
-    "changed_on": "2026-12-16",
-    "version": "openfda 2026-12-16 8250"
+    "hash": "58311a5d2f5b963180b399369c293df9c299c371771fdeb0c74a203e814b1044",
+    "changed_on": "2026-12-18",
+    "version": "openfda 2026-12-17 8243"
   },
   "shortages_fda": {
-    "hash": "64b6d50445b7ad63367f7862c3cfe73813838133e285155ff10baf5b5623a60a",
-    "changed_on": "2026-12-16",
-    "version": "openfda 2026-12-16 1605"
+    "hash": "58c3a77e03b7c7b7d0a9a14a1a953ecff2482576da577a02f1f2146ec4d94682",
+    "changed_on": "2026-12-18",
+    "version": "openfda 2026-12-18 1615"
   },
   "orange_book": {
     "hash": "6fcd9fda20cbfde1f089722b80e90cb1b5ff57d772685205c68b16eef9f920da",
@@ -20,22 +20,22 @@
     "version": ""
   },
   "radar_hub": {
-    "hash": "ae749b28fcebf909f430f2dc346d04bf8aaaf50585adc0b99504c4f969221b45",
-    "changed_on": "2026-12-17",
+    "hash": "47f1599881135062ca03d869be747b43fefd316746f235eb82cc37ce92de4cec",
+    "changed_on": "2026-12-18",
     "version": ""
   },
   "ndc_excluded": {
-    "hash": "f5185b166f4fb1957b8912756882ba109b3be2b5223f9050ab0c96b050c069b1",
-    "changed_on": "2026-12-17",
-    "version": "http Thu, 17 Dec 2026 09:16:26 GMT \"35c2204b78edd1:0\" 31829706"
+    "hash": "9eca8bc2d7e0f956c94cefb97142f6d9e7ce043b6da0ca5b2e2629c1db10ae58",
+    "changed_on": "2026-12-18",
+    "version": "http Fri, 18 Dec 2026 09:16:26 GMT \"42fe8575d08edd1:0\" 31828538"
   },
   "_built": {
-    "ndc": "1da2406a3e681273ef1559e2932ddeefec0be154e39e4c5e4933eab90cc5e9dd",
-    "shortages_fda": "64b6d50445b7ad63367f7862c3cfe73813838133e285155ff10baf5b5623a60a",
+    "ndc": "58311a5d2f5b963180b399369c293df9c299c371771fdeb0c74a203e814b1044",
+    "shortages_fda": "58c3a77e03b7c7b7d0a9a14a1a953ecff2482576da577a02f1f2146ec4d94682",
     "orange_book": "6fcd9fda20cbfde1f089722b80e90cb1b5ff57d772685205c68b16eef9f920da",
     "drugs_at_fda": "cdc915113b731321968ac064e3fef7e50423619ea8144edca200a00cdac85267",
-    "ndc_excluded": "f5185b166f4fb1957b8912756882ba109b3be2b5223f9050ab0c96b050c069b1",
-    "radar_hub": "ae749b28fcebf909f430f2dc346d04bf8aaaf50585adc0b99504c4f969221b45",
+    "ndc_excluded": "9eca8bc2d7e0f956c94cefb97142f6d9e7ce043b6da0ca5b2e2629c1db10ae58",
+    "radar_hub": "47f1599881135062ca03d869be747b43fefd316746f235eb82cc37ce92de4cec",
     "_config": "b62b66ef9b91",
     "_code": "5b932a8ff758",
     "_inputs": "3a35411aef03",
