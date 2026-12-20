@@ -20,8 +20,8 @@
     "version": ""
   },
   "radar_hub": {
-    "hash": "df54a1e4eccbd7744c8e2902ab1eb06a6daac93f5fa3a6846a40ce940317e3e6",
-    "changed_on": "2026-12-19",
+    "hash": "99a0e5dff8ae4929964a7c57ede6ffede62b26f49420a8e05fdc1405cd0c7916",
+    "changed_on": "2026-12-20",
     "version": ""
   },
   "ndc_excluded": {
@@ -35,7 +35,7 @@
     "orange_book": "6fcd9fda20cbfde1f089722b80e90cb1b5ff57d772685205c68b16eef9f920da",
     "drugs_at_fda": "1efb16cc214d5b0093f2e2ce1d55094523cb78fcd64e270d637489aed87a5db7",
     "ndc_excluded": "9eca8bc2d7e0f956c94cefb97142f6d9e7ce043b6da0ca5b2e2629c1db10ae58",
-    "radar_hub": "df54a1e4eccbd7744c8e2902ab1eb06a6daac93f5fa3a6846a40ce940317e3e6",
+    "radar_hub": "99a0e5dff8ae4929964a7c57ede6ffede62b26f49420a8e05fdc1405cd0c7916",
     "_config": "b62b66ef9b91",
     "_code": "5b932a8ff758",
     "_inputs": "3a35411aef03",
