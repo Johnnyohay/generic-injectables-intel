@@ -1,13 +1,13 @@
 {
   "ndc": {
-    "hash": "78fb7602f5276ad31186a2d68ded6c6e80d2965b66fd02ac10da8926cb714edd",
-    "changed_on": "2026-12-28",
-    "version": "openfda 2026-12-28 8242"
+    "hash": "067f96bbc9a4ac72a2eb9bb30d5c6e5ff78edfffe703ab46a39ec277fa9d7a82",
+    "changed_on": "2026-12-29",
+    "version": "openfda 2026-12-29 8247"
   },
   "shortages_fda": {
-    "hash": "be654e94d0c2220d5032371f06648bfccb13c96fb1fa74e6cc7029fcb0e2bce4",
-    "changed_on": "2026-12-28",
-    "version": "openfda 2026-12-28 1614"
+    "hash": "50d8bf1c448a9878903fc9e5badc51e791bf68baba809e6b70615d9e487c1978",
+    "changed_on": "2026-12-29",
+    "version": "openfda 2026-12-29 1613"
   },
   "orange_book": {
     "hash": "6fcd9fda20cbfde1f089722b80e90cb1b5ff57d772685205c68b16eef9f920da",
@@ -15,8 +15,8 @@
     "version": ""
   },
   "drugs_at_fda": {
-    "hash": "f96ca64661edb19972a4f521977d36abd20a652e1169dbcc45ee37b4019c1b53",
-    "changed_on": "2026-12-23",
+    "hash": "21cf1bf5fc454bea1107dead72126e65d78016069c4282ee2d01866dd076fa43",
+    "changed_on": "2026-12-29",
     "version": ""
   },
   "radar_hub": {
@@ -25,16 +25,16 @@
     "version": ""
   },
   "ndc_excluded": {
-    "hash": "475544728219686616a9f1ed84ac6332ffc9a27ca264eaaf044850964ff83a7a",
-    "changed_on": "2026-12-28",
-    "version": "http Mon, 28 Dec 2026 09:16:19 GMT \"5bfc1d19ac96dd1:0\" 31886134"
+    "hash": "b9c6e5d40fc17a25a4dad2f28d2f9684cbf2a24822be670d16a3428376d4d4c7",
+    "changed_on": "2026-12-29",
+    "version": "http Tue, 29 Dec 2026 09:16:14 GMT \"b2cf6417597dd1:0\" 31900172"
   },
   "_built": {
-    "ndc": "78fb7602f5276ad31186a2d68ded6c6e80d2965b66fd02ac10da8926cb714edd",
-    "shortages_fda": "be654e94d0c2220d5032371f06648bfccb13c96fb1fa74e6cc7029fcb0e2bce4",
+    "ndc": "067f96bbc9a4ac72a2eb9bb30d5c6e5ff78edfffe703ab46a39ec277fa9d7a82",
+    "shortages_fda": "50d8bf1c448a9878903fc9e5badc51e791bf68baba809e6b70615d9e487c1978",
     "orange_book": "6fcd9fda20cbfde1f089722b80e90cb1b5ff57d772685205c68b16eef9f920da",
-    "drugs_at_fda": "f96ca64661edb19972a4f521977d36abd20a652e1169dbcc45ee37b4019c1b53",
-    "ndc_excluded": "475544728219686616a9f1ed84ac6332ffc9a27ca264eaaf044850964ff83a7a",
+    "drugs_at_fda": "21cf1bf5fc454bea1107dead72126e65d78016069c4282ee2d01866dd076fa43",
+    "ndc_excluded": "b9c6e5d40fc17a25a4dad2f28d2f9684cbf2a24822be670d16a3428376d4d4c7",
     "radar_hub": "99a0e5dff8ae4929964a7c57ede6ffede62b26f49420a8e05fdc1405cd0c7916",
     "_config": "b62b66ef9b91",
     "_code": "5b932a8ff758",
