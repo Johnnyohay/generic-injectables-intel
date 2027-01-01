@@ -1,13 +1,13 @@
 {
   "ndc": {
-    "hash": "46ee7905443056c290789f52a16e0e07e004ec5b68b0279155af68ae372de548",
-    "changed_on": "2026-12-31",
-    "version": "openfda 2026-12-30 8257"
+    "hash": "c8624b756163f8860cb8023a9a8e32f498960e371c73f3a44c4b3bcb886e6616",
+    "changed_on": "2027-01-01",
+    "version": "openfda 2026-12-31 8256"
   },
   "shortages_fda": {
-    "hash": "475361f66dc753f8e4a3cae53f1f32c4ce5852c513013720d0f9b16e9e536a7b",
-    "changed_on": "2026-12-31",
-    "version": "openfda 2026-12-31 1615"
+    "hash": "22208fd1caed3b760c282520a05821d0872f32d6eb48c0ae6c3149a1e9780876",
+    "changed_on": "2027-01-01",
+    "version": "openfda 2027-01-01 1615"
   },
   "orange_book": {
     "hash": "6fcd9fda20cbfde1f089722b80e90cb1b5ff57d772685205c68b16eef9f920da",
@@ -25,16 +25,16 @@
     "version": ""
   },
   "ndc_excluded": {
-    "hash": "03ae4f18f5bf0c1f5d3232219f1b7bd4e4349d9c857a83fd785286f9e664e15a",
-    "changed_on": "2026-12-31",
-    "version": "http Thu, 31 Dec 2026 09:15:30 GMT \"df63707b799dd1:0\" 31919296"
+    "hash": "c7185e434e69b5b4a20d7719bf690a3c788face4880fc3e03de57c07269058dc",
+    "changed_on": "2027-01-01",
+    "version": "http Fri, 01 Jan 2027 09:15:37 GMT \"55facba9d099dd1:0\" 33370350"
   },
   "_built": {
-    "ndc": "46ee7905443056c290789f52a16e0e07e004ec5b68b0279155af68ae372de548",
-    "shortages_fda": "475361f66dc753f8e4a3cae53f1f32c4ce5852c513013720d0f9b16e9e536a7b",
+    "ndc": "c8624b756163f8860cb8023a9a8e32f498960e371c73f3a44c4b3bcb886e6616",
+    "shortages_fda": "22208fd1caed3b760c282520a05821d0872f32d6eb48c0ae6c3149a1e9780876",
     "orange_book": "6fcd9fda20cbfde1f089722b80e90cb1b5ff57d772685205c68b16eef9f920da",
     "drugs_at_fda": "446c624b484c94581ca5b6fd4f133c5321428979f125438661fa4c5599a78fae",
-    "ndc_excluded": "03ae4f18f5bf0c1f5d3232219f1b7bd4e4349d9c857a83fd785286f9e664e15a",
+    "ndc_excluded": "c7185e434e69b5b4a20d7719bf690a3c788face4880fc3e03de57c07269058dc",
     "radar_hub": "99a0e5dff8ae4929964a7c57ede6ffede62b26f49420a8e05fdc1405cd0c7916",
     "_config": "b62b66ef9b91",
     "_code": "5b932a8ff758",
