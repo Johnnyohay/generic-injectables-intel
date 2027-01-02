@@ -1,12 +1,12 @@
 {
   "ndc": {
-    "hash": "c8624b756163f8860cb8023a9a8e32f498960e371c73f3a44c4b3bcb886e6616",
-    "changed_on": "2027-01-01",
+    "hash": "14ed9fa0628eef45973ff80aa860feb15f9428bb21a703837a5114c9348cc807",
+    "changed_on": "2027-01-02",
     "version": "openfda 2026-12-31 8256"
   },
   "shortages_fda": {
-    "hash": "22208fd1caed3b760c282520a05821d0872f32d6eb48c0ae6c3149a1e9780876",
-    "changed_on": "2027-01-01",
+    "hash": "ec34da94af5f24d674ea594fca7a8372765ac42282dca26e04d33b4ac0094f7c",
+    "changed_on": "2027-01-02",
     "version": "openfda 2027-01-01 1615"
   },
   "orange_book": {
@@ -25,16 +25,16 @@
     "version": ""
   },
   "ndc_excluded": {
-    "hash": "c7185e434e69b5b4a20d7719bf690a3c788face4880fc3e03de57c07269058dc",
-    "changed_on": "2027-01-01",
+    "hash": "c88e558df9c78159f8fd4fac54a3d700f7891f5154bbaa8298caf31c8f4f06eb",
+    "changed_on": "2027-01-02",
     "version": "http Fri, 01 Jan 2027 09:15:37 GMT \"55facba9d099dd1:0\" 33370350"
   },
   "_built": {
-    "ndc": "c8624b756163f8860cb8023a9a8e32f498960e371c73f3a44c4b3bcb886e6616",
-    "shortages_fda": "22208fd1caed3b760c282520a05821d0872f32d6eb48c0ae6c3149a1e9780876",
+    "ndc": "14ed9fa0628eef45973ff80aa860feb15f9428bb21a703837a5114c9348cc807",
+    "shortages_fda": "ec34da94af5f24d674ea594fca7a8372765ac42282dca26e04d33b4ac0094f7c",
     "orange_book": "6fcd9fda20cbfde1f089722b80e90cb1b5ff57d772685205c68b16eef9f920da",
     "drugs_at_fda": "446c624b484c94581ca5b6fd4f133c5321428979f125438661fa4c5599a78fae",
-    "ndc_excluded": "c7185e434e69b5b4a20d7719bf690a3c788face4880fc3e03de57c07269058dc",
+    "ndc_excluded": "c88e558df9c78159f8fd4fac54a3d700f7891f5154bbaa8298caf31c8f4f06eb",
     "radar_hub": "99a0e5dff8ae4929964a7c57ede6ffede62b26f49420a8e05fdc1405cd0c7916",
     "_config": "b62b66ef9b91",
     "_code": "5b932a8ff758",
